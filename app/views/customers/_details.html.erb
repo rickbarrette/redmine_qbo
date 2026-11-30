@@ -35,7 +35,8 @@
     
     <tr>
       <th><%= t(:label_account_balance) %></th>
-      <td><%= number_to_currency(customer.balance || 0) %></td>
+      <%# The synced balance (kept current by payment and invoice webhooks); QuickBooks' until the customer syncs %>
+      <td><%= number_to_currency(customer[:balance] || customer.details&.balance || 0) %></td>
     </tr>
     
     <% if customer.notes.present? %>

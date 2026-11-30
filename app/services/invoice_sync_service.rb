@@ -22,6 +22,12 @@ class InvoiceSyncService < SyncServiceBase
     InvoiceAttachmentService.new(local, remote).attach
   end
 
+  # The customer's balance changes with every payment and invoice; QuickBooks' webhook names only the
+  # payment or invoice, so the customer is read again here
+  def after_sync_by_id(remote)
+    sync_customer_of(remote)
+  end
+
   map_attributes :balance, :doc_number, :due_date, :txn_date
   map_attribute :total_amount, :total
   # Man-hours: quantities of the labor products/services (plugin settings)

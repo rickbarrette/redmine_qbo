@@ -51,6 +51,7 @@ class SyncServiceBase
     QboConnectionService.with_qbo_service(entity: @entity) do |service|
       remote = service.fetch_by_id(id)
       persist(remote)
+      after_sync_by_id(remote) if remote
     end
   end
 
@@ -58,6 +59,19 @@ class SyncServiceBase
 
   def attach_documents(local, remote)
     # Override in subclasses if the entity has attachments (e.g. Invoice)
+  end
+
+  # Override in subclasses to follow up a single-record sync (a webhook, or a save in Redmine), e.g. a payment
+  # refreshing its customer's balance. Full and incremental syncs skip it: they sync the customers themselves.
+  def after_sync_by_id(remote)
+  end
+
+  # Refreshes the remote's customer (its balance changed with this payment or invoice)
+  def sync_customer_of(remote)
+    id = remote.customer_ref&.value
+    CustomerSyncService.new.sync_by_id(id) if id.present?
+  rescue StandardError => e
+    log "Could not refresh customer #{id}: #{e.message}"
   end
 
   # Builds a QBO query for retrieving entities

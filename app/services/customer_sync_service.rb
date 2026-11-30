@@ -25,5 +25,7 @@ class CustomerSyncService < SyncServiceBase
   map_attribute :name, :display_name
   map_phone :phone_number, :primary_phone
   map_phone :mobile_phone_number, :mobile_phone
+  # A changed balance saves the customer, which also starts a new cache for its QuickBooks details
+  map_attribute(:balance) { |remote| remote.balance.nil? ? nil : BigDecimal(remote.balance.to_s).round(2) }
 
 end

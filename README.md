@@ -109,6 +109,10 @@ Invoices containing an Issue reference (e.g. `#123`) automatically attach to the
 
 Customer records are automatically updated in the local database when changes occur in QuickBooks.
 
+### Customer Balances
+
+A payment or invoice that syncs (its webhook, or one saved in Redmine) reads its customer again, so the customer page shows the new account balance right away. The balance is kept with the customer (it fills in on the next customer sync).
+
 ### Estimates, Invoices and Payments
 
 Estimates and invoices keep their number, date, customer, total, sales tax and **man-hours** (the quantities of the labor products/services, including lines inside bundles). Payments keep their customer, date, amount and unapplied amount. These cached figures feed the business report.

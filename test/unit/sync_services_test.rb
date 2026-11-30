@@ -112,6 +112,41 @@ class SyncServicesTest < ActiveSupport::TestCase
     assert_equal BigDecimal('50'), payment.total_amount
   end
 
+  def test_customer_sync_keeps_the_balance
+    local_customer(9101, 'Jane Customer')
+    remote = remote_customer(9101, 'Jane Customer')
+    remote.balance = BigDecimal('125.50')
+    @fake.add(remote)
+    CustomerSyncService.new.sync_by_id(9101)
+    assert_equal BigDecimal('125.50'), Customer.find(9101).balance
+  end
+
+  # A payment received in QuickBooks: its webhook names only the payment, so the customer is read again
+  def test_payment_sync_refreshes_its_customers_balance
+    local_customer(9101, 'Jane Customer').update_columns(balance: 200, updated_at: 1.hour.ago)
+    remote = remote_customer(9101, 'Jane Customer')
+    remote.balance = BigDecimal('0')
+    @fake.add(remote)
+    @fake.add(Quickbooks::Model::Payment.new(id: '801', total: BigDecimal('200'), unapplied_amount: BigDecimal('0'),
+                                             txn_date: Date.new(2026, 11, 2), customer_ref: qbo_ref(9101)))
+    PaymentSyncService.new.sync_by_id(801)
+    customer = Customer.find(9101)
+    assert_equal BigDecimal('0'), customer.balance
+    # Saved, so the cached QuickBooks details start over too
+    assert customer.updated_at > 1.minute.ago
+  end
+
+  def test_invoice_sync_refreshes_its_customers_balance
+    local_customer(9101, 'Jane Customer')
+    remote = remote_customer(9101, 'Jane Customer')
+    remote.balance = BigDecimal('100')
+    @fake.add(remote)
+    @fake.add(qbo_invoice(doc_number: '1234', total: 100, balance: 100,
+                          lines: [qbo_sales_line(1, 10, 'Labor', 1, 100)]))
+    InvoiceSyncService.new.sync_by_id(601)
+    assert_equal BigDecimal('100'), Customer.find(9101).balance
+  end
+
   def test_employee_and_account_sync
     @fake.add(Quickbooks::Model::Employee.new(id: '31', display_name: 'Tech One', active: true))
     EmployeeSyncService.new.sync_by_id(31)

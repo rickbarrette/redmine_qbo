@@ -19,6 +19,12 @@ class PaymentSyncService < SyncServiceBase
     Payment
   end
 
+  # The customer's balance changes with every payment and invoice; QuickBooks' webhook names only the
+  # payment or invoice, so the customer is read again here
+  def after_sync_by_id(remote)
+    sync_customer_of(remote)
+  end
+
   map_attributes :txn_date
   map_attribute :total_amount, :total
   map_attribute :unapplied_amount
