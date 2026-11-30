@@ -12,6 +12,7 @@ require File.expand_path('../test_helper', __dir__)
 
 # Estimates linked to an issue are read-only unless unlocked by a user with "Edit estimates linked to issues"
 class LinkedEstimateUnlockTest < ActiveSupport::TestCase
+  fixtures :projects, :users, :issues, :trackers, :issue_statuses, :enumerations
   Writer = RedmineQboBilling::EstimateWriter
 
   def user(*permissions)
@@ -22,7 +23,7 @@ class LinkedEstimateUnlockTest < ActiveSupport::TestCase
   end
 
   def form(linked:)
-    Writer.stubs(:linked_issues).with('701').returns(stub(exists?: linked))
+    Writer.stubs(:locking_issues).with('701').returns(stub(exists?: linked))
     RedmineQboBilling::EstimateForm.new.tap { |f| f.id = '701' }
   end
 
@@ -52,5 +53,28 @@ class LinkedEstimateUnlockTest < ActiveSupport::TestCase
     assert_nothing_raised do
       Writer.check_linked(form(linked: true), true, user(:write_estimates, :edit_linked_estimates))
     end
+  end
+
+  # Setting "Trackers that leave linked estimates editable", e.g. Diagnostic
+  def test_issues_in_editable_trackers_do_not_lock
+    Issue.where(estimate_id: '702').update_all(estimate_id: nil)
+    diagnostic = Issue.find(1)
+    diagnostic.update_columns(estimate_id: 702)
+    Setting.stubs(:plugin_redmine_qbo).returns('editable_estimate_tracker_ids' => ['', diagnostic.tracker_id.to_s])
+    assert_not Writer.locking_issues('702').exists?
+    assert_nothing_raised do
+      Writer.check_linked(RedmineQboBilling::EstimateForm.new(id: '702'), false, user(:write_estimates))
+    end
+
+    other = Issue.where.not(tracker_id: diagnostic.tracker_id).first
+    other.update_columns(estimate_id: 702)
+    assert_equal [other.id], Writer.locking_issues('702').pluck(:id)
+  end
+
+  def test_every_linked_issue_locks_without_the_setting
+    Issue.where(estimate_id: '702').update_all(estimate_id: nil)
+    Issue.find(1).update_columns(estimate_id: 702)
+    Setting.stubs(:plugin_redmine_qbo).returns({})
+    assert_equal [1], Writer.locking_issues('702').pluck(:id)
   end
 end

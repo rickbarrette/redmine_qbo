@@ -105,9 +105,24 @@ module RedmineQboBilling
       Issue.where(estimate_id: estimate_id.to_s)
     end
 
-    # An estimate linked to an issue is only changed when unlocked by a user allowed to
+    # Trackers whose issues leave their estimate open for changes (plugin setting, e.g. Diagnostic: the estimate
+    # goes on the diagnostic work order as soon as it's written and is updated after talking to the tech)
+    def editable_tracker_ids
+      Array((Setting.plugin_redmine_qbo || {})['editable_estimate_tracker_ids']).map(&:to_s).reject(&:blank?).map(&:to_i)
+    rescue StandardError
+      []
+    end
+
+    # The linked issues that lock the estimate: all of them but those in the editable trackers
+    def locking_issues(estimate_id)
+      ids = editable_tracker_ids
+      ids.empty? ? linked_issues(estimate_id) : linked_issues(estimate_id).where.not(tracker_id: ids)
+    end
+
+    # An estimate linked to an issue is only changed when unlocked by a user allowed to (issues in the editable
+    # trackers don't lock it)
     def check_linked(form, unlock, user)
-      return unless linked_issues(form.id).exists?
+      return unless locking_issues(form.id).exists?
       raise Error, I18n.t(:error_estimate_linked_to_issues) unless unlock
       raise Error, I18n.t(:error_estimate_linked_not_allowed) unless RedmineQboBilling.linked_estimate_editor?(user)
     end
@@ -279,7 +294,7 @@ module RedmineQboBilling
         # Read-only once it's billed (converted, closed or on an invoice), when it has bundles, or once an issue
         # is linked to it (the work is under way)
         locked: (:billed if billed?(remote)) || (:bundles if group_lines?(remote)) ||
-                (:linked if linked_issues(remote.id).any?)
+                (:linked if locking_issues(remote.id).exists?)
       )
     end
 

@@ -16,6 +16,16 @@
                    multiple: true, size: 8, id: 'settings_labor_item_ids' %>
     <em class="info"><%= l(:text_labor_items) %></em>
   </p>
+  <%# Estimates linked only to issues in these trackers stay editable (e.g. Diagnostic); others lock until unlocked %>
+  <p>
+    <label for="settings_editable_estimate_tracker_ids"><%= l(:label_editable_estimate_trackers) %></label>
+    <%= hidden_field_tag 'settings[editable_estimate_tracker_ids][]', '', id: nil %>
+    <%= select_tag 'settings[editable_estimate_tracker_ids][]',
+                   options_from_collection_for_select(Tracker.sorted, :id, :name,
+                                                      RedmineQboBilling::EstimateWriter.editable_tracker_ids),
+                   multiple: true, size: 8, id: 'settings_editable_estimate_tracker_ids' %>
+    <em class="info"><%= l(:text_editable_estimate_trackers) %></em>
+  </p>
   <%# QuickBooks custom fields to leave out of estimates and invoices (see RedmineQboBilling::Company). Hidden
       fields that aren't found right now (e.g. no recent estimate has them) are kept as hidden. %>
   <% company = RedmineQboBilling::Company %>

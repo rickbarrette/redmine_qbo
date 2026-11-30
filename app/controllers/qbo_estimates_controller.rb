@@ -301,7 +301,8 @@ class QboEstimatesController < ApplicationController
     return unless RedmineQboBilling.linked_estimate_editor?
 
     @linked_issues ||= RedmineQboBilling::EstimateWriter.linked_issues(@form.id).visible.to_a
-    return unless @form.locked == :linked || (@form.locked.nil? && @linked_issues.any?)
+    return unless @form.locked == :linked ||
+                  (@form.locked.nil? && RedmineQboBilling::EstimateWriter.locking_issues(@form.id).exists?)
 
     @form.locked = nil
     @form.unlocked = true
