@@ -26,7 +26,8 @@ class QboEstimatesController < ApplicationController
                 # redmine_qbo raises plain errors when QuickBooks isn't connected or the token can't be refreshed
                 RuntimeError].freeze
 
-  # A blank estimate, a copy of another one (?duplicate=<estimate id>), or a draft (?draft_id=, see QboDraft)
+  # A blank estimate, a copy of another one (?duplicate=<estimate id>), a draft (?draft_id=, see QboDraft), or one
+  # started from a template (?template_id=, see QboEstimateTemplate; with ?customer_id= too)
   def new
     if params[:draft_id].present?
       return draft_missing unless find_draft('estimate')
@@ -36,6 +37,7 @@ class QboEstimatesController < ApplicationController
     else
       customer = Customer.find_by(id: params[:customer_id]) if params[:customer_id].present?
       @form = RedmineQboBilling::EstimateWriter.new_form(customer: customer, user: User.current)
+      apply_template(params[:template_id]) if params[:template_id].present?
     end
     load_customer_drafts('estimate', @form.customer_id)
   rescue *QBO_ERRORS => e
@@ -290,6 +292,19 @@ class QboEstimatesController < ApplicationController
       custom_fields: {},
       lines: RedmineQboBilling::EstimateForm::Line::PARAMS
     )
+  end
+
+  # A new estimate's lines and notes from a template, priced today
+  def apply_template(id)
+    template = QboEstimateTemplate.find_by(id: id)
+    return flash.now[:error] = l(:error_qbo_template_not_found) unless template
+
+    @estimate_template = template
+    @form.lines = template.lines + Array.new(1) { RedmineQboBilling::EstimateForm::Line.new(quantity: '', taxable: true) }
+    @form.customer_memo = template.customer_memo if template.customer_memo.present?
+    @form.private_note = template.private_note if template.private_note.present?
+    missing = template.missing_items
+    flash.now[:warning] = l(:text_qbo_template_missing_items, items: missing.join(', ')) if missing.any?
   end
 
   def unlock?

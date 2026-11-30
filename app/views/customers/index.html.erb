@@ -10,6 +10,9 @@
     <% draft_count = QboDraft.visible.count %>
     <%= link_to sprite_icon('document', "#{l(:label_qbo_drafts)} (#{draft_count})"), qbo_drafts_path, class: 'icon icon-document' %>
   <% end %>
+  <% if RedmineQboBilling.writer? %>
+    <%= link_to sprite_icon('copy', l(:label_qbo_estimate_templates)), qbo_estimate_templates_path, class: 'icon icon-copy' %>
+  <% end %>
   <% if User.current.admin? %>
     <%= link_to sprite_icon('reload', l(:label_sync)), qbo_sync_path, class: 'icon icon-reload' %>
   <% end %>

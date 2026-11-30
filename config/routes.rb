@@ -66,6 +66,8 @@ end
 
 # Estimate and invoice drafts, kept in Redmine until they're saved to QuickBooks (continued on the editors)
 resources :qbo_drafts, only: [:index, :destroy]
+# Named estimate templates for common jobs (saved and inserted on the estimate editor)
+resources :qbo_estimate_templates, only: [:index, :show, :create, :destroy]
 
 # Customer refunds (SOP-OPS-014): /qbo_refunds/new?customer_id=
 resources :qbo_refunds, only: [:new, :create, :show] do

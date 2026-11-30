@@ -441,6 +441,97 @@ $(function () {
     }
   });
 
+  // ---- estimate templates (QboEstimateTemplate) ----
+  var templatesUrl = $form.data('templatesUrl');
+  if (templatesUrl) {
+    // A notice beside the line buttons: what was inserted or saved, or what went wrong
+    var templateNotice = function (text, kind) {
+      var $notice = $('#qbo-template-notice');
+      if (!$notice.length) $notice = $('<div id="qbo-template-notice" role="status">').insertAfter('.qbo-estimate-line-buttons');
+      $notice.attr('class', 'flash ' + (kind || 'notice')).text(text).prop('hidden', !text);
+    };
+
+    var templateRow = function (line) {
+      if (line.kind === 'subtotal') return $(subtotalTemplate.replace(/__KEY__/g, String(nextKey++)));
+      var $row = $(template.replace(/__KEY__/g, String(nextKey++)));
+      $row.find('.qbo-line-item-id').val(line.item_id || '');
+      $row.find('.qbo-line-item-name').val(line.item_name || '');
+      $row.find('.qbo-line-description-input').val(line.description || '');
+      $row.find('.qbo-line-qty-input').val(line.quantity || '');
+      $row.find('.qbo-line-rate-input').val(line.rate || '');
+      $row.find('.qbo-line-taxable').prop('checked', !!line.taxable);
+      // Its product/service is gone or inactive: pick it again
+      if (!line.item_id && line.item_name) $row.addClass('qbo-line-unmatched');
+      return $row;
+    };
+
+    // A template's lines go after the lines already filled in (so several jobs can be put together), priced today
+    $('#qbo-insert-template').on('change', function () {
+      var $select = $(this);
+      var id = $select.val();
+      if (!id) return;
+      $select.prop('disabled', true);
+      $.getJSON(templatesUrl + '/' + encodeURIComponent(id))
+        .done(function (data) {
+          var $rows = $((data.lines || []).map(function (line) { return templateRow(line)[0]; }));
+          var $filled = rows().filter(function () { return !rowIsBlank($(this)); });
+          if ($filled.length) { $filled.last().after($rows); } else { $tbody.prepend($rows); }
+          $rows.each(function () { setupRow($(this)); if (!isSubtotal($(this))) tidyNumbers($(this)); });
+          // The template's notes fill empty boxes (and a new estimate's untouched default message)
+          var memo = document.getElementById('qbo_estimate_customer_memo');
+          if (memo && data.customer_memo && (!memo.value.trim() || (savedSubtotal === null && memo.value === memo.defaultValue))) {
+            memo.value = data.customer_memo;
+          }
+          var note = document.getElementById('qbo_estimate_private_note');
+          if (note && data.private_note && !note.value.trim()) note.value = data.private_note;
+          renumber();
+          changed();
+          var missing = data.missing_items || [];
+          templateNotice(missing.length ? String($select.data('missingText')).replace('%{items}', missing.join(', ')) : '',
+                         'warning');
+        })
+        .fail(function (xhr) { templateNotice((xhr.responseJSON && xhr.responseJSON.message) || xhr.statusText, 'error'); })
+        .always(function () { $select.val('').prop('disabled', false); });
+    });
+
+    // Saves the lines and notes as a named template without leaving the editor. A name that's taken is
+    // replaced after a confirmation.
+    var templateName = $form.data('templateName') || '';
+    $('#qbo-save-template').on('click', function () {
+      var $button = $(this);
+      var filled = rows().filter(function () { return !rowIsBlank($(this)) && !isSubtotal($(this)); });
+      if (!filled.length) { templateNotice($button.data('emptyText'), 'warning'); return; }
+      var name = window.prompt($button.data('promptText'), templateName);
+      if (name === null || !name.trim()) return;
+
+      var fields = $form.serializeArray().filter(function (f) {
+        return f.name === 'authenticity_token' || /^estimate\[(lines\]|customer_memo\]|private_note\])/.test(f.name);
+      });
+      var send = function (overwrite) {
+        $button.prop('disabled', true);
+        $.ajax({ url: templatesUrl, method: 'POST', dataType: 'json',
+                 data: $.param(fields.concat([{ name: 'template_name', value: name }, { name: 'overwrite', value: overwrite ? '1' : '0' }])) })
+          .done(function (data) {
+            templateName = data.name;
+            templateNotice(data.message, 'notice');
+            if (!$('#qbo-insert-template option[value="' + data.id + '"]').length) {
+              $('<option>').val(data.id).text(data.name).appendTo('#qbo-insert-template');
+            }
+          })
+          .fail(function (xhr) {
+            var data = xhr.responseJSON || {};
+            if (xhr.status === 409 && data.exists) {
+              if (window.confirm(data.message)) send(true);
+            } else {
+              templateNotice(data.message || xhr.statusText, 'error');
+            }
+          })
+          .always(function () { $button.prop('disabled', false); });
+      };
+      send(false);
+    });
+  }
+
   // Drag lines by the handle to reorder them; they're saved in table order
   $tbody.sortable({
     handle: '.qbo-line-handle',

@@ -1,0 +1,54 @@
+<% html_title l(:label_qbo_estimate_templates) %>
+
+<div class="contextual">
+  <%= link_to sprite_icon('add', l(:label_new_estimate)), new_qbo_estimate_path, class: 'icon icon-add' %>
+</div>
+
+<h2><%= link_to l(:label_customers), customers_path %> &#187; <%= l(:label_qbo_estimate_templates) %></h2>
+
+<p class="info"><%= l(:text_qbo_estimate_templates_info) %></p>
+
+<% if @templates.any? %>
+  <table class="list qbo-templates">
+    <thead>
+      <tr>
+        <th><%= l(:field_name) %></th>
+        <th class="qbo-template-number"><%= l(:label_qbo_draft_lines) %></th>
+        <th class="qbo-template-number"><%= l(:label_qbo_template_subtotal_today) %></th>
+        <th><%= l(:label_qbo_draft_saved_by) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @templates.each do |template| %>
+        <% missing = template.missing_items %>
+        <tr>
+          <td>
+            <%= link_to template.name, new_qbo_estimate_path(template_id: template.id) %>
+            <% if missing.any? %>
+              <br><em class="qbo-template-missing"><%= l(:text_qbo_template_missing_items, items: missing.join(', ')) %></em>
+            <% end %>
+          </td>
+          <td class="qbo-template-number"><%= template.line_count %></td>
+          <td class="qbo-template-number"><%= number_to_currency(template.subtotal) %></td>
+          <td><%= l(:text_qbo_draft_saved_by, user: h(template.user&.name || l(:label_user_anonymous)), age: time_tag(template.updated_at)).html_safe %></td>
+          <td class="buttons">
+            <%= link_to sprite_icon('add', l(:button_qbo_new_estimate_from_template)), new_qbo_estimate_path(template_id: template.id),
+                        class: 'icon icon-add' %>
+            <%= link_to sprite_icon('del', l(:button_delete)), qbo_estimate_template_path(template), method: :delete,
+                        data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-del' %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
+
+<style>
+  table.qbo-templates td, table.qbo-templates th { text-align: left; }
+  table.qbo-templates .qbo-template-number { text-align: right; white-space: nowrap; }
+  table.qbo-templates td.buttons { white-space: nowrap; }
+  table.qbo-templates .qbo-template-missing { color: #a15c00; }
+</style>

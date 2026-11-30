@@ -1,0 +1,70 @@
+#The MIT License (MIT)
+#
+#Copyright (c) 2026 rick barrette
+#
+#Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+#
+#The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+#
+#THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+# Named estimate templates (QboEstimateTemplate): the list, saving the estimate editor's lines as one (from the
+# editor, without leaving it), the lines priced today for the editor to insert, and deleting
+class QboEstimateTemplatesController < ApplicationController
+
+  before_action :authorize_global
+  before_action :find_template, only: [:show, :destroy]
+
+  def index
+    @templates = QboEstimateTemplate.sorted.includes(:user).to_a
+  end
+
+  # JSON for the editor's Insert template
+  def show
+    render json: @template.as_editor_json
+  end
+
+  # From the editor's Save as template: the posted estimate fields under a name. A name that's taken is only
+  # replaced when the editor confirmed it (overwrite=1).
+  def create
+    template = QboEstimateTemplate.where('LOWER(name) = ?', params[:template_name].to_s.squish.downcase).first
+    if template && params[:overwrite].to_s != '1'
+      return render json: { exists: true, message: l(:text_qbo_template_exists, name: template.name) }, status: :conflict
+    end
+
+    template ||= QboEstimateTemplate.new
+    template.name = params[:template_name]
+    template.fields = estimate_params
+    template.user = User.current
+    if template.save
+      render json: { id: template.id, name: template.name, message: l(:notice_qbo_template_saved, name: template.name) }
+    else
+      render json: { message: template.errors.full_messages.join(', ') }, status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    @template.destroy
+    flash[:notice] = l(:notice_qbo_template_deleted, name: @template.name)
+    redirect_to qbo_estimate_templates_path
+  end
+
+  private
+
+  def find_template
+    @template = QboEstimateTemplate.find_by(id: params[:id])
+    return if @template
+
+    respond_to do |format|
+      format.json { render json: { message: l(:error_qbo_template_not_found) }, status: :not_found }
+      format.html do
+        flash[:error] = l(:error_qbo_template_not_found)
+        redirect_to qbo_estimate_templates_path
+      end
+    end
+  end
+
+  def estimate_params
+    params.fetch(:estimate, {}).permit(:customer_memo, :private_note, lines: RedmineQboBilling::EstimateForm::Line::PARAMS)
+  end
+end

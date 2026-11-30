@@ -16,6 +16,9 @@
   # The draft being continued (QboDraft), if any; new documents can be saved as drafts
   draft = local_assigns[:draft]
   sender = invoice ? RedmineQboBilling.invoice_sender? : RedmineQboBilling.sender?
+  # Estimate templates (QboEstimateTemplate): inserted into the lines, and the lines saved as one
+  templates = !invoice && !form.locked && RedmineQboBilling.writer?
+  estimate_templates = templates ? QboEstimateTemplate.sorted.pluck(:name, :id) : []
   cancel_path = customer ? customer_path(customer) : home_path
   form_url =
     if invoice
@@ -40,7 +43,9 @@
                discount: form.discount.to_s,
                # New estimates: moving the estimate date moves the default expiration date with it
                expiration_days: (form.persisted? || invoice ? 0 : RedmineQboBilling::EstimateWriter.expiration_days),
-               warn_unsaved: User.current.pref.warn_on_leaving_unsaved != '0'
+               warn_unsaved: User.current.pref.warn_on_leaving_unsaved != '0',
+               templates_url: (qbo_estimate_templates_path if templates),
+               template_name: @estimate_template&.name
              }) do %>
   <%= hidden_field_tag 'estimate[sync_token]', form.sync_token, id: nil %>
   <%= hidden_field_tag 'draft_id', draft.id, id: nil if draft %>
@@ -193,6 +198,16 @@
       <button type="button" class="qbo-button" id="qbo-estimate-add-subtotal"><%= l(:button_add_subtotal) %></button>
       <button type="button" class="qbo-button" id="qbo-estimate-clear-lines"
               data-confirm-text="<%= l(:text_clear_all_lines_confirmation) %>"><%= l(:button_clear_all_lines) %></button>
+      <% if templates && estimate_templates.any? %>
+        <%# Adds a template's lines (priced today) after the lines already filled in %>
+        <%= select_tag 'qbo_insert_template', options_for_select(estimate_templates), id: 'qbo-insert-template',
+                       prompt: l(:label_qbo_insert_template), class: 'qbo-insert-template',
+                       'aria-label': l(:label_qbo_insert_template),
+                       data: { missing_text: l(:text_qbo_template_missing_items, items: '%{items}') } %>
+      <% end %>
+      <% if templates %>
+        <%= link_to l(:label_qbo_estimate_templates), qbo_estimate_templates_path, class: 'qbo-templates-link', target: '_blank' %>
+      <% end %>
       <% if invoice %>
         <button type="button" class="qbo-button" id="qbo-import-open"><%= l(:button_import_time_estimates) %></button>
         <button type="button" class="qbo-button" id="qbo-import-undo" hidden><%= l(:button_undo_import) %></button>
@@ -314,6 +329,12 @@
           <% end %>
           <%= submit_tag l(:button_qbo_save_draft), name: 'save_draft', class: 'qbo-button qbo-button-dark',
                          id: 'qbo-save-draft', formnovalidate: true, data: { saving_text: l(:text_qbo_saving_draft) } %>
+        <% end %>
+        <% if templates %>
+          <%# Saves the lines and notes as a named template, staying on the editor (qbo_estimates/_script) %>
+          <button type="button" class="qbo-button qbo-button-dark" id="qbo-save-template"
+                  data-prompt-text="<%= l(:text_qbo_template_name_prompt) %>"
+                  data-empty-text="<%= l(:text_qbo_template_needs_lines) %>"><%= l(:button_qbo_save_template) %></button>
         <% end %>
         <%= submit_tag l(:button_save), name: 'save', class: 'qbo-button qbo-button-dark' %>
         <% if sender %>
