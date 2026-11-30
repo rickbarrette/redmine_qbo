@@ -93,6 +93,48 @@ class QboEstimateTemplatesTest < Redmine::IntegrationTest
     assert_not QboEstimateTemplate.exists?(template.id)
   end
 
+  def test_edit_and_rename
+    login_with(:write_estimates)
+    save_template
+    template = QboEstimateTemplate.last
+
+    get '/qbo_estimate_templates'
+    assert_select "a[href='/qbo_estimate_templates/#{template.id}/edit']"
+
+    get "/qbo_estimate_templates/#{template.id}/edit"
+    assert_response :success
+    assert_select 'input#qbo_template_name[value="Front brakes"]'
+    assert_select '#qbo-save-template-changes'
+    # The template's editor has no customer, Save, Save draft or Save as template
+    assert_select '#qbo_estimate_customer_name', 0
+    assert_select '#qbo-save-draft, #qbo-save-template, input[name=save_and_send]', 0
+    assert_select "form#qbo-estimate-form[action='/qbo_estimate_templates/#{template.id}']"
+
+    patch "/qbo_estimate_templates/#{template.id}", params: {
+      template_name: 'Front brake job',
+      estimate: { customer_memo: 'New memo', lines: { '1' => { item_id: '9701', item_name: 'Labor', description: 'Brakes',
+                                                              quantity: '3', rate: '120', taxable: '0' } } }
+    }
+    assert_redirected_to '/qbo_estimate_templates'
+    template.reload
+    assert_equal ['Front brake job', 'New memo', 1], [template.name, template.customer_memo, template.lines.size]
+    assert_equal '3', template.lines.first.quantity
+  end
+
+  def test_renaming_to_a_taken_name_shows_the_editor_again
+    login_with(:write_estimates)
+    save_template
+    save_template('Diagnostic')
+    template = QboEstimateTemplate.find_by!(name: 'Diagnostic')
+    patch "/qbo_estimate_templates/#{template.id}", params: {
+      template_name: 'Front brakes', estimate: { lines: { '1' => { description: 'Kept as typed' } } }
+    }
+    assert_response :unprocessable_entity
+    assert_select 'textarea', text: 'Kept as typed'
+    assert_select 'h2', text: /Diagnostic/
+    assert_equal 'Diagnostic', template.reload.name
+  end
+
   def test_editor_offers_templates
     login_with(:write_estimates)
     save_template

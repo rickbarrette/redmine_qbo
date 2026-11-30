@@ -40,10 +40,10 @@ Redmine::Plugin.register :redmine_qbo do
   # Billing (global): estimates, invoices, payments, issues from estimates
   # customer_info and items feed the customer details and product/service search on the estimate/invoice editor
   # Drafts (QboDraft): each user sees the drafts of the documents they may write
-  # Estimate templates (QboEstimateTemplate): saved, used and deleted by anyone who writes estimates
+  # Estimate templates (QboEstimateTemplate): saved, edited, used and deleted by anyone who writes estimates
   permission :write_estimates, { qbo_estimates: [:new, :create, :edit, :update, :customer_info, :items],
                                  qbo_drafts: [:index, :destroy],
-                                 qbo_estimate_templates: [:index, :show, :create, :destroy] }, global: true
+                                 qbo_estimate_templates: [:index, :show, :create, :edit, :update, :destroy] }, global: true
   # Unlocking an estimate linked to an issue (on top of Write estimates); see RedmineQboBilling.linked_estimate_editor?
   permission :edit_linked_estimates, {}, global: true
   permission :send_estimates, { qbo_estimates: [:send_email] }, global: true

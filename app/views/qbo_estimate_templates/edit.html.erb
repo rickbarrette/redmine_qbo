@@ -1,0 +1,9 @@
+<% html_title "#{l(:label_qbo_edit_template)}: #{@template.name}" %>
+
+<h2>
+  <%= link_to l(:label_customers), customers_path %> &#187;
+  <%= link_to l(:label_qbo_estimate_templates), qbo_estimate_templates_path %> &#187;
+  <%= @template.name_was.presence || @template.name %>
+</h2>
+
+<%= render partial: 'qbo_estimates/form', locals: { form: @form, edit_template: @template } %>

@@ -11,17 +11,22 @@
   # The same editor writes estimates and invoices
   invoice = form.invoice?
   # The discount box, unless QuickBooks has discounts turned off or the document is read-only (shown anyway
-  # for a document that has one)
-  show_discount = form.discount? || (company.discounts_allowed? && !form.locked)
+  # for a document that has one). Templates don't keep a discount.
+  show_discount = !local_assigns[:edit_template] && (form.discount? || (company.discounts_allowed? && !form.locked))
   # The draft being continued (QboDraft), if any; new documents can be saved as drafts
   draft = local_assigns[:draft]
   sender = invoice ? RedmineQboBilling.invoice_sender? : RedmineQboBilling.sender?
   # Estimate templates (QboEstimateTemplate): inserted into the lines, and the lines saved as one
   templates = !invoice && !form.locked && RedmineQboBilling.writer?
   estimate_templates = templates ? QboEstimateTemplate.sorted.pluck(:name, :id) : []
-  cancel_path = customer ? customer_path(customer) : home_path
+  # Editing an estimate template (QboEstimateTemplate): its name instead of the customer, dates and fields, and
+  # only Save template
+  edit_template = local_assigns[:edit_template]
+  cancel_path = edit_template ? qbo_estimate_templates_path : (customer ? customer_path(customer) : home_path)
   form_url =
-    if invoice
+    if edit_template
+      qbo_estimate_template_path(edit_template)
+    elsif invoice
       form.persisted? ? qbo_invoice_path(form.id) : qbo_invoices_path
     else
       form.persisted? ? qbo_estimate_path(form.id) : qbo_estimates_path
@@ -29,7 +34,7 @@
 %>
 
 <%= form_tag(form_url,
-             method: form.persisted? ? :patch : :post,
+             method: form.persisted? || edit_template ? :patch : :post,
              id: 'qbo-estimate-form',
              class: "qbo-estimate qbo-document-#{form.document}",
              data: {
@@ -74,6 +79,22 @@
 
   <fieldset class="qbo-estimate-sheet"<%= ' disabled'.html_safe if form.locked %>>
 
+    <% if edit_template %>
+      <%# The template's name (changing it renames the template) and the big amount %>
+      <div class="qbo-estimate-top">
+        <div class="qbo-estimate-row">
+          <div class="qbo-field qbo-field-template-name">
+            <label for="qbo_template_name"><%= l(:label_qbo_template_name) %></label>
+            <%= text_field_tag 'template_name', edit_template.name, id: 'qbo_template_name', required: true,
+                               maxlength: 100, autocomplete: 'off' %>
+          </div>
+        </div>
+        <div class="qbo-estimate-amount">
+          <span class="qbo-estimate-amount-label"><%= l(:label_qbo_template_subtotal_today) %></span>
+          <span class="qbo-estimate-amount-value" id="qbo-estimate-amount"><%= number_to_currency(form.subtotal) %></span>
+        </div>
+      </div>
+    <% else %>
     <%# Customer, email and the big amount, like the top of QuickBooks' estimate screen %>
     <div class="qbo-estimate-top">
       <div class="qbo-estimate-row">
@@ -160,6 +181,8 @@
         </div>
       <% end %>
     </div>
+
+    <% end %>
 
     <%# Product/service lines %>
     <div class="qbo-estimate-lines-wrap">
@@ -321,6 +344,10 @@
       <span class="qbo-estimate-actions-save">
         <%# Shown while a save is on its way to QuickBooks (qbo_estimates/_script) %>
         <span class="qbo-saving-status" role="status" aria-live="polite" hidden></span>
+        <% if edit_template %>
+          <%= submit_tag l(:button_qbo_save_template_changes), name: 'save', class: 'qbo-button qbo-button-primary',
+                         id: 'qbo-save-template-changes' %>
+        <% else %>
         <% unless form.persisted? %>
           <%# Kept in Redmine only, however incomplete (QboDraftHandling) %>
           <% if draft %>
@@ -330,7 +357,7 @@
           <%= submit_tag l(:button_qbo_save_draft), name: 'save_draft', class: 'qbo-button qbo-button-dark',
                          id: 'qbo-save-draft', formnovalidate: true, data: { saving_text: l(:text_qbo_saving_draft) } %>
         <% end %>
-        <% if templates %>
+        <% if templates && !edit_template %>
           <%# Saves the lines and notes as a named template, staying on the editor (qbo_estimates/_script) %>
           <button type="button" class="qbo-button qbo-button-dark" id="qbo-save-template"
                   data-prompt-text="<%= l(:text_qbo_template_name_prompt) %>"
@@ -341,6 +368,7 @@
           <%= submit_tag l(:button_save_and_send), name: 'save_and_send', class: 'qbo-button qbo-button-primary',
                          id: 'qbo-estimate-save-and-send',
                          data: { needs_email_text: l(:text_estimate_send_needs_email), saving_text: l(:text_qbo_saving_and_sending) } %>
+        <% end %>
         <% end %>
       </span>
     <% end %>

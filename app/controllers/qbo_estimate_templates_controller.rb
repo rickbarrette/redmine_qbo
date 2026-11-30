@@ -9,11 +9,12 @@
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 # Named estimate templates (QboEstimateTemplate): the list, saving the estimate editor's lines as one (from the
-# editor, without leaving it), the lines priced today for the editor to insert, and deleting
+# editor, without leaving it), editing one on the estimate editor (its lines, notes and name), the lines priced
+# today for the editor to insert, and deleting
 class QboEstimateTemplatesController < ApplicationController
 
   before_action :authorize_global
-  before_action :find_template, only: [:show, :destroy]
+  before_action :find_template, only: [:show, :edit, :update, :destroy]
 
   def index
     @templates = QboEstimateTemplate.sorted.includes(:user).to_a
@@ -43,6 +44,29 @@ class QboEstimateTemplatesController < ApplicationController
     end
   end
 
+  # The estimate editor with the template's lines (priced today) and notes, and its name instead of the customer
+  def edit
+    @form = editor_form(@template.lines, @template.customer_memo, @template.private_note)
+    missing = @template.missing_items
+    flash.now[:warning] = l(:text_qbo_template_missing_items, items: missing.join(', ')) if missing.any?
+  end
+
+  def update
+    @template.name = params[:template_name]
+    @template.fields = estimate_params
+    @template.user = User.current
+    if @template.save
+      flash[:notice] = l(:notice_qbo_template_saved, name: @template.name)
+      redirect_to qbo_estimate_templates_path
+    else
+      # Shown again as posted, with what's wrong (e.g. a name another template has)
+      posted = RedmineQboBilling::EstimateForm.from_params(estimate_params.to_h)
+      @form = editor_form(posted.lines.reject(&:blank?), posted.customer_memo, posted.private_note)
+      flash.now[:error] = @template.errors.full_messages.join(', ')
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   def destroy
     @template.destroy
     flash[:notice] = l(:notice_qbo_template_deleted, name: @template.name)
@@ -50,6 +74,11 @@ class QboEstimateTemplatesController < ApplicationController
   end
 
   private
+
+  def editor_form(lines, customer_memo, private_note)
+    spare = RedmineQboBilling::EstimateForm::Line.new(quantity: '', taxable: true)
+    RedmineQboBilling::EstimateForm.new(lines: lines + [spare], customer_memo: customer_memo, private_note: private_note)
+  end
 
   def find_template
     @template = QboEstimateTemplate.find_by(id: params[:id])

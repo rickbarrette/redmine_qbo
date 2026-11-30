@@ -33,6 +33,7 @@
           <td class="qbo-template-number"><%= number_to_currency(template.subtotal) %></td>
           <td><%= l(:text_qbo_draft_saved_by, user: h(template.user&.name || l(:label_user_anonymous)), age: time_tag(template.updated_at)).html_safe %></td>
           <td class="buttons">
+            <%= link_to sprite_icon('edit', l(:button_edit)), edit_qbo_estimate_template_path(template), class: 'icon icon-edit' %>
             <%= link_to sprite_icon('add', l(:button_qbo_new_estimate_from_template)), new_qbo_estimate_path(template_id: template.id),
                         class: 'icon icon-add' %>
             <%= link_to sprite_icon('del', l(:button_delete)), qbo_estimate_template_path(template), method: :delete,
