@@ -26,7 +26,7 @@ module RedmineQboBilling
     Error = EstimateWriter::Error
     Conflict = EstimateWriter::Conflict
 
-    ESTIMATE = 'Estimate'.freeze
+    ESTIMATE = EstimateWriter::ESTIMATE
     TIME_ACTIVITY = EstimateWriter::TIME_ACTIVITY
     # Estimates in these states can still be imported (Converted/Closed ones are already invoiced, Rejected ones lost)
     OPEN_ESTIMATE_STATUSES = ['', 'Pending', 'Accepted'].freeze
@@ -81,7 +81,7 @@ module RedmineQboBilling
         form.private_note = source.private_note
         form.discount_type = source.discount_type
         form.discount_value = source.discount_value
-        form.lines = copy_lines(source.lines)
+        form.lines = copy_lines(source.lines, estimate: source)
         form.linked_estimate_ids = [source.id.to_s]
         form.converted_from = source.doc_number
       end
@@ -126,8 +126,22 @@ module RedmineQboBilling
       raise Error, I18n.t(:error_invoice_not_saved) unless saved
 
       sync_local(saved)
+      record_line_sources(form, saved)
       close_estimates(linked_ids(saved, ESTIMATE).presence || form.linked_estimate_ids)
       saved
+    end
+
+    # Keeps which estimate line each saved line came from (QuickBooks drops line-level estimate links). The
+    # saved lines are matched to the form's by line number, as build_lines numbered them.
+    def record_line_sources(form, saved)
+      sent = writer.tidy_subtotals(form.filled_lines)
+      lines_by_id = Array(saved.line_items).each_with_object({}) do |line, map|
+        number = line.line_num.to_i
+        map[line.id.to_s] = sent[number - 1] if line.id.present? && number.positive? && sent[number - 1]
+      end
+      QboInvoiceLineSource.record(saved.id, lines_by_id)
+    rescue StandardError => e
+      Rails.logger.warn "[RedmineQboBilling] Saved invoice #{saved.id} but could not keep its estimate lines: #{e.message}"
     end
 
     def send_email(id, email)
@@ -154,7 +168,7 @@ module RedmineQboBilling
         custom_fields: writer.custom_field_values(remote),
         customer_memo: remote.customer_memo.to_s,
         private_note: remote.private_note.to_s,
-        lines: writer.tidy_subtotals(Array(remote.line_items).filter_map { |line| writer.line_from_remote(line) }),
+        lines: QboInvoiceLineSource.apply(remote.id, writer.tidy_subtotals(Array(remote.line_items).filter_map { |line| writer.line_from_remote(line) })),
         linked_estimate_ids: linked_ids(remote, ESTIMATE),
         total: remote.total,
         total_tax: remote.txn_tax_detail&.total_tax,
@@ -244,7 +258,8 @@ module RedmineQboBilling
     # wants time linked both on the line and on the invoice), and whatever else QuickBooks linked to it, e.g.
     # the payments applied to it (left out, QuickBooks would unlink them)
     def header_links(form, remote)
-      estimates = (linked_ids(remote, ESTIMATE) + form.linked_estimate_ids).uniq
+      line_estimates = form.filled_lines.select(&:from_estimate?).map { |line| line.estimate_id.to_s }
+      estimates = (linked_ids(remote, ESTIMATE) + form.linked_estimate_ids + line_estimates).uniq
       times = form.filled_lines.filter_map(&:time_activity_id).map(&:to_s).uniq
       others = Array(remote&.linked_transactions).reject { |t| [ESTIMATE, TIME_ACTIVITY].include?(t.txn_type.to_s) }
       estimates.map { |id| link(id, ESTIMATE) } + times.map { |id| link(id, TIME_ACTIVITY) } + others
@@ -332,12 +347,35 @@ module RedmineQboBilling
 
     # What can be pulled into an invoice for the customer: billable time and open estimates, and the custom
     # field values plugins give for their work orders (and for issues already on the invoice: issue_ids)
-    def import_options(customer, issue_ids: [])
+    def import_options(customer, issue_ids: [], today: User.current.today)
       times = open_time_activities(customer)
       estimates = open_estimates(customer)
       ids = (times.map { |t| t[:issue_id] } + estimates.map { |e| e[:issue_id] } + Array(issue_ids)).compact.map(&:to_s).uniq
       issues = ids.empty? ? [] : Issue.where(id: ids).to_a
-      { time_activities: times, estimates: estimates, issue_values: IssueValues.by_issue(issues) }
+      cutoff = import_cutoff(today: today)
+      [*times, *estimates].each { |entry| entry[:old] = old_entry?(entry[:date], cutoff) }
+      { time_activities: times, estimates: estimates, issue_values: IssueValues.by_issue(issues),
+        import_days: import_days }
+    end
+
+    # Time and estimates older than this many days are flagged old (the import hides them until asked);
+    # 0 flags nothing. Not set: DEFAULT_IMPORT_DAYS.
+    DEFAULT_IMPORT_DAYS = 30
+
+    def import_days
+      value = Setting.plugin_redmine_qbo['import_days'].to_s.strip
+      value.match?(/\A\d+\z/) ? value.to_i : DEFAULT_IMPORT_DAYS
+    end
+
+    # The first day that isn't old, or nil when nothing is
+    def import_cutoff(today:)
+      import_days.positive? ? today - import_days : nil
+    end
+
+    def old_entry?(date, cutoff)
+      return false if cutoff.nil?
+      day = EstimateForm.date(date.to_s)
+      day.present? && day < cutoff
     end
 
     # The customer's QuickBooks time activities that are still billable (not yet on an invoice)
@@ -407,7 +445,7 @@ module RedmineQboBilling
           issue_id: issue_reference(lines.detect { |l| l.description.present? }&.description) || linked_issue&.id&.to_s,
           # The estimate's own custom field values (plugins' editor scripts may use them, e.g. its VIN)
           custom_fields: writer.custom_field_values(e),
-          lines: lines.map { |l| line_hash(l) }
+          lines: lines.map { |l| line_hash(l, estimate: e) }
         }
       end
     end
@@ -416,19 +454,33 @@ module RedmineQboBilling
       IssueValues.issue_reference(text)
     end
 
-    def line_hash(line)
-      { kind: line.kind, item_id: line.item_id, item_name: line.item_name, description: line.description,
-        quantity: line.quantity, rate: line.rate, taxable: line.taxable? }
+    # An estimate's line for the import, with what links the invoice line to it (sales lines only: QuickBooks
+    # links nothing else)
+    def line_hash(line, estimate: nil)
+      hash = { kind: line.kind, item_id: line.item_id, item_name: line.item_name, description: line.description,
+               quantity: line.quantity, rate: line.rate, taxable: line.taxable? }
+      hash.merge!(estimate_link(line, estimate)) if estimate
+      hash
+    end
+
+    # The estimate line a copied line comes from: { estimate_id:, estimate_line_id:, estimate_number: }, or {}
+    # for subtotals, notes and lines without an id
+    def estimate_link(line, estimate)
+      return {} if line.subtotal? || line.description_only? || line.id.blank?
+
+      { estimate_id: estimate.id.to_s, estimate_line_id: line.id.to_s, estimate_number: estimate.doc_number.to_s.presence }
     end
 
     # ---- helpers ----
 
-    # Lines copied to a new document: no line ids, everything else as it was
-    def copy_lines(lines)
+    # Lines copied to a new document: no line ids, everything else as it was. Copied from an estimate (a form
+    # with its id and number), each sales line is linked to the estimate line it came from.
+    def copy_lines(lines, estimate: nil)
       lines.map do |line|
+        link = estimate ? estimate_link(line, estimate) : {}
         EstimateForm::Line.new(kind: line.kind, item_id: line.item_id, item_name: line.item_name,
                                description: line.description, quantity: line.quantity, rate: line.rate,
-                               taxable: line.taxable, time_activity_id: line.time_activity_id)
+                               taxable: line.taxable, time_activity_id: line.time_activity_id, **link)
       end
     end
 

@@ -179,6 +179,8 @@ en:
   label_drag_to_reorder: "Drag to reorder"
   label_estimate_date: "Estimate date"
   label_estimate_expiration_days: "Estimates expire after (days)"
+  label_import_days: "Import time and estimates from the last (days)"
+  label_import_show_older: "Show older than %{days} days"
   label_estimate_no: "Estimate no."
   label_estimate_pdf: "PDF"
   label_estimate_sent: "Sent"
@@ -205,6 +207,7 @@ en:
   text_clear_all_lines_confirmation: "Clear all lines?"
   text_email_estimate_confirmation: "Email estimate #%{number} to %{email}?"
   text_estimate_duplicated_from: "Copied from estimate #%{number}. It's saved as a new estimate."
+  text_import_days: "The invoice import hides billable time and open estimates older than this, e.g. 30 (they can still be shown). 0 shows everything."
   text_estimate_expiration_days: "New estimates get an expiration date this many days after the estimate date, e.g. 30. Leave blank for no expiration date."
   text_estimate_reload: "Reloading shows the latest version from QuickBooks; changes made on this page will be lost."
   text_estimate_send_needs_email: "Enter the customer's email to send it."
@@ -306,6 +309,7 @@ en:
     one: "This customer has an open issue. Make sure its work is finished and billed so it isn't left open:"
     other: "This customer has %{count} open issues. Make sure their work is finished and billed so none are left open:"
   text_line_bills_time: "Bills a QuickBooks time activity; saving marks the time as billed"
+  text_line_from_estimate: "Taken from a QuickBooks estimate; the invoice line stays linked to the estimate line"
   text_replace_lines: "Tick the lines the time replaces (e.g. the estimate's labor lines). Each time entry takes the place of the line with its issue's description (e.g. Install Lift Kit), then any others in order."
 
   # Issues from estimates (moved from redmine_qbo_calendar)

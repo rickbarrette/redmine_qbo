@@ -5,6 +5,12 @@
                          min: 0, step: 1, size: 6 %>
     <em class="info"><%= l(:text_estimate_expiration_days) %></em>
   </p>
+  <p>
+    <label for="settings_import_days"><%= l(:label_import_days) %></label>
+    <%= number_field_tag 'settings[import_days]', RedmineQboBilling::InvoiceWriter.import_days, id: 'settings_import_days',
+                         min: 0, step: 1, size: 6 %>
+    <em class="info"><%= l(:text_import_days) %></em>
+  </p>
   <%# Labor: issues from estimates, lines imported time replaces on invoices, and hours for the business report.
       While none are chosen, items named "Labor" are used and shown selected. %>
   <p>

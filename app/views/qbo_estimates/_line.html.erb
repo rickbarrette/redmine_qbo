@@ -1,6 +1,6 @@
 <%# One row of the line table. key is the row's params key; rows are posted in table order. %>
 <% name = "estimate[lines][#{key}]" %>
-<tr class="qbo-line<%= ' qbo-line-unmatched' if line.unmatched_item? %><%= ' qbo-line-time' if line.time_activity_id.present? %>">
+<tr class="qbo-line<%= ' qbo-line-unmatched' if line.unmatched_item? %><%= ' qbo-line-time' if line.time_activity_id.present? %><%= ' qbo-line-estimate' if line.from_estimate? %>">
   <td class="qbo-line-handle" title="<%= l(:label_drag_to_reorder) %>"><%= sprite_icon('reorder') %></td>
   <td class="qbo-line-number"><%= number %></td>
   <td class="qbo-line-item" data-label="<%= l(:label_product_service) %>">
@@ -8,11 +8,18 @@
     <%= hidden_field_tag "#{name}[item_id]", line.item_id, id: nil, class: 'qbo-line-item-id' %>
     <%# Invoices: the QuickBooks time activity this line bills %>
     <%= hidden_field_tag "#{name}[time_activity_id]", line.time_activity_id, id: nil, class: 'qbo-line-time-id' %>
+    <%# Invoices: the estimate line this line was taken from (estimate_number is only for the badge) %>
+    <%= hidden_field_tag "#{name}[estimate_id]", line.estimate_id, id: nil, class: 'qbo-line-estimate-id' %>
+    <%= hidden_field_tag "#{name}[estimate_line_id]", line.estimate_line_id, id: nil, class: 'qbo-line-estimate-line-id' %>
+    <%= hidden_field_tag "#{name}[estimate_number]", line.estimate_number, id: nil, class: 'qbo-line-estimate-number' %>
     <%= text_field_tag "#{name}[item_name]", line.item_name, id: nil, class: 'qbo-line-item-name',
                        autocomplete: 'off', aria: { label: l(:label_product_service) } %>
   </td>
   <td class="qbo-line-description" data-label="<%= l(:field_description) %>">
-    <span class="qbo-line-time-badge" title="<%= l(:text_line_bills_time) %>"><%= l(:label_time_badge) %></span>
+    <span class="qbo-line-badges">
+      <span class="qbo-line-time-badge" title="<%= l(:text_line_bills_time) %>"><%= l(:label_time_badge) %></span>
+      <span class="qbo-line-estimate-badge" title="<%= l(:text_line_from_estimate) %>"><%= "E#{line.estimate_number.presence || line.estimate_id}" if line.from_estimate? %></span>
+    </span>
     <%= text_area_tag "#{name}[description]", line.description, id: nil, rows: 1, class: 'qbo-line-description-input',
                       aria: { label: l(:field_description) } %>
   </td>

@@ -357,12 +357,33 @@ class EstimateWriterTest < ActiveSupport::TestCase
     assert_equal '', Writer.format_address(nil)
   end
 
-  def test_time_activity_links
+  def test_line_links
     line = Quickbooks::Model::InvoiceLineItem.new
-    Writer.link_time_activity(line, '77')
+    Writer.link_line(line, Form::Line.new(time_activity_id: '77'))
     assert_equal '77', Writer.linked_time_activity_id(line)
-    Writer.link_time_activity(line, '')
+    assert_equal '1', line.linked_transactions.first.txn_line_id
+    assert_equal({}, Writer.linked_estimate_line(line))
+    Writer.link_line(line, Form::Line.new(time_activity_id: ''))
     assert_equal '77', Writer.linked_time_activity_id(line)
+
+    # QuickBooks drops line-level estimate links, so none are sent (see QboInvoiceLineSource)
+    other = Quickbooks::Model::InvoiceLineItem.new
+    Writer.link_line(other, Form::Line.new(estimate_id: '598', estimate_line_id: '4'))
+    assert_empty Array(other.linked_transactions)
+  end
+
+  def test_estimate_line_link_is_read_back_with_its_number
+    Estimate.where(id: 598).delete_all
+    Estimate.create!(id: 598, doc_number: '1068', customer_id: 9101, txn_date: Date.new(2026, 11, 10))
+    line = qbo_sales_line(3, 10, 'Labor', 1, 120)
+    line.linked_transactions = [Quickbooks::Model::LinkedTransaction.new(txn_id: '598', txn_type: 'Estimate', txn_line_id: '2')]
+    read = Writer.line_from_remote(line)
+    assert read.from_estimate?
+    assert_equal %w[598 2 1068], [read.estimate_id, read.estimate_line_id, read.estimate_number]
+
+    # An estimate not synced here: no number (the badge shows its id)
+    line.linked_transactions.first.txn_id = '7777'
+    assert_nil Writer.line_from_remote(line).estimate_number
   end
 
   def test_next_doc_number

@@ -76,6 +76,48 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     assert_equal({ '2' => 'VINFROMISSUE', '1' => 'Ricky' }, result.custom_fields)
     assert_equal '10', result.discount_value
     assert_equal [nil], result.lines.map(&:id)
+    # Linked to the estimate line it came from (the discount isn't a line)
+    assert_equal [%w[598 2 1068]], result.lines.map { |l| [l.estimate_id, l.estimate_line_id, l.estimate_number] }
+  end
+
+  def test_from_estimate_links_only_sales_lines
+    @fake.add(estimate(lines: [qbo_note_line(1, 'Notes'), qbo_sales_line(2, 10, 'Labor', 2, 120),
+                               qbo_note_line(3, 'Subtotal: $240.00'), qbo_sales_line(4, 11, 'Brake pads', 4, 30)]))
+    lines = Writer.from_estimate(598, user: @user).lines
+    assert_equal [false, true, false, true], lines.map(&:from_estimate?)
+    assert_equal [nil, '2', nil, '4'], lines.map(&:estimate_line_id)
+  end
+
+  def test_create_keeps_which_estimate_lines_it_took
+    @fake.add(estimate)
+    QboInvoiceLineSource.delete_all
+    from_estimate = Form::Line.new(item_id: '10', quantity: '2', rate: '120', estimate_id: '598', estimate_line_id: '2',
+                                   estimate_number: '1068')
+    saved = Writer.save(form(linked_estimate_ids: ['598'],
+                             lines: [Form::Line.new(description: 'Notes'), Form::Line.new(kind: 'subtotal'), from_estimate,
+                                     Form::Line.new(item_id: '11', quantity: '1', rate: '5')]),
+                        user: @user)
+    created = @fake.created.first
+    # Nothing on the QuickBooks lines, the estimate on the invoice
+    assert(created.line_items.all? { |l| Array(l.linked_transactions).empty? })
+    assert_equal [%w[Estimate 598]], created.linked_transactions.map { |t| [t.txn_type, t.txn_id] }
+
+    # QuickBooks gives the lines ids (the subtotal after the note is a line too, so the estimate's is line 3)
+    saved.line_items.each_with_index { |line, i| line.id = (i + 1).to_s }
+    Writer.record_line_sources(form(lines: [Form::Line.new(description: 'Notes'), Form::Line.new(kind: 'subtotal'), from_estimate,
+                                            Form::Line.new(item_id: '11', quantity: '1', rate: '5')]), saved)
+    assert_equal [%w[5000 3 598 2 1068]],
+                 QboInvoiceLineSource.pluck(:invoice_id, :line_id, :estimate_id, :estimate_line_id, :estimate_number)
+
+    # Read back with the invoice
+    saved.total = BigDecimal('245')
+    lines = Writer.form_from_remote(saved).lines
+    assert_equal [nil, nil, '598', nil], lines.map(&:estimate_id)
+    assert_equal '1068', lines.third.estimate_number
+
+    # Saving again replaces them
+    QboInvoiceLineSource.record('5000', {})
+    assert_equal 0, QboInvoiceLineSource.count
   end
 
   def test_from_estimate_refuses_billed_estimates
@@ -274,7 +316,22 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     assert_equal '1', open[:issue_id]
     assert_match '#2:', open[:issue]
     assert_equal 2, open[:lines].size
+    assert_equal %w[598 2 1068], open[:lines].first.values_at(:estimate_id, :estimate_line_id, :estimate_number)
     assert_kind_of Hash, result[:issue_values]
+  end
+
+  def test_import_flags_old_time_and_estimates
+    @fake.query_results = { 'FROM TimeActivity' => [time_activity(71, hours: 2)], 'FROM Estimate' => [estimate] }
+    # Time on 11/18 and the estimate on 11/10: 30 days back from 12/15 is 11/15
+    result = Writer.import_options(@customer, today: Date.new(2026, 12, 15))
+    assert_equal 30, result[:import_days]
+    assert_equal [false], result[:time_activities].map { |t| t[:old] }
+    assert_equal [true], result[:estimates].map { |e| e[:old] }
+
+    with_settings plugin_redmine_qbo: Setting.plugin_redmine_qbo.merge('import_days' => '0') do
+      result = Writer.import_options(@customer, today: Date.new(2027, 6, 1))
+      assert_equal [false, false], (result[:time_activities] + result[:estimates]).map { |e| e[:old] }
+    end
   end
 
   def test_time_falls_back_to_recent_time

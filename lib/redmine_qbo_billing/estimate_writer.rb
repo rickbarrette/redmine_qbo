@@ -309,7 +309,8 @@ module RedmineQboBilling
           quantity: plain_number(detail&.quantity),
           rate: plain_number(detail&.unit_price),
           taxable: detail&.tax_code_ref&.value.to_s == 'TAX',
-          time_activity_id: linked_time_activity_id(line)
+          time_activity_id: linked_time_activity_id(line),
+          **linked_estimate_line(line)
         )
       elsif line.description_only? && line.description.to_s.strip.match?(SUBTOTAL_TEXT)
         EstimateForm::Line.new(id: line.id.to_s, kind: EstimateForm::Line::SUBTOTAL)
@@ -469,7 +470,7 @@ module RedmineQboBilling
       quantity = line.quantity_value || BigDecimal('1')
 
       remote.amount = (quantity * rate).round(2)
-      link_time_activity(remote, line.time_activity_id)
+      link_line(remote, line)
       remote.sales_item! do |detail|
         detail.item_ref = Quickbooks::Model::BaseReference.new(line.item_id) if line.item?
         detail.quantity = quantity
@@ -489,11 +490,27 @@ module RedmineQboBilling
       Array(line.linked_transactions).detect { |t| t.txn_type.to_s == TIME_ACTIVITY }&.txn_id&.to_s
     end
 
-    # Links an invoice line to the time activity it bills (TxnLineId is always 1 for time activities)
-    def link_time_activity(remote_line, time_activity_id)
-      return if time_activity_id.blank? || !remote_line.respond_to?(:linked_transactions=)
+    ESTIMATE = 'Estimate'.freeze
+
+    # The estimate line QuickBooks links an invoice line to, as Line attributes ({} if none). QuickBooks' own
+    # screens may link lines this way; the editor's links are kept in QboInvoiceLineSource. The estimate's number
+    # comes from the synced estimates (the badge falls back to its id).
+    def linked_estimate_line(line)
+      return {} unless line.respond_to?(:linked_transactions)
+      link = Array(line.linked_transactions).detect { |t| t.txn_type.to_s == ESTIMATE && t.txn_line_id.present? }
+      return {} unless link
+
+      { estimate_id: link.txn_id.to_s, estimate_line_id: link.txn_line_id.to_s,
+        estimate_number: Estimate.find_by(id: link.txn_id.to_s)&.doc_number.to_s.presence }
+    end
+
+    # Links an invoice line to the time activity it bills (TxnLineId is always 1 for time activities). The
+    # estimate line it may come from isn't sent: QuickBooks drops line-level estimate links (see
+    # QboInvoiceLineSource).
+    def link_line(remote_line, line)
+      return if line.time_activity_id.blank? || !remote_line.respond_to?(:linked_transactions=)
       remote_line.linked_transactions = [
-        Quickbooks::Model::LinkedTransaction.new(txn_id: time_activity_id.to_s, txn_type: TIME_ACTIVITY, txn_line_id: '1')
+        Quickbooks::Model::LinkedTransaction.new(txn_id: line.time_activity_id.to_s, txn_type: TIME_ACTIVITY, txn_line_id: '1')
       ]
     end
 

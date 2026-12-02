@@ -630,6 +630,13 @@ $(function () {
         $row.find('.qbo-line-time-id').val(line.time_activity_id);
         $row.addClass('qbo-line-time');
       }
+      if (line.estimate_id && line.estimate_line_id) {
+        $row.find('.qbo-line-estimate-id').val(line.estimate_id);
+        $row.find('.qbo-line-estimate-line-id').val(line.estimate_line_id);
+        $row.find('.qbo-line-estimate-number').val(line.estimate_number || '');
+        $row.find('.qbo-line-estimate-badge').text('E' + (line.estimate_number || line.estimate_id));
+        $row.addClass('qbo-line-estimate');
+      }
       return $row;
     };
 
@@ -713,12 +720,22 @@ $(function () {
       $('<tr>').append($('<td>').attr('colspan', columns).addClass('qbo-import-none').text($panel.data('noneText'))).appendTo($tbodyEl);
     };
 
+    // Old time and estimates (flagged by the server, see the import_days setting) stay hidden until asked for
+    var olderLabel = <%= raw l(:label_import_show_older, days: '__DAYS__').to_json %>;
     var renderImport = function () {
       var used = timeIdsInForm();
       var linked = linkedEstimateIds();
+      var showOld = $('#qbo-import-show-old').prop('checked');
+      var hiddenOld = 0;
+      var hide = function (entry) {
+        if (!entry.old || showOld) return false;
+        hiddenOld++;
+        return true;
+      };
       var $time = $('#qbo-import-time tbody').empty();
       importData.time_activities.forEach(function (activity, index) {
         if (used.indexOf(activity.id) >= 0) return;
+        if (hide(activity)) return;
         $('<tr>').append(
           $('<td>').append($('<input type="checkbox" class="qbo-import-pick">').val(index)),
           $('<td>').text(activity.date),
@@ -733,6 +750,7 @@ $(function () {
       var $estimates = $('#qbo-import-estimates tbody').empty();
       importData.estimates.forEach(function (estimate, index) {
         if (linked.indexOf(estimate.id) >= 0) return;
+        if (hide(estimate)) return;
         var first = estimate.lines.filter(function (l) { return l.description; })[0];
         $('<tr>').append(
           $('<td>').append($('<input type="checkbox" class="qbo-import-pick">').val(index)),
@@ -743,11 +761,19 @@ $(function () {
         ).appendTo($estimates);
       });
       if (!$estimates.children().length) emptyRow($estimates, 5);
+
+      var anyOld = importData.time_activities.concat(importData.estimates).some(function (entry) { return entry.old; });
+      $('#qbo-import-older-text').text(olderLabel.replace('__DAYS__', importData.import_days) + (hiddenOld ? ' (' + hiddenOld + ')' : ''));
+      $('#qbo-import-older').prop('hidden', !anyOld);
     };
+
+    $('#qbo-import-show-old').on('change', function () { if (importData) renderImport(); });
 
     $('#qbo-import-open').on('click', function () {
       $panel.prop('hidden', false);
       importData = null;
+      $('#qbo-import-show-old').prop('checked', false);
+      $('#qbo-import-older').prop('hidden', true);
       $('#qbo-import-time tbody, #qbo-import-estimates tbody').empty();
       fillReplaceList();
       var customerId = $('#customer_id').val();

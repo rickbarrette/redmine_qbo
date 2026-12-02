@@ -70,10 +70,13 @@
 
   /* Invoice lines that bill a QuickBooks time activity */
   .qbo-estimate .qbo-button[hidden] { display: none; }
-  .qbo-line-time-badge { display: none; }
+  /* ...and lines taken from an estimate (E1234) */
   .qbo-estimate-lines td.qbo-line-description { position: relative; }
-  .qbo-line-time .qbo-line-time-badge { display: block; position: absolute; top: 0; right: 8px; z-index: 1; font-size: .65em; font-weight: 600;
-    text-transform: uppercase; letter-spacing: .04em; background: #e8eefa; color: #0d47a1; border-radius: 8px; padding: 0 6px; pointer-events: none; }
+  .qbo-line-badges { position: absolute; top: 0; right: 8px; z-index: 1; display: flex; gap: 4px; pointer-events: none; }
+  .qbo-line-time-badge, .qbo-line-estimate-badge { display: none; font-size: .65em; font-weight: 600; letter-spacing: .04em;
+    border-radius: 8px; padding: 0 6px; }
+  .qbo-line-time .qbo-line-time-badge { display: block; text-transform: uppercase; background: #e8eefa; color: #0d47a1; }
+  .qbo-line-estimate .qbo-line-estimate-badge { display: block; background: #e7f4e4; color: #1b5e20; }
 
   /* Invoice import panel */
   .qbo-import-panel { border: 1px solid #d4d7dc; border-radius: 4px; background: #f8f9fa; padding: 12px 16px; margin: 0 0 20px; }
@@ -92,6 +95,8 @@
   .qbo-import-estimates { margin-top: 14px; }
   .qbo-import-buttons { display: flex; gap: 8px; align-items: center; margin: 14px 0 0; }
   .qbo-import-status { color: var(--qbo-muted); }
+  .qbo-import-older { margin: 0 0 8px; }
+  .qbo-import-older[hidden] { display: none; }
 
   .qbo-estimate-line-buttons { margin: 12px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
   .qbo-estimate-line-buttons .qbo-insert-template { height: 34px; max-width: 260px; border: 1px solid #8d9096; border-radius: 4px;

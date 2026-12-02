@@ -242,6 +242,10 @@
       <div class="qbo-import-panel" id="qbo-import-panel" hidden
            data-loading-text="<%= l(:label_loading) %>" data-none-text="<%= l(:label_none) %>"
            data-need-customer-text="<%= l(:error_estimate_needs_customer) %>">
+        <%# Shown once the import finds time or estimates older than the import_days setting %>
+        <p class="qbo-import-older" id="qbo-import-older" hidden>
+          <label><input type="checkbox" id="qbo-import-show-old"> <span id="qbo-import-older-text"></span></label>
+        </p>
         <div class="qbo-import-columns">
           <section class="qbo-import-time">
             <h4><%= l(:label_billable_time) %></h4>

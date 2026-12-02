@@ -19,16 +19,20 @@ module RedmineQboBilling
     # description (e.g. the estimate notes on the first line) becomes a description-only line.
     # A subtotal row (kind "subtotal") totals the lines above it, back to the previous subtotal.
     # On invoices, a row imported from a QuickBooks time activity keeps its id (time_activity_id) so the
-    # invoice line stays linked to it and QuickBooks marks the time as billed.
+    # invoice line stays linked to it and QuickBooks marks the time as billed. Likewise a row taken from an
+    # estimate keeps the estimate's id and line id (estimate_id, estimate_line_id) so the invoice line stays
+    # linked to the estimate line; estimate_number is only shown (the E1234 badge).
     class Line
       include ActiveModel::Model
 
       SUBTOTAL = 'subtotal'.freeze
 
       # The fields each row posts (the controller permits exactly these)
-      PARAMS = %i[id kind item_id item_name description quantity rate taxable time_activity_id].freeze
+      PARAMS = %i[id kind item_id item_name description quantity rate taxable time_activity_id
+                  estimate_id estimate_line_id estimate_number].freeze
 
-      attr_accessor :id, :kind, :item_id, :item_name, :description, :quantity, :rate, :taxable, :time_activity_id
+      attr_accessor :id, :kind, :item_id, :item_name, :description, :quantity, :rate, :taxable, :time_activity_id,
+                    :estimate_id, :estimate_line_id, :estimate_number
 
       def self.from_params(hash)
         hash = hash.to_h.stringify_keys
@@ -41,7 +45,10 @@ module RedmineQboBilling
           quantity: hash['quantity'].to_s.strip,
           rate: hash['rate'].to_s.strip,
           taxable: hash['taxable'].to_s == '1',
-          time_activity_id: hash['time_activity_id'].presence
+          time_activity_id: hash['time_activity_id'].presence,
+          estimate_id: hash['estimate_id'].presence,
+          estimate_line_id: hash['estimate_line_id'].presence,
+          estimate_number: hash['estimate_number'].presence
         )
       end
 
@@ -69,6 +76,11 @@ module RedmineQboBilling
 
       def item?
         !subtotal? && item_id.present?
+      end
+
+      # Taken from an estimate line (both ids are needed to link it)
+      def from_estimate?
+        estimate_id.present? && estimate_line_id.present?
       end
 
       # No product and no price: a note line
