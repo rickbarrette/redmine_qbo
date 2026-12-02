@@ -33,7 +33,7 @@ class QboSyncJobsTest < ActiveSupport::TestCase
                                                { name: 'Item', id: '5', operation: 'Update' },
                                                { name: 'Account', id: '84', operation: 'Update' },
                                                { name: 'Kernel', id: '1', operation: 'Update' },
-                                               { name: 'Vendor', id: '2', operation: 'Update' }))
+                                               { name: 'TimeActivity', id: '2', operation: 'Update' }))
   end
 
   def test_webhook_deletes
