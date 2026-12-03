@@ -10,6 +10,7 @@
 
 # Writes, edits and emails QuickBooks estimates from Redmine, on a page laid out like QuickBooks' estimate screen.
 class QboEstimatesController < ApplicationController
+  include QboErrorHandling
   include QboDraftHandling
 
   before_action :require_admin, only: :refresh_company
@@ -19,12 +20,6 @@ class QboEstimatesController < ApplicationController
 
   helper :projects
   helper :custom_fields
-
-  # Saving an estimate can take a few QuickBooks calls; any of them can fail with a message worth showing
-  QBO_ERRORS = [RedmineQboBilling::EstimateWriter::Error, Quickbooks::IntuitRequestException,
-                Quickbooks::InvalidModelException, Quickbooks::AuthorizationFailure,
-                # redmine_qbo raises plain errors when QuickBooks isn't connected or the token can't be refreshed
-                RuntimeError].freeze
 
   # A blank estimate, a copy of another one (?duplicate=<estimate id>), a draft (?draft_id=, see QboDraft), or one
   # started from a template (?template_id=, see QboEstimateTemplate; with ?customer_id= too)
@@ -358,12 +353,5 @@ class QboEstimatesController < ApplicationController
     customer = Customer.find_by(id: @form.customer_id) if @form.customer_id.present?
     @form.billing_address = RedmineQboBilling::EstimateWriter.customer_address(customer) if customer
     render view, status: :unprocessable_entity
-  end
-
-  # QuickBooks errors carry their detail separately from the message
-  def qbo_message(error)
-    detail = error.respond_to?(:detail) ? error.detail.to_s : ''
-    message = error.message.to_s
-    detail.present? && !message.include?(detail) ? "#{message}: #{detail}" : message
   end
 end

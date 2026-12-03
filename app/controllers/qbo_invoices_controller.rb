@@ -11,13 +11,12 @@
 # Writes, edits and emails QuickBooks invoices from Redmine, with the same editor as estimates, plus importing
 # billable time and open estimates. The customer and product searches are QboEstimatesController's.
 class QboInvoicesController < ApplicationController
+  include QboErrorHandling
   include QboDraftHandling
 
   before_action :authorize_global
   before_action :require_sender_for_save_and_send, only: [:create, :update]
   before_action :find_customer, only: :import_options
-
-  QBO_ERRORS = QboEstimatesController::QBO_ERRORS
 
   # A blank invoice, one made from an estimate (?estimate_id=<estimate id>), or a draft (?draft_id=, see
   # QboDraft). A draft stays in Redmine, so QuickBooks can't apply a deposit to it while it's being written.
@@ -165,11 +164,5 @@ class QboInvoicesController < ApplicationController
     customer = Customer.find_by(id: @form.customer_id) if @form.customer_id.present?
     @form.billing_address = RedmineQboBilling::EstimateWriter.customer_address(customer) if customer
     render view, status: :unprocessable_entity
-  end
-
-  def qbo_message(error)
-    detail = error.respond_to?(:detail) ? error.detail.to_s : ''
-    message = error.message.to_s
-    detail.present? && !message.include?(detail) ? "#{message}: #{detail}" : message
   end
 end

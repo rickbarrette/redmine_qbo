@@ -185,4 +185,12 @@ class DocumentPdfsTest < Redmine::IntegrationTest
     get '/estimates/sync'
     get '/invoices/sync'
   end
+
+  def test_invoice_pdf_timeout_is_not_reported_as_not_found
+    login(:view_customers)
+    @fake.define_singleton_method(:pdf) { |_doc| raise Quickbooks::ServiceUnavailable }
+    get '/invoices/601'
+    assert_response :redirect
+    assert_match(/QuickBooks is busy/, flash[:error])
+  end
 end

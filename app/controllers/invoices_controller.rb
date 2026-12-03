@@ -29,6 +29,9 @@ class InvoicesController < ApplicationController
 
     send_data pdf, filename: "invoice #{ref}.pdf", disposition: :inline, type: "application/pdf"
 
+  rescue *QboErrorHandling::BUSY_ERRORS => e
+    log "Invoice PDF failure: #{e.class}"
+    redirect_back fallback_location: root_path, flash: { error: I18n.t(:error_qbo_busy) }
   rescue StandardError => e
     log "Invoice PDF failure: #{e.message}"
     redirect_back fallback_location: root_path, flash: { error: I18n.t(:notice_invoice_not_found) }

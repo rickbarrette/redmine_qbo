@@ -12,11 +12,10 @@
 # saved as a deposit. A saved payment can be edited and printed (QuickBooks' payment PDF). A customer's
 # payments are listed on their payments page.
 class QboPaymentsController < ApplicationController
+  include QboErrorHandling
 
   before_action :authorize_global, except: :sync
   before_action :require_admin, only: :sync
-
-  QBO_ERRORS = QboEstimatesController::QBO_ERRORS
 
   # Re-reads every payment from QuickBooks into the local cache (admin, from the plugin settings)
   def sync
@@ -128,11 +127,5 @@ class QboPaymentsController < ApplicationController
   def show_form
     load_choices
     render(@form.persisted? ? :edit : :new, status: :unprocessable_entity)
-  end
-
-  def qbo_message(error)
-    detail = error.respond_to?(:detail) ? error.detail.to_s : ''
-    message = error.message.to_s
-    detail.present? && !message.include?(detail) ? "#{message}: #{detail}" : message
   end
 end

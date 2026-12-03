@@ -11,9 +11,9 @@
 # Customer refunds (SOP-OPS-014): the Refund page for a customer with credit (a canceled order's deposit), the
 # Refund invoice page for completed work on a paid invoice, and a refund once it's made
 class QboRefundsController < ApplicationController
-  before_action :authorize_global
+  include QboErrorHandling
 
-  QBO_ERRORS = QboEstimatesController::QBO_ERRORS
+  before_action :authorize_global
 
   def new
     @customer = Customer.find_by(id: params[:customer_id])
@@ -168,11 +168,5 @@ class QboRefundsController < ApplicationController
   def show_invoice_form
     load_invoice_plan
     render :new_invoice, status: :unprocessable_entity
-  end
-
-  def qbo_message(error)
-    detail = error.respond_to?(:detail) ? error.detail.to_s : ''
-    message = error.message.to_s
-    detail.present? && !message.include?(detail) ? "#{message}: #{detail}" : message
   end
 end

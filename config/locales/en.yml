@@ -160,6 +160,7 @@ en:
   error_estimate_not_saved: "QuickBooks didn't save the estimate"
   error_estimate_not_sent: "QuickBooks didn't send the estimate"
   error_estimate_saved_not_sent: "It was saved but not sent: %{message}"
+  error_qbo_busy: "QuickBooks is busy or didn't answer in time. Try again in a minute. If you were saving, check QuickBooks first: it may have saved anyway."
 
   label_choose_a_customer: "Choose a customer"
   label_customer_email: "Customer email"

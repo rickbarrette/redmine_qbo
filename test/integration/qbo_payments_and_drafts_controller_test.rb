@@ -75,6 +75,15 @@ class QboPaymentsAndDraftsControllerTest < Redmine::IntegrationTest
     assert_equal 'application/pdf', response.media_type
   end
 
+  def test_busy_quickbooks_on_payment_pdf
+    login_with(:receive_payments)
+    saved_payment
+    @fake.define_singleton_method(:pdf) { |_doc| raise Quickbooks::TooManyRequests, 'slow down' }
+    get '/qbo_payments/801/pdf'
+    assert_redirected_to '/qbo_payments/801'
+    assert_match(/QuickBooks is busy/, flash[:error])
+  end
+
   def test_stale_payment_update
     login_with(:receive_payments)
     saved_payment

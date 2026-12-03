@@ -68,6 +68,15 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_select '#errorExplanation', text: /Business Validation Error/
   end
 
+  # QuickBooks ends requests after 45 seconds (a 503 or 504): the save may have gone through, so say to check first
+  def test_quickbooks_timeout_is_shown
+    login_with(:write_estimates)
+    @fake.define_singleton_method(:create) { |_doc| raise Quickbooks::ServiceUnavailable }
+    post '/qbo_estimates', params: { estimate: estimate_params }
+    assert_response :unprocessable_entity
+    assert_select '#errorExplanation', text: /check QuickBooks first/
+  end
+
   def test_edit_and_update
     login_with(:write_estimates)
     @fake.add(estimate_doc)
