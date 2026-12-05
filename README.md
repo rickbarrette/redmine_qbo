@@ -434,6 +434,8 @@ Administration → Users
 
 Then assign the corresponding **QuickBooks Employee** to each user.
 
+Or turn on **Keep employees in step with users** in the plugin settings: each user is linked to the QuickBooks employee with their name, or a new employee is made. QuickBooks won't let an employee share a name with a customer or vendor, so if one already has the user's name, the new employee is named "First Last (Employee)". Locking a user makes their employee inactive, and unlocking makes it active again. **Check users now** runs the check again for every user.
+
 ---
 
 # Usage

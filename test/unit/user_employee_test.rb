@@ -70,7 +70,45 @@ class UserEmployeeTest < ActiveSupport::TestCase
   def test_names_are_quoted_in_the_query
     user = new_user(lastname: "O'Brien")
     user.save!
-    assert_includes @fake.queries.last, "DisplayName = 'Pat O\\'Brien'"
+    assert(@fake.queries.any? { |sql| sql.include?("DisplayName = 'Pat O\\'Brien'") })
+  end
+
+  def test_a_name_a_customer_already_has_gets_an_employee_name
+    @fake.taken_names = ['Pat Tester']
+    user = new_user
+    user.save!
+
+    created = @fake.created.last
+    assert_equal ['Pat Tester (Employee)', 'Pat', 'Tester'], [created.display_name, created.given_name, created.family_name]
+    assert_equal created.id.to_i, user.reload.employee_id
+  end
+
+  def test_an_employee_with_the_employee_name_is_linked_and_kept
+    @fake.add(remote_employee(31, 'Pat Tester (Employee)'))
+    @fake.records['31'].given_name = 'Pat'
+    @fake.records['31'].family_name = 'Tester'
+    @fake.query_results["DisplayName = 'Pat Tester (Employee)'"] = [@fake.records['31']]
+    user = new_user
+    user.save!
+    assert_empty @fake.created
+    assert_equal 31, user.reload.employee_id
+
+    UserEmployeeJob.perform_now(user.id, 'check')
+    assert_equal 31, user.reload.employee_id
+    assert_empty @fake.created
+  end
+
+  def test_an_address_quickbooks_would_refuse_is_left_off
+    RedmineQbo.stubs(:employee_user_sync?).returns(false)
+    user = new_user
+    user.save!
+    user.email_address.update_column(:address, 'pat@localhost')
+    RedmineQbo.stubs(:employee_user_sync?).returns(true)
+    UserEmployeeJob.perform_now(user.reload.id, 'link')
+
+    created = @fake.created.last
+    assert_nil created.primary_email_address
+    assert_equal created.id.to_i, user.reload.employee_id
   end
 
   def test_a_user_given_an_employee_or_not_active_gets_none

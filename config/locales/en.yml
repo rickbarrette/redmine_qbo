@@ -267,7 +267,7 @@ en:
   label_qbo_records: "Records"
   label_employee_plural: "Employees"
   label_employee_user_sync: "Keep employees in step with users"
-  text_employee_user_sync_info: "A new user is linked to the QuickBooks employee with the same name, or a new employee is made. Locking a user makes its employee inactive; unlocking makes it active again. Turning this on (or Check users now) does the same for every existing user, and relinks users whose employee doesn't have their name."
+  text_employee_user_sync_info: "A new user is linked to the QuickBooks employee with the same name, or a new employee is made (named \"First Last (Employee)\" when a customer or vendor already has the name). Locking a user makes its employee inactive; unlocking makes it active again. Turning this on (or Check users now) does the same for every existing user, and relinks users whose employee doesn't have their name."
   label_employee_user_check: "Check users now"
   notice_employee_user_check: "Checking users against QuickBooks: %{link} without an employee to link (found by name or made new), %{verify} with an employee to verify (relinked if it isn't theirs)."
   label_sync_changes: "Sync changes"

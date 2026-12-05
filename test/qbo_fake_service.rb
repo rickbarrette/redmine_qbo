@@ -13,8 +13,9 @@
 module QboFakeServiceHelper
   class FakeService
     attr_reader :records, :created, :updated, :sent, :queries, :entities, :customers
-    # query_results: { "SQL fragment" or entity name => [records] }; fail_query: a regexp of queries to refuse
-    attr_accessor :query_results, :fail_query, :pdf_body
+    # query_results: { "SQL fragment" or entity name => [records] }; fail_query: a regexp of queries to refuse;
+    # taken_names: display names QuickBooks already has (on a customer, say), refused on create like QuickBooks does
+    attr_accessor :query_results, :fail_query, :pdf_body, :taken_names
 
     def initialize(*records)
       @records = {}
@@ -48,6 +49,11 @@ module QboFakeServiceHelper
     end
 
     def create(doc)
+      if Array(taken_names).include?(doc.try(:display_name))
+        error = Quickbooks::IntuitRequestException.new("Duplicate Name Exists Error:\n\tThe name supplied already exists. : Id=1")
+        error.code = '6240'
+        raise error
+      end
       doc.id ||= (5000 + created.size).to_s
       doc.sync_token = 0
       doc.doc_number ||= "N#{doc.id}" if doc.respond_to?(:doc_number=)

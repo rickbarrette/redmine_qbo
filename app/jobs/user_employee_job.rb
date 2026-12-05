@@ -10,7 +10,9 @@
 
 # Keeps a Redmine user's QuickBooks employee in step with the user (with "Keep employees in step with users" on;
 # queued by RedmineQbo::Patches::UserPatch and check_all):
-# * link: a new user gets the employee of the same name (made active again if it was inactive), or a new one
+# * link: a new user gets the employee of the same name (made active again if it was inactive), or a new one.
+#   QuickBooks names are unique across customers, vendors and employees, so when a customer (or vendor) already
+#   has the name, the new employee is named "First Last (Employee)" instead
 # * deactivate / activate: locking a user makes its employee inactive, unlocking makes it active again
 # * check: the user's employee is verified (it's in QuickBooks and has the user's name; if not, the user is
 #   linked again as above), then made active or inactive to match the user
@@ -85,7 +87,7 @@ class UserEmployeeJob < ActiveJob::Base
         user.active? ? activate_remote(service, found, true) : found
       elsif create
         log "Creating an employee for user ##{user.id}"
-        service.create(build_remote(user, name))
+        create_remote(service, user, name)
       end
     end
     return unless remote
@@ -122,14 +124,38 @@ class UserEmployeeJob < ActiveJob::Base
     nil
   end
 
-  # QuickBooks names are unique across customers, vendors and employees, inactive ones included
+  # The employee named name, or "name (Employee)" (see create_remote)
   def find_remote(service, name)
+    [name, self.class.employee_name(name)].each do |candidate|
+      remote = find_remote_named(service, candidate)
+      return remote if remote
+    end
+    nil
+  end
+
+  def find_remote_named(service, name)
     local = Employee.find_by(name: name)
     remote = local && fetch_remote(service, local.id)
     return remote if remote
 
     escaped = name.gsub('\\') { '\\\\' }.gsub("'") { "\\'" }
     service.query("SELECT * FROM Employee WHERE DisplayName = '#{escaped}' AND Active IN (true, false)").entries.first
+  end
+
+  # QuickBooks names are unique across customers, vendors and employees, inactive ones included: when a
+  # customer or vendor already has the user's name, the employee is named "name (Employee)". Its given and
+  # family names stay the user's, so check still knows it's theirs.
+  def create_remote(service, user, name)
+    service.create(build_remote(user, name))
+  rescue Quickbooks::IntuitRequestException => e
+    raise unless duplicate_name?(e)
+
+    log "#{name} is already a QuickBooks name; naming user ##{user.id}'s employee #{self.class.employee_name(name)}"
+    service.create(build_remote(user, self.class.employee_name(name)))
+  end
+
+  def duplicate_name?(error)
+    error.try(:code).to_s == '6240' || error.message.to_s.match?(/duplicate name/i)
   end
 
   def activate_remote(service, remote, active)
@@ -144,7 +170,8 @@ class UserEmployeeJob < ActiveJob::Base
     remote.given_name = self.class.clean(user.firstname)
     remote.family_name = self.class.clean(user.lastname)
     remote.display_name = name
-    remote.primary_email_address = Quickbooks::Model::EmailAddress.new(user.mail) if user.mail.present?
+    # QuickBooks refuses an address without @ and a dot; the employee is made without one then
+    remote.primary_email_address = Quickbooks::Model::EmailAddress.new(user.mail) if self.class.valid_email?(user.mail)
     remote.active = true
     remote
   end
@@ -152,6 +179,14 @@ class UserEmployeeJob < ActiveJob::Base
   # The user's first and last name; QuickBooks refuses colons in names
   def self.display_name(user)
     clean([user.firstname, user.lastname].compact_blank.join(' '))
+  end
+
+  def self.employee_name(name)
+    "#{name} (Employee)"
+  end
+
+  def self.valid_email?(mail)
+    mail.to_s.match?(/\A[^@\s]+@[^@\s]+\.[^@\s]+\z/)
   end
 
   def self.comparable(name)
