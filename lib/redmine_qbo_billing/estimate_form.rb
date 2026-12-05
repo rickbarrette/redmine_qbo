@@ -129,8 +129,8 @@ module RedmineQboBilling
                   :unlocked, :amount_paid,
                   # Estimates: the invoices it's billed on ([[id, number], ...])
                   :invoiced_on,
-                  # nil, :bundles (has bundle lines), :linked (an issue is linked to the estimate) or
-                  # :paid (a payment is applied to the invoice)
+                  # nil, :bundles (has bundle lines), :linked (an issue is linked to the estimate),
+                  # :paid (a payment is applied to the invoice) or :voided (the invoice is voided)
                   :locked
 
     validate :validate_customer

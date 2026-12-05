@@ -91,6 +91,18 @@ class QboInvoicesController < ApplicationController
     redirect_to edit_qbo_invoice_path(params[:id])
   end
 
+  # Voids the invoice in QuickBooks ("Void invoices" on top of "Write invoices")
+  def void
+    return deny_access unless RedmineQboBilling.invoice_voider?
+
+    voided = RedmineQboBilling::InvoiceWriter.void(params[:id])
+    flash[:notice] = l(:notice_invoice_voided, number: voided.doc_number)
+  rescue *QBO_ERRORS => e
+    flash[:error] = qbo_message(e)
+  ensure
+    redirect_to edit_qbo_invoice_path(params[:id]) unless performed?
+  end
+
   # The customer's billable time and open estimates, for the Import panel
   def import_options
     render json: RedmineQboBilling::InvoiceWriter.import_options(@customer, issue_ids: Array(params[:issue_ids]))

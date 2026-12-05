@@ -58,6 +58,7 @@ end
 resources :qbo_invoices, only: [:new, :create, :edit, :update] do
   member do
     post :send_email
+    post :void
   end
   collection do
     get :import_options

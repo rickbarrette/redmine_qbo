@@ -105,6 +105,8 @@
   </p>
 <% elsif form.unlocked && form.amount_paid.to_d > 0 %>
   <p class="warning"><%= l(:text_invoice_unlocked, paid: number_to_currency(form.amount_paid)) %></p>
+<% elsif form.locked == :voided %>
+  <p class="warning"><%= l(:text_invoice_voided) %></p>
 <% elsif form.locked == :bundles %>
   <p class="warning"><%= l(invoice ? :error_invoice_has_bundles : :error_estimate_has_bundles) %></p>
 <% end %>

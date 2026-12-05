@@ -55,6 +55,21 @@ module QboFakeServiceHelper
       add(doc)
     end
 
+    # Like QuickBooks: the invoice keeps its lines, its amounts go to zero and its private note says Voided
+    def void(doc)
+      voided << doc.id.to_s
+      doc.total = BigDecimal('0')
+      doc.balance = BigDecimal('0') if doc.respond_to?(:balance=)
+      Array(doc.line_items).each { |line| line.amount = BigDecimal('0') }
+      doc.private_note = "Voided#{doc.private_note.present? ? " - #{doc.private_note}" : ''}"
+      doc.sync_token = doc.sync_token.to_i + 1
+      doc
+    end
+
+    def voided
+      @voided ||= []
+    end
+
     def update(doc, sparse: false)
       doc.sync_token = doc.sync_token.to_i + 1
       updated << doc

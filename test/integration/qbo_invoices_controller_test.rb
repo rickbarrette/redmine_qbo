@@ -124,6 +124,45 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     assert_equal [%w[601 jane@example.com]], @fake.sent
   end
 
+  def test_void_needs_its_permission
+    login_with(:write_invoices)
+    @fake.add(invoice_doc)
+    get '/qbo_invoices/601/edit'
+    assert_select '#qbo-void-invoice', 0
+    post '/qbo_invoices/601/void'
+    assert_response :forbidden
+    assert_empty @fake.voided
+  end
+
+  def test_void
+    login_with(:write_invoices, :void_invoices, :send_invoices)
+    @fake.add(invoice_doc)
+    get '/qbo_invoices/601/edit'
+    assert_select 'a#qbo-void-invoice[href=?][data-method=post]', '/qbo_invoices/601/void'
+    post '/qbo_invoices/601/void'
+    assert_redirected_to '/qbo_invoices/601/edit'
+    assert_equal ['601'], @fake.voided
+    assert_equal I18n.t(:notice_invoice_voided, number: '1234'), flash[:notice]
+
+    # Now locked, with no Void button
+    get '/qbo_invoices/601/edit'
+    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '#qbo-void-invoice', 0
+    assert_select 'p.warning', text: I18n.t(:text_invoice_voided)
+    assert_select 'a.icon-email', 0
+  end
+
+  def test_void_is_refused_while_a_payment_is_applied
+    login_with(:write_invoices, :void_invoices)
+    @fake.add(invoice_doc(balance: '100'))
+    get '/qbo_invoices/601/edit'
+    assert_select '#qbo-void-invoice', 0
+    post '/qbo_invoices/601/void'
+    assert_redirected_to '/qbo_invoices/601/edit'
+    assert_equal I18n.t(:error_invoice_void_paid, number: '1234'), flash[:error]
+    assert_empty @fake.voided
+  end
+
   def test_drafts
     login_with(:write_invoices)
     post '/qbo_invoices', params: { estimate: invoice_params(sales_person: 'Ricky'), save_draft: '1' }

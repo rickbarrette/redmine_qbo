@@ -246,6 +246,39 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     assert_raises(Writer::Error) { Writer.save(form(customer_id: '424242'), user: @user) }
   end
 
+  # ---- voiding ----
+
+  def test_void
+    @fake.add(invoice)
+    voided = Writer.void(601)
+    assert_equal ['601'], @fake.voided
+    assert Writer.voided?(voided)
+    assert_equal :voided, Writer.form_from_remote(voided).locked
+    error = assert_raises(Writer::Error) { Writer.void(601) }
+    assert_equal I18n.t(:error_invoice_already_voided, number: '1234'), error.message
+    # A voided invoice isn't saved over
+    form = Writer.form_from_remote(voided)
+    assert_raises(Writer::Error) { Writer.save(form, user: @user) }
+  end
+
+  def test_void_refuses_paid_and_missing_invoices
+    @fake.add(invoice(balance: '100'))
+    error = assert_raises(Writer::Error) { Writer.void(601) }
+    assert_equal I18n.t(:error_invoice_void_paid, number: '1234'), error.message
+    assert_empty @fake.voided
+    assert_raises(Writer::Error) { Writer.void(999) }
+  end
+
+  def test_voided_needs_the_note_and_a_zero_total
+    refute Writer.voided?(invoice)
+    refute Writer.voided?(invoice(total: '0', balance: '0'))
+    note = invoice
+    note.private_note = 'Voided'
+    refute Writer.voided?(note)
+    note.total = BigDecimal('0')
+    assert Writer.voided?(note)
+  end
+
   def test_close_estimates_survives_errors
     @fake.add(estimate)
     @fake.define_singleton_method(:update) { |_doc, sparse: false| raise StandardError, 'down' }

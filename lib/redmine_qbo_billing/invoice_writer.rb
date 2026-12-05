@@ -107,6 +107,7 @@ module RedmineQboBilling
           raise Error, I18n.t(:notice_invoice_not_found) unless remote
           raise Conflict, I18n.t(:error_invoice_changed_in_quickbooks) if remote.sync_token.to_s != form.sync_token.to_s
           raise Error, I18n.t(:error_invoice_has_bundles) if writer.group_lines?(remote)
+          raise Error, I18n.t(:text_invoice_voided) if voided?(remote)
           check_paid(form, remote, unlock, user)
           check_not_billed(form.linked_estimate_ids - linked_ids(remote, ESTIMATE))
 
@@ -144,6 +145,29 @@ module RedmineQboBilling
       Rails.logger.warn "[RedmineQboBilling] Saved invoice #{saved.id} but could not keep its estimate lines: #{e.message}"
     end
 
+    # Voids the invoice in QuickBooks, which keeps it with its lines but zeroes its amounts, and returns the
+    # voided invoice. An invoice with a payment applied isn't voided here: the payment would be left unapplied,
+    # so it's taken off (or refunded) in QuickBooks first.
+    def void(id)
+      voided = QboInvoiceService.with_service do |service|
+        remote = service.fetch_by_id(id)
+        raise Error, I18n.t(:notice_invoice_not_found) unless remote
+        raise Error, I18n.t(:error_invoice_already_voided, number: remote.doc_number) if voided?(remote)
+        raise Error, I18n.t(:error_invoice_void_paid, number: remote.doc_number) if paid?(remote)
+
+        service.void(remote)
+      end
+      raise Error, I18n.t(:error_invoice_not_voided) unless voided
+
+      sync_local(voided)
+      voided
+    end
+
+    # QuickBooks marks a voided invoice by zeroing it and putting "Voided" in its private note
+    def voided?(remote)
+      remote.private_note.to_s.strip.start_with?('Voided') && BigDecimal(remote.total.to_s.presence || '0').zero?
+    end
+
     def send_email(id, email)
       sent = QboInvoiceService.with_service { |service| service.send_invoice(id, email) }
       raise Error, I18n.t(:error_invoice_not_sent) unless sent
@@ -177,7 +201,7 @@ module RedmineQboBilling
         balance: remote.balance,
         amount_paid: amount_paid(remote),
         email_status: remote.email_status.to_s,
-        locked: (:bundles if writer.group_lines?(remote)) || (:paid if paid?(remote))
+        locked: (:voided if voided?(remote)) || (:bundles if writer.group_lines?(remote)) || (:paid if paid?(remote))
       )
     end
 

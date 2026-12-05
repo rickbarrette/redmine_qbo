@@ -54,6 +54,8 @@ Redmine::Plugin.register :redmine_qbo do
   # Unlocking an invoice with a payment applied (on top of Write invoices); see RedmineQboBilling.paid_invoice_editor?
   permission :edit_partially_paid_invoices, {}, global: true
   permission :edit_paid_invoices, {}, global: true
+  # Voiding an invoice in QuickBooks (on top of Write invoices); see RedmineQboBilling.invoice_voider?
+  permission :void_invoices, { qbo_invoices: [:void] }, global: true
   permission :view_payments, { qbo_payments: [:index, :show, :pdf] }, global: true
   permission :receive_payments, { qbo_payments: [:index, :new, :create, :show, :edit, :update, :pdf, :open_invoices],
                                   qbo_estimates: [:customer_info] }, global: true

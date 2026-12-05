@@ -136,6 +136,12 @@ module RedmineQboBilling
       user.allowed_to?(fully_paid ? :edit_paid_invoices : :edit_partially_paid_invoices, nil, global: true)
   end
 
+  # True when the user may void invoices: "Void invoices" on top of "Write invoices" (the Void button is on the
+  # invoice editor)
+  def self.invoice_voider?(user = User.current)
+    invoice_writer?(user) && user.allowed_to?(:void_invoices, nil, global: true)
+  end
+
   # True when the user may email invoices to customers
   def self.invoice_sender?(user = User.current)
     user.allowed_to?(:send_invoices, nil, global: true)

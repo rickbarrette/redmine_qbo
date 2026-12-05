@@ -11,10 +11,16 @@
     <%= link_to sprite_icon('arrow-narrow-left', l(:label_refund)), new_invoice_qbo_refunds_path(invoice_id: @form.id), class: 'icon icon-arrow-narrow-left' %>
   <% end %>
   <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), invoice_path(@form.id), class: 'icon icon-pdf', target: :_blank %>
-  <% if RedmineQboBilling.invoice_sender? && @form.email.present? %>
+  <% if RedmineQboBilling.invoice_sender? && @form.email.present? && @form.locked != :voided %>
     <%= link_to sprite_icon('email', l(:button_email_estimate)), send_email_qbo_invoice_path(@form.id, email: @form.email),
                 method: :post, class: 'icon icon-email',
                 data: { confirm: l(:text_email_invoice_confirmation, number: @form.doc_number, email: @form.email) } %>
+  <% end %>
+  <%# Not once it's voided, nor while a payment is applied (that's taken off in QuickBooks first) %>
+  <% if RedmineQboBilling.invoice_voider? && @form.locked != :voided && @form.amount_paid.to_d <= 0 %>
+    <%= link_to sprite_icon('cancel', l(:button_void_invoice)), void_qbo_invoice_path(@form.id),
+                method: :post, class: 'icon icon-cancel', id: 'qbo-void-invoice',
+                data: { confirm: l(:text_void_invoice_confirmation, number: @form.doc_number) } %>
   <% end %>
   <%= link_to sprite_icon('link', l(:button_open_in_quickbooks)),
               "https://#{RedmineQbo.sandbox_mode? ? 'sandbox' : 'app'}.qbo.intuit.com/app/invoice?txnId=#{@form.id}",
