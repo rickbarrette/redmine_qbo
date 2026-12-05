@@ -79,6 +79,8 @@ The plugin provides basic Customer management:
 *   View and edit Customer information
 
 *   On the customer page, ticking an estimate (or a redmine_qbo_vehicles vehicle) adds it to the **New issue** link and to redmine_qbo_calendar's **Add appointment** link, one of each at a time
+
+*   The customer page's everyday actions (New issue, other plugins' links, Create Estimate, Create invoice, Receive payment) stay in its action row; less-used ones (**Payments**, **Refund**, **Edit**, **Open in QuickBooks**) are in the menu at the end of the row, each shown to users with its permission
     
 
 Customers are synchronized with QuickBooks.
@@ -121,7 +123,7 @@ Estimates and invoices keep their number, date, customer, total, sales tax and *
 
 ## Billing: Estimates, Invoices and Payments
 
-* **New estimate** from the customer page: Create Estimate opens the Redmine editor. The customer page no longer links to QuickBooks' estimate or payment screens; **Open in QuickBooks** opens their QuickBooks account page as a fallback.
+* **New estimate** from the customer page: Create Estimate opens the Redmine editor. The customer page no longer links to QuickBooks' estimate or payment screens; **Open in QuickBooks** (in the customer page's menu) opens their QuickBooks account page as a fallback.
 * **Edit** any estimate from the Edit link next to it on the customer page or the issue page.
 * **Keyboard entry**: in a line's product box, Tab picks the product the text points to (an exact name, the only match, or the only name starting with it, e.g. "lab" → Labor) and fills the line. Tabbing into the description, quantity or rate selects it, so typing replaces it. The quantity, rate and amount boxes take simple math (e.g. `33*1.3`, `(120+15)/2`; `+ - * /`, `x` for times, parentheses), worked out when you leave the box; math in the rate or amount is rounded to the nearest penny, and an amount sets the rate from the quantity. Typing `sub`, `subtotal` or `=` in a product box, then Tab or Enter, adds a subtotal there (an empty line becomes the subtotal; a line with a description keeps it and gets the subtotal after it) and moves on to the next line.
 * **Duplicate** an estimate to start a similar one: same customer, lines, subtotals, custom fields and messages, dated today, with the current user as sales person.
@@ -132,7 +134,7 @@ Estimates and invoices keep their number, date, customer, total, sales tax and *
 * **Create issues** from an estimate's labor lines (moved here from redmine_qbo_calendar): each line with one of the **labor products/services** (e.g. Labor) becomes an issue with the line's description as subject and its quantity as estimated hours. Pick the project, trackers, templates and shared custom fields first. Lines already turned into issues can't be created twice, and issues from the same estimate are related to each other. Creating issues marks a pending estimate **Accepted** in QuickBooks (dated today), since the work is going ahead; estimates that are already accepted, closed, converted or rejected keep their status. Opened from an appointment, the issues get the appointment's dates, technician and vehicle.
 * **Email** the estimate with QuickBooks' own estimate email, with **Save and send** or the Email link.
 * The page follows QuickBooks' estimate screen: customer, customer email, billing address, estimate date, expiration date, estimate number, then the product/service lines (#, product/service, description, qty, rate, amount, tax), the message displayed on the estimate, the memo, and the totals.
-* Lines work like QuickBooks: the product list opens when the box is clicked, picking a product fills in its description, rate and tax, typing an amount works out the rate, a spare empty line is always at the bottom, and lines are reordered by dragging them by the handle.
+* Lines work like QuickBooks: the product list opens when the box is clicked, picking a product fills in its description, rate and tax, typing an amount works out the rate, a spare empty line is always at the bottom, and lines are reordered by dragging them by the handle. Holding a dragged line near the top of the window, or just above the Save bar, scrolls the page, so a line can be moved past what's on screen.
 * A line with a description but no product or rate is saved as a description-only line, e.g. the estimate notes on the first line.
 * **Add subtotal** puts a subtotal line after the last filled line. A subtotal totals the lines above it, back to the previous subtotal, and can be dragged like any line. It's saved the way QuickBooks saves subtotals from its own screen, as a line reading "Subtotal: $342.60" that prints where it was placed, so the PDF keeps its layout.
 * Sales tax is worked out by QuickBooks when the estimate is saved.
@@ -144,11 +146,14 @@ Estimates and invoices keep their number, date, customer, total, sales tax and *
   * Tick the time to bill and, under **Replace these lines**, the lines it replaces (e.g. the estimate's labor lines). Only lines with one of the **labor products/services** from the plugin settings are offered there. Each time entry takes the place of one ticked line: the one whose description is its issue's subject (issues created from an estimate are named after the line, so "Install #134: Install Lift Kit" replaces the "Install Lift Kit" line), then any others in order. Extra time goes after the last replaced line and extra ticked lines are removed, so the invoice keeps the estimate's order and subtotals.
   * Ticked estimates go right after the time for the same issue: a redmine_qbo_lineitems estimate starting "Added from: Install #116: …" lands after the time for #116, without that note line, since the time line already names the issue. Estimates with no matching time keep the note and go at the end.
   * **Undo import** puts the lines back until the invoice is saved.
+  * Time and estimates older than **Import time and estimates from the last (days)** (Billing settings, default 30) are hidden, since time entries are made for every work log and not all of it is billed. **Show older than 30 days (n)** at the top of the panel shows them.
+* **Where each line came from**: a line that bills a time activity shows a **Time** tag, and a line taken from an estimate (made from it, or imported) shows the estimate's number, e.g. **E1044**, on every line but subtotals. QuickBooks keeps only the invoice-level link to an estimate (it drops line-level ones), so the estimate line each invoice line came from is kept in Redmine, saved each time the editor saves the invoice. Invoices saved before this, or made in QuickBooks, have no estimate tags.
 * **An estimate is billed once**: an estimate that's on an invoice (linked to one, or closed) or was rejected can't be made into an invoice or imported, and its page shows the invoice it's billed on. This is checked against QuickBooks again when the invoice is saved, so an estimate invoiced meanwhile (in another tab, by someone else, or in QuickBooks) stops the save.
 * Time lines are linked to their time activities, so QuickBooks marks the time as billed. Estimates the invoice was made from, or imported into it, are linked and closed when it's saved.
 * **Custom fields from the work orders**: the issues behind an invoice are the ones its time lines and lineitems estimates name. Plugins can fill custom fields from them when they're imported, and block a save (e.g. redmine_qbo_vehicles fills the VIN and mileage and allows one vehicle per invoice). On its own, redmine_qbo leaves the boxes as typed.
 * **Sales person**: an invoice credits the sales person on the estimate it was made from (the first linked estimate that names one); if none does, the user who writes the invoice.
-* Invoices show their status, worked out from the balance and due date like QuickBooks' invoice list: **Paid**, **Partially paid**, **Overdue**, **Open** or **Voided** (a zero total), on the customer page's invoice list and the invoice page. A paid invoice shows when it was paid in full (the later of its date and the last payment or credit memo applied to it): on the customer page's list, **Paid** when it was paid the day it was written, or **Paid +3d** when it was paid in full 3 days after its date, with the date when hovering over it; on the invoice page, the date (e.g. **Paid 11/03/2026**).
+* Invoices show their status, worked out from the balance and due date like QuickBooks' invoice list: **Paid**, **Partially paid**, **Overdue**, **Open** or **Voided** (a zero total and balance, so a $0 invoice shows it too), on the customer page's invoice list and the invoice page. A paid invoice shows when it was paid in full (the later of its date and the last payment or credit memo applied to it): on the customer page's list, **Paid** when it was paid the day it was written, or **Paid +3d** when it was paid in full 3 days after its date, with the date when hovering over it; on the invoice page, the date (e.g. **Paid 11/03/2026**).
+* **Void** (users with **Void invoices**): after a confirmation the invoice is voided in QuickBooks, which keeps it with its lines but zeroes its amounts and notes "Voided" in its memo, and reopens the estimates it was made from so they can be billed again. Its time stays billed in QuickBooks. A voided invoice opens read-only, without Void or Email, and can't be saved over. An invoice with a payment applied has no Void link: take the payment off (or refund it) in QuickBooks first.
 * Invoices with a payment applied open read-only. The due date is left to QuickBooks (from the customer's terms) unless one is picked. The "default message shown on invoices" fills in the message.
 
 ### Payments
@@ -243,6 +248,7 @@ Administration → Items lists the QuickBooks product/service list (synced from 
         * **Write invoices**: create and edit invoices, and import time and estimates into them
         * **Email invoices**: email invoices to customers
         * **Edit partially paid invoices** / **Edit paid invoices**: unlock an invoice with a payment applied and change it, never below what's been paid (on top of Write invoices)
+        * **Void invoices**: the Void link on the invoice page (on top of Write invoices)
         * **Issue refunds**: the Refund page (customer credit) and refunds of paid invoices, refunds and their PDFs
         * **Share issues with customers**: the Share link on issues (see Sharing an issue with the customer)
 
@@ -250,6 +256,7 @@ Administration → Items lists the QuickBooks product/service list (synced from 
 
 2. Settings (Administration -> Plugins -> Configure)
     * **Estimates expire after (days)**: new estimates get an expiration date this many days after the estimate date (e.g. 30). Leave blank for none.
+    * **Import time and estimates from the last (days)**: the invoice import hides billable time and open estimates older than this (default 30; they can still be shown). 0 shows everything.
     * **Labor products/services** (e.g. Labor): one list used three ways. An estimate's lines with them can become issues (their quantities are also the estimate's labor hours, which an appointment's hours can't be less than); an invoice's lines with them are offered under Replace these lines when time is imported; and their quantities are the hours on estimates and invoices in the business report. While none are chosen, products/services named Labor are used.
     * **Issues from estimates**: the default project and the default tracker.
     * **Refunds**: the restocking fee (SOP-OPS-014: 30%) and the product/service on its invoice or refund receipt line (e.g. a "Restocking Fee" service, which sets the income account), the bank accounts refund checks and card refunds come out of (blank: the first bank account), and the status canceled work orders are set to (blank: a closed status named Canceled).
@@ -456,6 +463,12 @@ Verify that:
     
 *   Activity names match **QuickBooks Item names**
     
+
+---
+
+### "QuickBooks is busy" when saving
+
+From December 15, 2026, QuickBooks ends Accounting API requests after 45 seconds and answers 503 or 504; it also answers when too many requests come at once. The estimate, invoice, payment and refund pages then say QuickBooks is busy. The save may have gone through anyway, so check the document in QuickBooks before trying again. Syncs read 500 records per page to stay under the limit.
 
 ---
 
