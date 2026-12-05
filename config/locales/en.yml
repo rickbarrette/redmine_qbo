@@ -384,6 +384,8 @@ en:
   # ---- Business report ----
   permission_view_business_reports: "View business reports"
   label_business_report: "Business report"
+  # The staff guide (doc/*.md) in a project's wiki
+  label_qbo_staff_guide: "Staff guide"
   label_report_period: "Period"
   label_report_period_this_week: "This week"
   label_report_period_last_week: "Last week"

@@ -36,6 +36,9 @@ module RedmineQbo
     RedmineQbo::Hooks::UsersShowHookListener
     RedmineQbo::Hooks::ViewHookListener
 
+    # === Wiki: {{qbo_doc(...)}} and {{qbo_doc_index}} show the staff guide in doc/ (see Docs) ===
+    RedmineQbo::DocMacros.register
+
     # === Billing: estimates, invoices, payments, items and accounts ===
     RedmineQboBilling.setup
 

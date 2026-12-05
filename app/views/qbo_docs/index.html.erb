@@ -1,0 +1,6 @@
+<% html_title l(:label_qbo_staff_guide) %>
+<p class="breadcrumb"><%= link_to l(:label_wiki), { controller: 'wiki', action: 'show', project_id: @project } %> &#187;</p>
+<h2><%= l(:label_qbo_staff_guide) %></h2>
+<div class="wiki wiki-page">
+  <%= @renderer.index %>
+</div>

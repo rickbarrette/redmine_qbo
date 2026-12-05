@@ -1,0 +1,23 @@
+<% html_title @page.title, l(:label_qbo_staff_guide) %>
+<% renderer = RedmineQbo::Docs::Renderer.new(self) %>
+<p class="breadcrumb">
+  <%= link_to l(:label_wiki), { controller: 'wiki', action: 'show', project_id: @project } %> &#187;
+  <%= link_to l(:label_qbo_staff_guide), project_qbo_docs_path(@project) %> &#187;
+  <%= @page.source.title %>
+</p>
+<div class="wiki wiki-page">
+  <%= renderer.doc(@page) %>
+</div>
+<p class="pagination qbo-doc-pager">
+  <% if @previous %>
+    <%= link_to "« #{@previous.title}", renderer.url(@previous.id) %>
+  <% end %>
+  <% if @previous && @next %> | <% end %>
+  <% if @next %>
+    <%= link_to "#{@next.title} »", renderer.url(@next.id) %>
+  <% end %>
+</p>
+<% content_for :sidebar do %>
+  <%= renderer.index(@page.source.name) %>
+  <p><%= link_to l(:label_qbo_staff_guide), project_qbo_docs_path(@project) %></p>
+<% end %>

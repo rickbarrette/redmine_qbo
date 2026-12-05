@@ -111,3 +111,8 @@ end
 
 # Business report (estimates, invoices, payments and hours for a period)
 get 'qbo_reports', to: 'qbo_reports#index', as: :qbo_reports
+
+# The staff guide (doc/*.md) in a project's wiki, for pages no wiki page shows with {{qbo_doc}}
+get 'projects/:project_id/guide', to: 'qbo_docs#index', as: :project_qbo_docs
+get 'projects/:project_id/guide/:source/:page', to: 'qbo_docs#show', as: :project_qbo_doc,
+    constraints: { source: /[a-z0-9][a-z0-9_-]*/, page: /[a-z0-9][a-z0-9_-]*/ }

@@ -268,6 +268,15 @@ Administration → Items lists the QuickBooks product/service list (synced from 
     2. Fill in the lines. Type in the product/service box or click it to pick from the list.
     3. Click **Save**, or **Save and send** to email it to the customer email.
 
+## Staff guide in the wiki
+
+The plugin ships a how-to guide for shop staff as Markdown files in [doc/](doc/) (customers, work orders, estimates, invoices, payments, refunds, the business report, troubleshooting). The text always matches the installed plugin; nothing is copied into the wiki.
+
+* Put `{{qbo_doc_index}}` on any wiki page (e.g. *Staff guide*): it lists every plugin's pages, and each opens in that project's wiki at `/projects/<project>/guide/qbo/invoices`, with the plugin's other pages in the sidebar and previous/next links. Nothing else needs setting up. `{{qbo_doc_index(vehicles)}}` lists one plugin's pages. `/projects/<project>/guide` lists them all.
+* `{{qbo_doc(qbo/invoices)}}` shows one page (`doc/06-invoices.md`) inside a wiki page of your own, e.g. with the shop's notes around it. The index and other pages' links then go to that wiki page instead.
+
+Anyone who may read a project's wiki may read its guide pages. Links between pages (`[Invoices](06-invoices.md#voiding)`, or `[Intake](doc:vehicles/intake)` to another plugin's) follow the same rule. Images are taken from the plugin's `assets/` folder by a path relative to the doc file (e.g. `../assets/images/docs/editor.png`), so they also preview in the repository. Files are named `NN-page.md`: the number orders the index and isn't part of the page's name. Companion plugins add their own `doc/` folder through the `:qbo_docs` hook below.
+
 ## Plugin Hooks
 
 The plugin exposes several hooks for extending functionality through companion plugins.
@@ -301,6 +310,7 @@ Hook|:qbo_issue_macros, { issue: } | Return `{ 'name' => text }` to fill `{{name
 Hook|:qbo_billing_issue_carry_params | Return names of request params the Create issues from estimate page keeps through its form (redmine_qbo_calendar: `appointment_id`)
 Hook|:qbo_mail_settings | Return any of `shop_name`, `from`, `reply_to` and `delivery` (options for ActionMailer's `mail()`, e.g. an SMTP server) for customer emails such as refund summaries (redmine_qbo_reminders: its shop name and email settings). Blank ones fall back to Redmine's settings
 View Hook|:view_qbo_estimate_contextual, { estimate_id:, customer_id:, custom_fields:, doc_number: } | Adds links to an estimate page's action area (e.g. redmine_qbo_calendar's Add appointment); `custom_fields` is `{ field_id => value }`
+Hook|:qbo_docs | Return `{ name:, title:, plugin:, position: }` to add your plugin's staff guide to the wiki macros (see Staff guide in the wiki): its pages are read from the plugin's `doc/` folder (give `path:` for another) and shown with `{{qbo_doc(name/page)}}`. `position` orders the index (redmine_qbo is 0; default 100), e.g. `{ name: 'vehicles', title: 'Vehicles', plugin: :redmine_qbo_vehicles, position: 20 }`
 View Hook|:view_qbo_invoice_contextual, { invoice_id:, customer_id:, doc_number: } | Adds links to an invoice page's action area (e.g. redmine_qbo_labels' Print label)
 
 Other plugins create estimates with `RedmineQboBilling::EstimateWriter.create_estimate(customer:, lines:, private_note:, custom_fields:, user:)`; `custom_fields` is `{ field_id => value }`, and each line is a hash of `description`, `item_id`, `quantity`, `rate` and `taxable`.
