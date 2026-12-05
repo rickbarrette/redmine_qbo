@@ -1,7 +1,6 @@
 # Estimates
 
-Estimates are written in Redmine and saved straight to QuickBooks. The editor looks and works like
-QuickBooks' own estimate screen.
+Estimates are written in Redmine and saved straight to QuickBooks. The editor looks and works like QuickBooks' own estimate screen.
 
 ## Writing an estimate
 
@@ -16,15 +15,12 @@ QuickBooks works out the sales tax and the estimate number when it's saved.
 * Picking a product fills in its description, rate and tax.
 * Typing an amount works out the rate.
 * There's always a spare empty line at the bottom.
-* Drag a line by its handle to move it. Hold it near the top of the window, or just above the Save bar, to
-  scroll.
+* Drag a line by its handle to move it. Hold it near the top of the window, or just above the Save bar, to scroll.
 * A line with only a description is saved as a note line, for example the diagnosis at the top.
 
 ### Subtotals
 
-**Add subtotal** adds a subtotal after the last filled line. It totals the lines above it, back to the
-previous subtotal. Subtotals also split the estimate into jobs when
-[work orders are created from it](05-issues-from-estimates.md).
+**Add subtotal** adds a subtotal after the last filled line. It totals the lines above it, back to the previous subtotal. Subtotals also split the estimate into jobs when [work orders are created from it](05-issues-from-estimates.md).
 
 ### Typing fast
 
@@ -38,38 +34,29 @@ previous subtotal. Subtotals also split the estimate into jobs when
 Templates save the lines of a common job.
 
 * **Save as template** saves the current lines and messages under a name.
-* **Insert template** adds a template's lines after the lines you've already filled in, so you can put a
-  diagnostic and a brake job on one estimate.
+* **Insert template** adds a template's lines after the lines you've already filled in, so you can put a diagnostic and a brake job on one estimate.
 * Lines saved at a product's list price always use today's price. Prices typed in by hand stay as saved.
-* **Estimate templates** (on the Customers page and next to Insert template) lists them, starts a new
-  estimate from one, and edits or deletes them.
+* **Estimate templates** (on the Customers page and next to Insert template) lists them, starts a new estimate from one, and edits or deletes them.
 
 ## Duplicating
 
-**Duplicate** starts a new estimate with the same customer, lines and messages, dated today, with you as
-the sales person.
+**Duplicate** starts a new estimate with the same customer, lines and messages, dated today, with you as the sales person.
 
 ## Drafts
 
-**Save draft** keeps an unfinished estimate in Redmine only. Nothing goes to QuickBooks until the draft is
-opened and saved. Drafts show on the customer page and under **Drafts** on the Customers page.
+**Save draft** keeps an unfinished estimate in Redmine only. Nothing goes to QuickBooks until the draft is opened and saved. Drafts show on the customer page and under **Drafts** on the Customers page.
 
 ## When an estimate can't be changed
 
 An estimate locks so the work doesn't drift from what was quoted:
 
-* **Linked to a work order**: it can be viewed, emailed and duplicated, but not changed. If the customer asks
-  for changes, someone with permission can click **Unlock to edit**. The work orders stay linked.
-* **Diagnostic work orders** are the exception: an estimate linked only to those stays editable, so it can
-  be updated after talking with the tech.
-* **Billed**: once it's on an invoice, or converted or closed in QuickBooks, it can't be changed. Its page
-  lists the invoices it's on.
+* **Linked to a work order**: it can be viewed, emailed and duplicated, but not changed. If the customer asks for changes, someone with permission can click **Unlock to edit**. The work orders stay linked.
+* **Diagnostic work orders** are the exception: an estimate linked only to those stays editable, so it can be updated after talking with the tech.
+* **Billed**: once it's on an invoice, or converted or closed in QuickBooks, it can't be changed. Its page lists the invoices it's on.
 * **Bundles and discounts** can't be edited here. Change those in QuickBooks.
 
-If someone changed the estimate in QuickBooks after you opened it, saving stops and asks you to reload, so
-nobody's work is overwritten.
+If someone changed the estimate in QuickBooks after you opened it, saving stops and asks you to reload, so nobody's work is overwritten.
 
 ## Emailing
 
-**Save and send**, or the **Email** link, sends QuickBooks' own estimate email to the customer's email
-address.
+**Save and send**, or the **Email** link, sends QuickBooks' own estimate email to the customer's email address.

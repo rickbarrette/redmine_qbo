@@ -1,7 +1,6 @@
 # QuickBooks in Redmine
 
-QuickBooks keeps the shop's books. Redmine is where the work happens. This plugin connects the two, so most
-day-to-day billing is done without opening QuickBooks.
+QuickBooks keeps the shop's books. Redmine is where the work happens. This plugin connects the two, so most day-to-day billing is done without opening QuickBooks.
 
 ## What lives where
 
@@ -27,5 +26,4 @@ If something goes wrong, see [Troubleshooting](10-troubleshooting.md).
 
 ## What you can see
 
-Each part needs its own permission, so you may not see every link described here. Ask an administrator if
-you need one.
+Each part needs its own permission, so you may not see every link described here. Ask an administrator if you need one.

@@ -1,12 +1,10 @@
 # Work orders and billing time
 
-A work order (a Redmine issue) is linked to QuickBooks through its **Customer** and, if there is one, its
-**Estimate**. Both are picked on the issue form.
+A work order (a Redmine issue) is linked to QuickBooks through its **Customer** and, if there is one, its **Estimate**. Both are picked on the issue form.
 
 ## Logging time
 
-Log your time on the work order as usual. The **activity** you pick matters: it must have the same name as a
-QuickBooks product/service (for example *Labor*). That product/service sets the labor rate.
+Log your time on the work order as usual. The **activity** you pick matters: it must have the same name as a QuickBooks product/service (for example *Labor*). That product/service sets the labor rate.
 
 ## Closing the work order
 
@@ -21,16 +19,13 @@ The time then waits in QuickBooks, ready to be [imported into an invoice](06-inv
 
 ## Bill Time
 
-**Bill Time** on a work order sends its unbilled time right away, without closing it. It needs a customer,
-and the assignee must be linked to a QuickBooks employee.
+**Bill Time** on a work order sends its unbilled time right away, without closing it. It needs a customer, and the assignee must be linked to a QuickBooks employee.
 
 ## Filling in names automatically
 
-A subject, description or note can contain placeholders that fill themselves in when the work order is saved.
-This is mostly used in issue templates:
+A subject, description or note can contain placeholders that fill themselves in when the work order is saved. This is mostly used in issue templates:
 
 * `{{customer}}`: the customer's name
 * `{{estimate}}`: the estimate number
 
-For example, *Estimate {{estimate}} for {{customer}}*. A placeholder with no value yet (no estimate linked)
-stays as typed and fills in on a later save. Other plugins add more, such as `{{vehicle}}`.
+For example, *Estimate {{estimate}} for {{customer}}*. A placeholder with no value yet (no estimate linked) stays as typed and fills in on a later save. Other plugins add more, such as `{{vehicle}}`.
