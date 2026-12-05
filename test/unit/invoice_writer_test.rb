@@ -80,12 +80,13 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     assert_equal [%w[598 2 1068]], result.lines.map { |l| [l.estimate_id, l.estimate_line_id, l.estimate_number] }
   end
 
-  def test_from_estimate_links_only_sales_lines
+  def test_from_estimate_links_sales_and_note_lines
     @fake.add(estimate(lines: [qbo_note_line(1, 'Notes'), qbo_sales_line(2, 10, 'Labor', 2, 120),
                                qbo_note_line(3, 'Subtotal: $240.00'), qbo_sales_line(4, 11, 'Brake pads', 4, 30)]))
     lines = Writer.from_estimate(598, user: @user).lines
-    assert_equal [false, true, false, true], lines.map(&:from_estimate?)
-    assert_equal [nil, '2', nil, '4'], lines.map(&:estimate_line_id)
+    # Every line but the subtotal
+    assert_equal [true, true, false, true], lines.map(&:from_estimate?)
+    assert_equal ['1', '2', nil, '4'], lines.map(&:estimate_line_id)
   end
 
   def test_create_keeps_which_estimate_lines_it_took

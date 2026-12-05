@@ -454,8 +454,7 @@ module RedmineQboBilling
       IssueValues.issue_reference(text)
     end
 
-    # An estimate's line for the import, with what links the invoice line to it (sales lines only: QuickBooks
-    # links nothing else)
+    # An estimate's line for the import, with what links the invoice line to it
     def line_hash(line, estimate: nil)
       hash = { kind: line.kind, item_id: line.item_id, item_name: line.item_name, description: line.description,
                quantity: line.quantity, rate: line.rate, taxable: line.taxable? }
@@ -464,9 +463,10 @@ module RedmineQboBilling
     end
 
     # The estimate line a copied line comes from: { estimate_id:, estimate_line_id:, estimate_number: }, or {}
-    # for subtotals, notes and lines without an id
+    # for subtotals and lines without an id. Notes are tagged too (the links are kept here, see
+    # QboInvoiceLineSource, not in QuickBooks).
     def estimate_link(line, estimate)
-      return {} if line.subtotal? || line.description_only? || line.id.blank?
+      return {} if line.subtotal? || line.id.blank?
 
       { estimate_id: estimate.id.to_s, estimate_line_id: line.id.to_s, estimate_number: estimate.doc_number.to_s.presence }
     end
