@@ -8,6 +8,15 @@
   padding-left: 0;
 }
 
+/* The customer page's menu of less-used actions is the last link in the row, so on narrow screens it opens to the
+   left (Redmine opens contextual menus to the right there, from the start of the row) */
+@media screen and (max-width: 899px) {
+  #content > .contextual .qbo-more-actions .drdn-content {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+  }
+}
+
 /* Estimates, invoices and payments on the activity page belong to no project: no " - " after an empty name */
 div#activity span.project:empty:after {
   content: none;

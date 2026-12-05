@@ -17,22 +17,32 @@
   <% if RedmineQboBilling.invoice_writer? %>
     <%= render partial: 'qbo_invoices/customer_link', locals: { customer: @customer } %>
   <% end %>
-  <% if RedmineQboBilling.payment_viewer? %>
-    <%= link_to sprite_icon('list', l(:label_payments)), qbo_payments_path(customer_id: @customer.id), class: 'icon icon-list' %>
-  <% end %>
   <% if RedmineQboBilling.payment_receiver? %>
     <%= link_to sprite_icon('add', l(:button_receive_payment)), new_qbo_payment_path(customer_id: @customer.id), class: 'icon icon-add' %>
   <% end %>
-  <% if RedmineQboBilling.refunder? %>
-    <%= link_to sprite_icon('arrow-narrow-left', l(:label_refund)), new_qbo_refund_path(customer_id: @customer.id), class: 'icon icon-arrow-narrow-left' %>
-  <% end %>
-  <% if User.current.allowed_to?(:edit_customers, nil, global: true) %>
-    <%= link_to sprite_icon('edit', l(:button_edit)), edit_customer_path(@customer),
-                class: 'icon icon-edit', accesskey: accesskey(:edit) %>
-  <% end %>
-  <%= link_to sprite_icon('link', l(:button_open_in_quickbooks)),
-              "https://#{RedmineQbo.sandbox_mode? ? 'sandbox' : 'app'}.qbo.intuit.com/app/customerdetail?nameId=#{@customer.id}",
-              class: 'icon icon-link', target: :_blank, rel: 'noopener' %>
+  <%# Less-used actions, in a menu (Redmine's actions dropdown, with a menu icon) %>
+  <span class="drdn qbo-more-actions">
+    <span class="drdn-trigger">
+      <span class="icon-only icon-actions" title="<%= l(:button_actions) %>"><%= sprite_icon('qbo-menu', l(:button_actions), plugin: 'redmine_qbo') %></span>
+    </span>
+    <div class="drdn-content">
+      <div class="drdn-items">
+        <% if RedmineQboBilling.payment_viewer? %>
+          <%= link_to sprite_icon('list', l(:label_payments)), qbo_payments_path(customer_id: @customer.id), class: 'icon icon-list' %>
+        <% end %>
+        <% if RedmineQboBilling.refunder? %>
+          <%= link_to sprite_icon('arrow-narrow-left', l(:label_refund)), new_qbo_refund_path(customer_id: @customer.id), class: 'icon icon-arrow-narrow-left' %>
+        <% end %>
+        <% if User.current.allowed_to?(:edit_customers, nil, global: true) %>
+          <%= link_to sprite_icon('edit', l(:button_edit)), edit_customer_path(@customer),
+                      class: 'icon icon-edit', accesskey: accesskey(:edit) %>
+        <% end %>
+        <%= link_to sprite_icon('link', l(:button_open_in_quickbooks)),
+                    "https://#{RedmineQbo.sandbox_mode? ? 'sandbox' : 'app'}.qbo.intuit.com/app/customerdetail?nameId=#{@customer.id}",
+                    class: 'icon icon-link', target: :_blank, rel: 'noopener' %>
+      </div>
+    </div>
+  </span>
 </div>
   <div class="issue">
 
