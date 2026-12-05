@@ -533,18 +533,58 @@ $(function () {
   }
 
   // Drag lines by the handle to reorder them; they're saved in table order
+  // Dragging a line near the top or bottom of the window scrolls the page, so a line can be moved past what's
+  // on screen. Sortable's own scrolling can't: it scrolls the table's wrapper (a scroll box, for its sideways
+  // scrolling on narrow screens) instead of the page. While the pointer is held at an edge the page keeps
+  // scrolling, and a mousemove at the same spot tells sortable the line has moved over other rows.
+  var dragScroll = { frame: null, x: 0, y: 0 };
+  var DRAG_EDGE = 70;     // px from the top or bottom edge where scrolling starts
+  var DRAG_MAX_STEP = 22; // px per frame at the very edge
+  var stickyBar = $form.find('.qbo-estimate-actions')[0];
+  function dragScrollStep() {
+    dragScroll.frame = null;
+    // The bottom edge is the top of the Save bar while it sticks to the bottom of the window
+    var bottom = window.innerHeight;
+    if (stickyBar) bottom = Math.min(bottom, Math.max(stickyBar.getBoundingClientRect().top, bottom / 2));
+    var step = 0;
+    if (dragScroll.y < DRAG_EDGE) step = -Math.ceil(DRAG_MAX_STEP * Math.min(1, (DRAG_EDGE - dragScroll.y) / DRAG_EDGE));
+    else if (dragScroll.y > bottom - DRAG_EDGE) step = Math.ceil(DRAG_MAX_STEP * Math.min(1, (dragScroll.y - (bottom - DRAG_EDGE)) / DRAG_EDGE));
+    if (!step) return;
+    var before = window.scrollY;
+    window.scrollBy(0, step);
+    if (window.scrollY === before) return; // at the top or bottom of the page
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: dragScroll.x, clientY: dragScroll.y, buttons: 1, bubbles: true }));
+    dragScroll.frame = window.requestAnimationFrame(dragScrollStep);
+  }
+  function trackDragPointer(event) {
+    if (!event.isTrusted) return; // the mousemove sent above
+    dragScroll.x = event.clientX;
+    dragScroll.y = event.clientY;
+    if (!dragScroll.frame) dragScroll.frame = window.requestAnimationFrame(dragScrollStep);
+  }
+  function stopDragScroll() {
+    document.removeEventListener('mousemove', trackDragPointer);
+    if (dragScroll.frame) window.cancelAnimationFrame(dragScroll.frame);
+    dragScroll.frame = null;
+  }
+
   $tbody.sortable({
     handle: '.qbo-line-handle',
     axis: 'y',
     items: '> tr.qbo-line',
     placeholder: 'qbo-line-placeholder',
+    scroll: false, // see dragScrollStep
     helper: function (event, tr) {
       var $originals = tr.children();
       var $helper = tr.clone();
       $helper.children().each(function (i) { $(this).width($originals.eq(i).outerWidth()); });
       return $helper;
     },
-    start: function (event, ui) { ui.placeholder.html('<td colspan="9"></td>'); },
+    start: function (event, ui) {
+      ui.placeholder.html('<td colspan="9"></td>');
+      document.addEventListener('mousemove', trackDragPointer);
+    },
+    stop: stopDragScroll,
     // Moving a line or a subtotal changes what each subtotal covers
     update: function () { renumber(); changed(); }
   });
