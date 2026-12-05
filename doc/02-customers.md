@@ -12,7 +12,7 @@ Click a column heading to sort by it.
 
 **Search first.** Duplicate customers cause accounting and job tracking problems, so search by last name and by phone number before adding one.
 
-Click **New Customer**, fill in at least their full name, phone number and email address, and save. The customer is created in QuickBooks too. See [Sales](sop:Sales#2.%20Customer%20&%20Vehicle%20Profiles) for what a profile needs.
+Click **New Customer**, fill in their name, phone number and email address, and save. The customer is created in QuickBooks too. The email address is where estimates, invoices and other emails go.
 
 ## The customer page
 
@@ -29,7 +29,7 @@ Less common actions are in the **Actions** menu (the icon at the end of that row
 
 ### Starting a work order from an estimate
 
-Tick an estimate in the customer's estimate list, then click **New issue**. The new work order comes up with that estimate already linked. Other plugins work the same way, for example ticking a vehicle.
+Tick an estimate in the customer's estimate list, then click **New issue**. The new work order comes up with that estimate already linked.
 
 ### Drafts
 

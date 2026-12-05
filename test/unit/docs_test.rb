@@ -46,11 +46,18 @@ class DocsTest < Redmine::HelperTest
     end
   end
 
-  # Every page has a title, and its links to other pages point at pages that exist
+  # Every page has a title, every extension adds to a page that exists, and their links to other pages point at
+  # pages that exist
   def test_shipped_pages_link_to_pages_that_exist
     RedmineQbo::Docs.sources.each do |source|
-      source.pages.each do |page|
-        assert_match(/\A# \S/, page.text, "#{page.id} starts with its title")
+      extensions = Dir.glob(File.join(source.path, 'extends', '*', '*.md')).map do |file|
+        target = "#{File.basename(File.dirname(file))}/#{File.basename(file, '.md')}"
+        assert RedmineQbo::Docs.find(target), "#{source.name} extends #{target}, which doesn't exist"
+        RedmineQbo::Docs::Page.new(source: source, name: "extends #{target}", file: file)
+      end
+      source.pages.each { |page| assert_match(/\A# \S/, page.text, "#{page.id} starts with its title") }
+      (source.pages + extensions).each do |page|
+        refute_match(/\]\(sop:/, page.text, "#{page.id} links to a shop's own procedures")
         page.text.scan(RedmineQbo::Docs::Renderer::LINK).each do |(_label, target)|
           path = target.split('#').first
           id = if path.start_with?('doc:') then path.delete_prefix('doc:')
@@ -84,6 +91,13 @@ class DocsTest < Redmine::HelperTest
     assert_select_in html, 'a[href=?]', '/projects/ecookbook/guide/qbo/estimates', text: 'estimate'
   end
 
+  def test_anchors_go_to_redmines_heading_anchors
+    html = textilizable('{{qbo_doc(qbo/payments)}}')
+    # [Deposits](#deposits) on the page itself, and a link into another page
+    assert_select_in html, 'a[href=?]', '#Deposits'
+    assert_select_in html, 'a[href=?]', '/projects/ecookbook/guide/qbo/invoices#Deposits-and-credit'
+  end
+
   def test_an_unknown_doc_shows_an_error
     assert_includes textilizable('{{qbo_doc(qbo/nope)}}'), 'QuickBooks guide page not found: qbo/nope'
   end
@@ -97,20 +111,35 @@ class DocsTest < Redmine::HelperTest
     assert_equal 'Secrets', renderer.send(:rewrite_images, '![Secrets](../init.rb)', page)
   end
 
-  def test_procedure_links_go_to_the_shops_procedures_or_are_plain_text
-    page = RedmineQbo::Docs.find('qbo/overview')
-    renderer = RedmineQbo::Docs::Renderer.new(self)
-    link = 'See [Estimates](sop:Estimates#2.%20Required) first.'
+  # ---- Extensions: other plugins' sections on a page ----
 
-    assert_equal 'See Estimates first.', renderer.send(:rewrite_links, link, page)
+  def with_extension(text)
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, 'extends', 'qbo'))
+      File.write(File.join(dir, '01-addon.md'), "# Add-on\n")
+      File.write(File.join(dir, 'extends', 'qbo', 'invoices.md'), text)
+      addon = RedmineQbo::Docs::Source.new(name: 'addon', title: 'Add-on', plugin: :redmine_qbo, path: dir, position: 50)
+      qbo = RedmineQbo::Docs.source('qbo')
+      RedmineQbo::Docs.stubs(:sources).returns([qbo, addon])
+      yield addon
+    end
+  end
 
-    with_settings plugin_redmine_qbo: { 'procedures_url' => 'https://wiki.example.com/sop/' } do
-      assert_equal 'See [Estimates](https://wiki.example.com/sop/Estimates#2.%20Required) first.',
-                   renderer.send(:rewrite_links, link, page)
+  def test_an_installed_plugin_adds_its_section_to_another_plugins_page
+    with_extension("## Add-on fields\n\nSee [the add-on](01-addon.md) and [payments](doc:qbo/payments).\n") do
+      html = textilizable('{{qbo_doc(qbo/invoices)}}')
+
+      assert_select_in html, 'div.qbo-doc > div.qbo-doc-extension h2', text: /Add-on fields/
+      # Its links are its own plugin's: 01-addon.md is the add-on's page, not redmine_qbo's
+      assert_select_in html, 'div.qbo-doc-extension a[href=?]', '/projects/ecookbook/guide/addon/addon'
+      assert_select_in html, 'div.qbo-doc-extension a[href=?]', '/projects/ecookbook/guide/qbo/payments'
+      # Only on that page, and never on its own source's pages
+      assert_select_in textilizable('{{qbo_doc(qbo/payments)}}'), 'div.qbo-doc-extension', count: 0
     end
-    with_settings plugin_redmine_qbo: { 'procedures_url' => 'javascript:alert(1)' } do
-      assert_equal 'See Estimates first.', renderer.send(:rewrite_links, link, page)
-    end
+  end
+
+  def test_a_page_without_extensions_has_none
+    assert_empty RedmineQbo::Docs.extensions(RedmineQbo::Docs.find('qbo/overview'))
   end
 
   # ---- {{qbo_value}} ----

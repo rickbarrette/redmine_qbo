@@ -1,15 +1,15 @@
 # Creating work orders from an estimate
 
-**Create issues** turns an approved estimate's labor lines into work orders. Work orders are created when the vehicle is **checked in**, not when the job is booked ([Vehicle Intake](sop:Vehicle%20Intake)).
+When the work on an estimate is going ahead, **Create issues** turns its labor lines into work orders, so nobody has to retype them.
 
-1. Open the appointment and click **Create Issues from Estimate**, or click **Create issues** on the estimate's page.
+1. Open the estimate and click **Create issues**.
 2. Pick the project, and the tracker and template for each job.
 3. Fill in any fields that apply to all of them.
 4. Click **Create issues** at the bottom of the page.
 
-## Repairs from a diagnostic
+## Subtasks of an existing work order
 
-When the customer approves the estimate from a diagnostic, the repairs become **subtasks** of the diagnostic work order ([Work Order Statuses](sop:Work%20Orders#5.%20Work%20Order%20Statuses%20&%20Workflow%20States)). On the diagnostic work order, click the **+** next to its estimate (**Create subtasks from estimate**). The new work orders get the diagnostic's customer and fields.
+To create the work orders as **subtasks** of one that's already open (for example the repairs found by a diagnostic), open that work order and click the **+** next to its estimate (**Create subtasks from estimate**). The new work orders get its customer, and the shared fields start from its values.
 
 ## What each work order gets
 
@@ -22,7 +22,7 @@ When the customer approves the estimate from a diagnostic, the repairs become **
 
 * A **subtotal** ends a job.
 * Parts and notes belong to the labor line before them. If they come first in a job, they go with the job's first labor line.
-* Notes at the very top of the estimate (such as the diagnosis) go with every job.
+* Notes at the very top of the estimate (such as a diagnosis) go with every job.
 * If parts might be under the wrong job, the page warns you.
 
 ## Templates are picked for you
@@ -33,4 +33,3 @@ If an issue template has a line like `Match: ball joints, tf jl ball joints` in 
 
 * The estimate is marked **Accepted** in QuickBooks, unless it was already accepted, closed or rejected.
 * A line already turned into a work order can't be created again.
-* Opened from a calendar appointment, the work orders get the appointment's dates, technician and vehicle.

@@ -386,8 +386,6 @@ en:
   label_business_report: "Business report"
   # The staff guide (doc/*.md) in a project's wiki
   label_qbo_staff_guide: "Staff guide"
-  label_qbo_procedures_url: "Shop procedures address"
-  text_qbo_procedures_url: "Where the staff guide's links to your own procedures go, e.g. your SOP wiki: a link to the Estimates procedure opens this address followed by Estimates. Leave blank to show those links as plain text."
   label_report_period: "Period"
   label_report_period_this_week: "This week"
   label_report_period_last_week: "Last week"

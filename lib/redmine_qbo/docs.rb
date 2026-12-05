@@ -25,11 +25,13 @@ module RedmineQbo
   # page's name (qbo/estimates). The first "# Heading" is the page's title. In a page:
   # * [Invoices](06-invoices.md) or [Invoices](invoices.md#voiding) links to a page of the same source, and
   #   [Vehicles](doc:vehicles/intake) to another source's; see Renderer#url for where the link goes
-  # * [Estimates SOP](sop:Estimates) links to the shop's own procedures: the page's name (spaces as %20) after
-  #   the "Shop procedures address" in redmine_qbo's settings, or plain text while that's blank
   # * {{qbo_value(bonus.goal_hours)}} shows a figure from a plugin's settings (see Docs.values)
   # * ![Editor](../assets/images/docs/editor.png) shows an image from the plugin's assets folder (paths
   #   relative to the doc file, so they preview in the repository too)
+  #
+  # A plugin adds to another plugin's page with doc/extends/<source>/<page>.md, e.g. redmine_qbo_vehicles'
+  # doc/extends/qbo/invoices.md: shown at the end of redmine_qbo's Invoices page while the plugin is installed,
+  # so a page only describes its own plugin. Its links and images work as in the plugin's own pages.
   module Docs
     NAME = /\A[a-z0-9][a-z0-9_-]*\z/
     FILE = /\A(?:(\d+)-)?([a-z0-9][a-z0-9_-]*)\.md\z/
@@ -48,6 +50,14 @@ module RedmineQbo
 
       def page(name)
         pages.find { |page| page.name == name }
+      end
+
+      # What this source adds to another source's page (doc/extends/<source>/<page>.md), or nil
+      def extension(page)
+        return if page.source.name == name || path.nil?
+
+        file = File.join(path, 'extends', page.source.name, "#{page.name}.md")
+        Page.new(source: self, name: page.name, file: file, position: position) if File.file?(file)
       end
 
       # The plugin's assets folder, which Redmine serves at plugin_assets/<plugin>/
@@ -91,10 +101,9 @@ module RedmineQbo
       end
     end
 
-    # Where [label](sop:Page) links go: the shop's procedures, e.g. https://wiki.example.com/sop/ (blank: nowhere)
-    def procedures_url
-      url = (Setting.plugin_redmine_qbo.presence || {}).to_h.with_indifferent_access[:procedures_url].to_s.strip
-      url.match?(%r{\Ahttps?://}i) ? url.chomp('/') : nil
+    # The other plugins' sections for a page (see Source#extension), in the index's order
+    def extensions(page)
+      sources.filter_map { |source| source.extension(page) }
     end
 
     def source(name)
@@ -136,9 +145,12 @@ module RedmineQbo
         @user = user
       end
 
+      # The page, then what other installed plugins add to it (Docs.extensions)
       def doc(page)
-        text = rewrite_links(rewrite_images(page.text, page), page)
-        @view.content_tag(:div, @view.textilizable(text), class: 'qbo-doc')
+        parts = [render(page)] + Docs.extensions(page).map do |extension|
+          @view.content_tag(:div, render(extension), class: 'qbo-doc-extension')
+        end
+        @view.content_tag(:div, @view.safe_join(parts), class: 'qbo-doc')
       end
 
       # Every source's pages (or one source's), linked to where each is shown (see #url)
@@ -193,20 +205,33 @@ module RedmineQbo
 
       private
 
+      def render(page)
+        @view.textilizable(rewrite_links(rewrite_images(page.text, page), page))
+      end
+
       def rewrite_links(text, page)
         text.gsub(LINK) do
           label, target = Regexp.last_match(1), Regexp.last_match(2)
-          if target.start_with?('sop:')
-            procedures = Docs.procedures_url
-            next procedures ? "[#{label}](#{procedures}/#{target.delete_prefix('sop:')})" : label
-          end
+          # A heading on this page
+          next "[#{label}](##{anchor_on(Docs.find(page.id) || page, target.delete_prefix('#'))})" if target.start_with?('#')
 
           id, anchor = doc_target(target, page)
           next Regexp.last_match(0) unless id
 
-          href = Docs.find(id) && url(id)
+          linked = Docs.find(id)
+          href = linked && url(id)
+          anchor = "##{anchor_on(linked, anchor.delete_prefix('#'))}" if href && anchor
           href ? "[#{label}](#{href}#{anchor})" : label
         end
+      end
+
+      # Redmine's anchor for a heading of the page (or of what other plugins add to it), from the anchor the doc
+      # links with: Redmine keeps the heading's capitals ("Deposits-and-credit"), while Markdown previews
+      # elsewhere lowercase it ("deposits-and-credit"). Unknown anchors are kept as written.
+      def anchor_on(page, anchor)
+        key = anchor.downcase
+        headings = ([page] + Docs.extensions(page)).flat_map { |part| part.text.scan(/^#+[ \t]+(.+?)[ \t#]*$/).flatten }
+        headings.map { |heading| @view.sanitize_anchor_name(heading) }.find { |name| name.downcase == key } || anchor
       end
 
       # [id, "#anchor"] for a link to a doc, nil for any other link
