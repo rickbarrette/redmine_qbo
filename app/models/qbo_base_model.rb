@@ -15,6 +15,7 @@ class QboBaseModel < ActiveRecord::Base
   self.abstract_class = true
   validates_presence_of :id
   class_attribute :qbo_push_enabled, default: true
+  class_attribute :qbo_sync_options, default: {}
   attr_accessor :skip_qbo_push
   before_validation :push_to_qbo, on: :create, if: :push_to_qbo?
   after_commit :push_to_qbo, on: :update, if: :push_to_qbo?
@@ -79,8 +80,26 @@ class QboBaseModel < ActiveRecord::Base
     QboSyncJob.perform_later(entity: model_name.name, id: id)
   end
 
-  def self.qbo_sync(push: true)
+  # Declares how the type syncs with QuickBooks and how it shows in the Synchronization table on the plugin's
+  # settings page (every type QboSyncDispatcher syncs, including other plugins' through :qbo_full_sync):
+  # * push: whether local changes are written back to QuickBooks
+  # * label: the row's name, text or a locale key (default: the model's human plural name)
+  # * list_path: the type's list page, a path or a route helper name (default: none, the name isn't a link)
+  # * sync_path: the row's Sync button, a path or a route helper name (default: qbo/sync/:entity, calling sync)
+  # * position: orders the table; redmine_qbo's types are 10-70 (default 100)
+  def self.qbo_sync(push: true, label: nil, list_path: nil, sync_path: nil, position: 100)
     self.qbo_push_enabled = push
+    self.qbo_sync_options = { label: label, list_path: list_path, sync_path: sync_path, position: position }.freeze
+  end
+
+  # The type's name in the Synchronization table
+  def self.qbo_sync_label
+    label = qbo_sync_options[:label]
+    label.is_a?(Symbol) ? l(label) : (label.presence || model_name.human(count: 2))
+  end
+
+  def self.qbo_sync_position
+    qbo_sync_options[:position] || 100
   end
 
   private

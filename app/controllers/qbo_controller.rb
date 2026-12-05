@@ -73,6 +73,16 @@ class QboController < ApplicationController
     redirect_back fallback_location: home_path, flash: { notice: I18n.t(:label_syncing) }
   end
 
+  # Re-reads every record of one synced type, e.g. a companion plugin's vendors: the Sync button of a row in the
+  # settings page's Synchronization table that gives no sync_path of its own
+  def sync_entity
+    model = QboSyncDispatcher.entity(params[:entity])
+    return render_404 unless model
+
+    model.sync
+    redirect_back fallback_location: plugin_settings_path(:redmine_qbo), flash: { notice: I18n.t(:label_syncing) }
+  end
+
   # Endpoint to receive QuickBooks webhook notifications. Validates the request and processes the payload to sync relevant data to Redmine. Responds with appropriate HTTP status codes based on success or failure of processing.
   def webhook
     QboWebhookProcessor.process!(request: request)

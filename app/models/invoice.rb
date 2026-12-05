@@ -15,7 +15,7 @@ class Invoice < QboBaseModel
   validates :id, presence: true, uniqueness: true
   validates :doc_number, :txn_date, presence: true
   self.primary_key = :id
-  qbo_sync push: false
+  qbo_sync push: false, label: :label_invoices, sync_path: :invoices_sync_path, position: 40
 
   include QboActivity
   qbo_activity 'qbo_invoices', icon: 'qbo-invoice', permissions: %i[view_customers write_invoices],

@@ -139,6 +139,21 @@ class QboAdminPagesTest < Redmine::IntegrationTest
     assert_response :success
     assert_match "grantUrl: '/qbo/authenticate'", response.body
     assert_select 'body', text: /VIN/
+    # one row per synced type, in position order, other plugins' (through :qbo_full_sync) included
+    names = css_select('table.qbo-sync-table tbody td.name').map { |td| td.text.strip }
+    assert_equal %w[Customers Employees Estimates Invoices Payments Items Accounts], names.first(7)
+    assert_select 'table.qbo-sync-table a[href="/items"]', text: 'Items'
+    assert_select 'table.qbo-sync-table a[href="/items/sync"]'
+  end
+
+  def test_plugin_settings_page_lists_other_plugins_synced_types
+    RedmineQboBilling::Company.stubs(:settings).returns(custom_fields: [])
+    Redmine::Hook.stubs(:call_hook).returns([])
+    Redmine::Hook.stubs(:call_hook).with(:qbo_full_sync).returns([[Account, Item]])
+    admin
+    get '/settings/plugin/redmine_qbo'
+    assert_response :success
+    assert_select 'table.qbo-sync-table tbody tr', 7
   end
 
   # ---- business report ----

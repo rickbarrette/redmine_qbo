@@ -80,6 +80,22 @@ class QboSyncJobsTest < ActiveSupport::TestCase
     assert_equal 6, QboSyncStatus.where(state: 'queued').count
   end
 
+  # Each type once, even when two plugins add it; looked up by name only among them
+  def test_dispatcher_entities
+    Redmine::Hook.stubs(:call_hook).with(:qbo_full_sync).returns([[Item], [Item, Customer], nil])
+    assert_equal [Customer, Estimate, Payment, Invoice, Employee, Item], QboSyncDispatcher.entities
+    assert_equal Item, QboSyncDispatcher.entity('Item')
+    assert_nil QboSyncDispatcher.entity('User')
+  end
+
+  def test_sync_options_label_the_settings_table
+    assert_equal I18n.t(:label_customers), Customer.qbo_sync_label
+    assert_equal :customers_path, Customer.qbo_sync_options[:list_path]
+    assert_equal 10, Customer.qbo_sync_position
+    assert Customer.qbo_push_enabled
+    refute Invoice.qbo_push_enabled
+  end
+
   def test_sync_job_by_id_doc_number_or_all
     CustomerSyncService.any_instance.expects(:sync_by_id).with(9101)
     QboSyncJob.perform_now(entity: 'Customer', id: 9101)

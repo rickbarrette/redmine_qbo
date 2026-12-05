@@ -26,22 +26,26 @@ class QboSyncDispatcher
     enque_jobs full_sync: full_sync
   end
 
+  # Every type that's synced: redmine_qbo's own, then those other plugins add with the :qbo_full_sync hook
+  # (each a QboBaseModel; see QboBaseModel.qbo_sync for how it shows on the settings page)
+  def self.entities
+    jobs = SYNC_JOBS.dup
+    Redmine::Hook.call_hook( :qbo_full_sync ).each do |context|
+      Array(context).each { |entity| jobs.push(entity) if entity && !jobs.include?(entity) }
+    end
+    jobs
+  end
+
+  # A synced type from its name ("Vendor"), or nil: only synced types can be synced by name
+  def self.entity(name)
+    entities.find { |entity| entity.name == name.to_s }
+  end
+
   private
 
   # Dynamically enques all sync jobs
   def self.enque_jobs(full_sync: false)
-    jobs = SYNC_JOBS.dup
-
-    # Allow other plugins to add addtional sync jobs via Hooks
-    Redmine::Hook.call_hook( :qbo_full_sync ).each do |context|
-        next unless context
-        Array(context).each do |entity|
-          jobs.push(entity)
-          log "Added additional QBO Sync Job for #{entity.to_s}"
-        end
-    end
-
-    jobs.each do |job|
+    entities.each do |job|
       QboSyncStatus.queued(job.to_s)
       QboSyncJob.perform_later(entity: job, full_sync: full_sync)
     end

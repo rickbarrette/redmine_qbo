@@ -15,7 +15,7 @@ class Estimate < QboBaseModel
   validates_presence_of :doc_number, :id
   validates :id, uniqueness: true
   self.primary_key = :id
-  qbo_sync push: false
+  qbo_sync push: false, label: :label_estimates, sync_path: :estimates_sync_path, position: 30
 
   include QboActivity
   qbo_activity 'qbo_estimates', icon: 'qbo-estimate', permissions: %i[view_customers write_estimates],

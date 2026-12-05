@@ -21,7 +21,8 @@ class Customer < QboBaseModel
   validates :id, uniqueness: true, allow_nil: true
   before_validation :normalize_phone_numbers
   self.primary_key = :id
-  qbo_sync push: true
+  qbo_sync push: true, label: :label_customers, list_path: :customers_path, sync_path: :sync_customers_path,
+           position: 10
 
   # Normalize the local database column :name (capitalize each word, keep acronyms like LLC as typed)
   normalizes :name, with: ->(name) { RedmineQbo::TitleCase.call(name.to_s.strip) }

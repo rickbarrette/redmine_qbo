@@ -14,6 +14,8 @@ get 'qbo/oauth_callback', to: 'qbo#oauth_callback'
 
 #manual sync
 get 'qbo/sync', to: 'qbo#sync'
+# one type from the settings page's Synchronization table, e.g. a companion plugin's (see QboBaseModel.qbo_sync)
+get 'qbo/sync/:entity', to: 'qbo#sync_entity', as: :qbo_sync_entity, constraints: { entity: /[A-Z][A-Za-z0-9]*/ }
 get 'invoices/sync', to: 'invoices#sync'
 get 'estimates/sync', to: 'estimates#sync'
 get 'employees/sync', to: 'employees#sync'

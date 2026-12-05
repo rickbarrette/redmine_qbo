@@ -12,7 +12,8 @@ class Account < QboBaseModel
   has_many :items
   validates_presence_of :id, :name
   self.primary_key = :id
-  qbo_sync push: false
+  qbo_sync push: false, label: :label_accounts, list_path: :accounts_path, sync_path: :sync_accounts_path,
+           position: 70
   before_save :clear_other_defaults, if: :default?
 
   # Returns the account marked as default

@@ -16,7 +16,7 @@ class Payment < QboBaseModel
   belongs_to :customer, optional: true
   validates :id, presence: true, uniqueness: true
   self.primary_key = :id
-  qbo_sync push: false
+  qbo_sync push: false, label: :label_payments, sync_path: :sync_qbo_payments_path, position: 50
 
   include QboActivity
   qbo_activity 'qbo_payments', icon: 'qbo-payment', permissions: %i[view_payments receive_payments],

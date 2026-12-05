@@ -78,6 +78,8 @@ class QboControllerTest < Redmine::IntegrationTest
     assert_response :forbidden
     get '/qbo/sync'
     assert_response :forbidden
+    get '/qbo/sync/Item'
+    assert_response :forbidden
     get '/qbo/oauth_callback', params: { code: 'x', state: 'y', realmId: '1' }
     assert_response :forbidden
   end
@@ -130,6 +132,21 @@ class QboControllerTest < Redmine::IntegrationTest
     get '/qbo/sync', params: { full_sync: 'true' }
     assert_response :redirect
     assert_equal I18n.t(:label_syncing), flash[:notice]
+  end
+
+  # A row's Sync button on the settings page, for types without a sync action of their own
+  def test_sync_entity
+    log_user('admin', 'admin')
+    Item.expects(:sync)
+    get '/qbo/sync/Item'
+    assert_response :redirect
+    assert_equal I18n.t(:label_syncing), flash[:notice]
+  end
+
+  def test_sync_entity_only_syncs_synced_types
+    log_user('admin', 'admin')
+    get '/qbo/sync/User'
+    assert_response :not_found
   end
 
   # ---- billing ----

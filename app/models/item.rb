@@ -23,7 +23,7 @@ class Item < QboBaseModel
   scope :sellable, -> { where(active: true).where.not(type: UNSELLABLE_TYPES).or(where(active: true, type: nil)) }
   self.primary_key = :id
   self.inheritance_column = :_type_disabled
-  qbo_sync push: true
+  qbo_sync push: true, label: :label_items, list_path: :items_path, sync_path: :sync_items_path, position: 60
   after_initialize :set_defaults, if: :new_record?
   before_destroy :make_inactive
 

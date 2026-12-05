@@ -14,6 +14,6 @@ class Employee < QboBaseModel
   validates_presence_of :id, :name
   validates :id, uniqueness: true
   self.primary_key = :id
-  qbo_sync push: false
+  qbo_sync push: false, label: :label_employee_plural, sync_path: :employees_sync_path, position: 20
   
 end

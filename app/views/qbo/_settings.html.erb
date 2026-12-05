@@ -36,15 +36,9 @@
 
 <%# Everything kept in step with QuickBooks: how many records there are, when each last changed, and a sync
     button for each. A type's sync re-reads all of its records from QuickBooks. %>
-<% sync_rows = [
-     [l(:label_customers), Customer, sync_customers_path, customers_path],
-     [l(:label_employee_plural), Employee, employees_sync_path, nil],
-     [l(:label_estimates), Estimate, estimates_sync_path, nil],
-     [l(:label_invoices), Invoice, invoices_sync_path, nil],
-     [l(:label_payments), Payment, sync_qbo_payments_path, nil],
-     [l(:label_items), Item, sync_items_path, items_path],
-     [l(:label_accounts), Account, sync_accounts_path, accounts_path]
-   ] %>
+<%# Every synced type, other plugins' included (:qbo_full_sync); each row is set by the model's qbo_sync call %>
+<% sync_models = QboSyncDispatcher.entities.sort_by.with_index { |model, index| [model.qbo_sync_position, index] } %>
+<% qbo_sync_link = ->(path) { path.is_a?(Symbol) ? public_send(path) : path } %>
 <% sync_statuses = QboSyncStatus.by_entity %>
 <h3><%= l(:label_management_and_sync) %></h3>
 <div class="box">
@@ -58,9 +52,10 @@
       </tr>
     </thead>
     <tbody>
-      <% sync_rows.each do |label, model, sync_path, list_path| %>
+      <% sync_models.each do |model| %>
+        <% row = model.qbo_sync_options %>
         <tr>
-          <td class="name"><%= list_path ? link_to(label, list_path) : label %></td>
+          <td class="name"><%= row[:list_path] ? link_to(model.qbo_sync_label, qbo_sync_link.call(row[:list_path])) : model.qbo_sync_label %></td>
           <td class="count"><%= model.count %></td>
           <td class="updated">
             <% status = sync_statuses[model.name] %>
@@ -72,7 +67,7 @@
               <%= model.last_sync %>
             <% end %>
           </td>
-          <td class="buttons"><%= link_to sprite_icon('reload', l(:label_sync)), sync_path, class: 'icon icon-reload' %></td>
+          <td class="buttons"><%= link_to sprite_icon('reload', l(:label_sync)), row[:sync_path] ? qbo_sync_link.call(row[:sync_path]) : qbo_sync_entity_path(entity: model.name), class: 'icon icon-reload' %></td>
         </tr>
       <% end %>
     </tbody>
@@ -89,6 +84,9 @@
     <%= link_to sprite_icon('reload', l(:label_full_sync)), qbo_sync_path(full_sync: true), class: 'button icon icon-reload' %>
   </p>
   <em class="info"><%= l(:text_qbo_sync_info) %></em>
+
+  <%# Companion plugins' options for their syncs. Fields named settings[...] are saved in redmine_qbo's settings. %>
+  <%= call_hook(:view_qbo_sync_settings, { settings: settings }) %>
 </div>
 
 <style>
