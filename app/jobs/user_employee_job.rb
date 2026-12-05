@@ -21,12 +21,16 @@ class UserEmployeeJob < ActiveJob::Base
   queue_as :default
   retry_on StandardError, wait: 5.minutes, attempts: 5
 
+  # Time between the checks check_all queues: all at once, QuickBooks throttles them (429 ThrottleExceeded)
+  CHECK_SPACING = 2.seconds
+
   # Checks every user against QuickBooks, e.g. when "Keep employees in step with users" is turned on: active
-  # users and locked users with an employee. Returns how many have no employee yet and how many are verified.
+  # users and locked users with an employee, one every CHECK_SPACING. Returns how many have no employee yet
+  # and how many are verified.
   def self.check_all
     unlinked = User.active.where(employee_id: nil).pluck(:id)
     linked = User.where(status: [User::STATUS_ACTIVE, User::STATUS_LOCKED]).where.not(employee_id: nil).pluck(:id)
-    (unlinked + linked).each { |id| perform_later(id, 'check') }
+    (unlinked + linked).each_with_index { |id, i| set(wait: i * CHECK_SPACING).perform_later(id, 'check') }
     { link: unlinked.size, verify: linked.size }
   end
 

@@ -198,14 +198,18 @@ class UserEmployeeTest < ActiveSupport::TestCase
     ActiveJob::Base.queue_adapter = :test
     begin
       counts = UserEmployeeJob.check_all
-      jobs = ActiveJob::Base.queue_adapter.enqueued_jobs.map { |job| job['arguments'] }
+      enqueued = ActiveJob::Base.queue_adapter.enqueued_jobs
     ensure
       ActiveJob::Base.queue_adapter = adapter
     end
+    jobs = enqueued.map { |job| job['arguments'] }
 
     assert_equal({ link: active_without.size, verify: 2 }, counts)
     assert_equal (active_without + [2, 5]).sort, jobs.map(&:first).sort
     assert_equal ['check'], jobs.map(&:last).uniq
+    # Spread out so QuickBooks doesn't throttle them
+    times = enqueued.map { |job| Time.iso8601(job['scheduled_at']) }.sort
+    assert times.each_cons(2).all? { |a, b| b - a >= UserEmployeeJob::CHECK_SPACING - 0.5 }
   end
 
   # User 2 is John Smith, user 3 Dave Lopper (fixtures)
@@ -283,7 +287,15 @@ class UserEmployeeTest < ActiveSupport::TestCase
     @fake.add(remote_employee(31, 'John Smith'))
     @fake.query_results["DisplayName = 'John Smith'"] = [@fake.records['31']]
 
-    UserEmployeeJob.check_all
+    adapter = ActiveJob::Base.queue_adapter
+    ActiveJob::Base.queue_adapter = :test
+    begin
+      UserEmployeeJob.check_all
+      jobs = ActiveJob::Base.queue_adapter.enqueued_jobs.map { |job| job['arguments'] }
+    ensure
+      ActiveJob::Base.queue_adapter = adapter
+    end
+    jobs.each { |args| UserEmployeeJob.perform_now(*args) }
 
     assert_equal 31, User.find(2).employee_id
     assert_equal ['Dave Lopper'], @fake.created.map(&:display_name)
