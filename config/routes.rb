@@ -19,6 +19,7 @@ get 'qbo/sync/:entity', to: 'qbo#sync_entity', as: :qbo_sync_entity, constraints
 get 'invoices/sync', to: 'invoices#sync'
 get 'estimates/sync', to: 'estimates#sync'
 get 'employees/sync', to: 'employees#sync'
+post 'employees/check_users', to: 'employees#check_users', as: :employees_check_users
 
 #webhook
 post 'qbo/webhook', to: 'qbo#webhook'

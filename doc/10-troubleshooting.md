@@ -9,7 +9,7 @@ QuickBooks sometimes takes too long or gets too many requests at once. **The sav
 Check that:
 
 * the work order has a **customer**,
-* it's **assigned** to someone who is linked to a QuickBooks employee (an administrator sets this on the user's page),
+* it's **assigned** to someone who is linked to a QuickBooks employee (an administrator sets this on the user's page; with **Keep employees in step with users** on, new users are linked for you),
 * the time's **activity** has the same name as a QuickBooks product/service, such as *Labor*.
 
 Then click **Bill Time** on the work order.

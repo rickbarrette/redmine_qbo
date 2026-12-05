@@ -25,6 +25,7 @@ module RedmineQbo
     # === Controllers ===
     RedmineQbo::Patches::IssuesControllerPatch.apply
     RedmineQbo::Patches::AttachmentsControllerPatch.apply
+    SettingsController.prepend RedmineQbo::Patches::SettingsControllerPatch
 
     # === Helpers / Exports ===
     IssuesHelper.prepend RedmineQbo::Patches::IssuesHelperPatch
@@ -70,6 +71,16 @@ module RedmineQbo
 
   def self.webhook_token_secret
     settings[:webhook_token]
+  end
+
+  # New users get a QuickBooks employee; locking / unlocking a user makes its employee inactive / active
+  def self.employee_user_sync?
+    settings[:employee_user_sync].to_s == '1'
+  end
+
+  # What UserEmployeeJob.check_all set going, for the flash
+  def self.employee_check_notice(counts)
+    I18n.t(:notice_employee_user_check, **counts)
   end
 
 

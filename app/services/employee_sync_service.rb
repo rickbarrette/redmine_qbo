@@ -17,11 +17,11 @@ class EmployeeSyncService < SyncServiceBase
     Employee
   end
 
-  # Determine if the local entity should be deleted (e.g. if it's marked inactive in QBO)
-  def destroy_local?(remote)
-    !remote.active?
-  end
-
   map_attribute :name, :display_name
+
+  # Inactive employees are kept (not deleted) so the users linked to them stay linked; see UserEmployeeJob
+  map_attribute :active do |remote|
+    remote.active? ? true : false
+  end
 
 end

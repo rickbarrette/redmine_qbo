@@ -13,16 +13,15 @@ module RedmineQbo
 
     class UsersShowHookListener < Redmine::Hook::ViewListener
 
-      # View User
+      # View User: the QuickBooks employee the user is linked to. Active employees are offered, plus the
+      # user's own (e.g. the inactive employee of a locked user), so saving the form keeps the link.
       def view_users_form(context={})
+        selected = context[:user]&.employee_id
+        employees = Employee.active.or(Employee.where(id: selected)).order(:name).pluck(:name, :id)
 
-        # Check to see if there is a quickbooks user attached to the issue
-        @selected = context[:user]&.employee&.id
-
-        # Generate the drop down list of quickbooks contacts
-        return "<p>#{context[:form].select :employee_id, Employee.all.pluck(:name, :id), selected: @selected, include_blank: true}</p>"
+        "<p>#{context[:form].select :employee_id, employees, selected: selected, include_blank: true}</p>"
       end
     end
 
   end
-end
+end

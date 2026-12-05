@@ -15,5 +15,8 @@ class Employee < QboBaseModel
   validates :id, uniqueness: true
   self.primary_key = :id
   qbo_sync push: false, label: :label_employee_plural, sync_path: :employees_sync_path, position: 20
-  
+
+  # Inactive employees (e.g. of locked users) stay for the users linked to them, but aren't offered on user forms
+  scope :active, -> { where(active: true) }
+
 end

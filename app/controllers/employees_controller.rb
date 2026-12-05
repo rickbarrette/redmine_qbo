@@ -18,6 +18,12 @@ class EmployeesController < ApplicationController
     redirect_back fallback_location: home_path, flash: { notice: I18n.t(:label_syncing) }
   end
 
+  # Checks every user against QuickBooks again (see UserEmployeeJob.check_all), from the plugin settings
+  def check_users
+    redirect_back fallback_location: home_path,
+                  flash: { notice: RedmineQbo.employee_check_notice(UserEmployeeJob.check_all) }
+  end
+
   private
 
   # Logs messages with a consistent prefix for easier debugging.

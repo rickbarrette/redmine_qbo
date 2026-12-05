@@ -14,7 +14,35 @@ module RedmineQbo
       extend ActiveSupport::Concern
 
       prepended do
-          belongs_to :employee, primary_key: :id
+        belongs_to :employee, primary_key: :id
+
+        # With "Keep employees in step with users" on (see RedmineQbo.employee_user_sync?): a new active user
+        # gets a QuickBooks employee, and locking or unlocking a user makes its employee inactive or active
+        after_commit :sync_qbo_employee, on: [:create, :update]
+      end
+
+      private
+
+      def sync_qbo_employee
+        return if anonymous? || !RedmineQbo.employee_user_sync?
+
+        created = previously_new_record?
+        return unless created || saved_change_to_status?
+
+        action =
+          if locked?
+            'deactivate' if !created && employee_id.present?
+          elsif active?
+            # Created active, or activated after registering: a new employee. Unlocked: its employee again.
+            if created || status_before_last_save == User::STATUS_REGISTERED
+              'link' if employee_id.blank?
+            elsif employee_id.present?
+              'activate'
+            end
+          end
+        UserEmployeeJob.perform_later(id, action) if action
+      rescue StandardError => e
+        Rails.logger.error "[UserPatch] Could not queue the QuickBooks employee job for user ##{id}: #{e.message}"
       end
     end
   end

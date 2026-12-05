@@ -85,6 +85,16 @@
   </p>
   <em class="info"><%= l(:text_qbo_sync_info) %></em>
 
+  <p>
+    <label class="inline"><%= check_box_tag 'settings[employee_user_sync]', 1, settings[:employee_user_sync].to_s == '1' %>
+    <%= l(:label_employee_user_sync) %></label>
+    <% if RedmineQbo.employee_user_sync? %>
+      <%= link_to sprite_icon('reload', l(:label_employee_user_check)), employees_check_users_path, method: :post,
+                  data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-reload' %>
+    <% end %>
+    <em class="info"><%= l(:text_employee_user_sync_info) %></em>
+  </p>
+
   <%# Companion plugins' options for their syncs. Fields named settings[...] are saved in redmine_qbo's settings. %>
   <%= call_hook(:view_qbo_sync_settings, { settings: settings }) %>
 </div>

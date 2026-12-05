@@ -151,6 +151,10 @@ class SyncServicesTest < ActiveSupport::TestCase
     @fake.add(Quickbooks::Model::Employee.new(id: '31', display_name: 'Tech One', active: true))
     EmployeeSyncService.new.sync_by_id(31)
     assert_equal 'Tech One', Employee.find(31).name
+    # An inactive employee stays, so the users linked to it keep it
+    @fake.add(Quickbooks::Model::Employee.new(id: '31', display_name: 'Tech One', active: false))
+    EmployeeSyncService.new.sync_by_id(31)
+    assert_equal false, Employee.find(31).active
     @fake.add(Quickbooks::Model::Account.new(id: '84', name: 'Sales', classification: 'Revenue', active: true))
     AccountSyncService.new.sync_by_id(84)
     assert_equal ['Sales', 'Revenue', true], Account.find(84).values_at(:name, :classification, :active)
