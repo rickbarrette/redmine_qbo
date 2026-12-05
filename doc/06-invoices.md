@@ -1,5 +1,9 @@
 # Invoices
 
+## Before you start
+
+Check that **every** work order for the customer and vehicle is closed, the quality check is signed off, and everything billed was approved. The full audit is in [Pre-Invoicing Audit Checks](sop:Invoices#2.%20Pre-Invoicing%20Audit%20Checks).
+
 ## Starting an invoice
 
 * **From an estimate**: click **Create invoice** on the estimate's page. The invoice starts with the estimate's customer, lines and subtotals.
@@ -7,6 +11,8 @@
 * **Edit** next to an invoice on the customer page opens it.
 
 The due date comes from the customer's terms in QuickBooks, unless you pick one.
+
+The invoice needs the **VIN** and **mileage**. With vehicles installed, they're filled in from the work orders when you import their time. Add the required disclaimers to the invoice's message ([Invoices](sop:Invoices#5.%20Mandatory%20Customer%20Disclaimers)).
 
 ## Importing time and estimates
 
@@ -21,6 +27,10 @@ Each time entry replaces the line named after its work order. Work orders create
 **Undo import** puts the lines back, until the invoice is saved.
 
 Time and estimates older than 30 days are hidden. Click **Show older than 30 days** to see them.
+
+## The deposit
+
+When the invoice is saved, QuickBooks applies the customer's credit (their parts deposit) to it. Check the balance due on the saved invoice before taking the rest of the payment.
 
 ## Line tags
 
@@ -49,4 +59,4 @@ An invoice with a payment on it opens read-only. Some people have permission to 
 
 ## Emailing
 
-The **Email** link sends QuickBooks' own invoice email to the customer.
+The **Email** link sends QuickBooks' own invoice email to the customer. When the vehicle is ready, add a note to the work order with the date, time and how the customer was told ([Invoices](sop:Invoices#6.%20Physical%20Document%20&%20Key%20Storage)).

@@ -1,6 +1,6 @@
 # Refunds
 
-Refunds are done from Redmine, following SOP-OPS-014, so they don't have to be entered in QuickBooks by hand. There are no cash refunds: choose **Company check** (with its number) or **Card**.
+Refunds are done from Redmine, following the [Refunds](sop:Refunds) procedure, so they don't have to be entered in QuickBooks by hand. There are no cash refunds: a card payment is refunded on the card terminal (a partial refund), and anything else by **Company check** (with its number).
 
 ## A canceled order (refunding a deposit)
 

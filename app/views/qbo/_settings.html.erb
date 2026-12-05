@@ -104,3 +104,14 @@
 <%# Billing: estimates, issues from estimates and invoices %>
 <h3><%= l(:label_billing_settings) %></h3>
 <%= render partial: 'qbo/billing_settings', locals: { settings: settings } %>
+
+<%# The staff guide (doc/*.md, see RedmineQbo::Docs): where its links to the shop's own procedures go %>
+<h3><%= l(:label_qbo_staff_guide) %></h3>
+<div class="box tabular">
+  <p>
+    <label for="settings_procedures_url"><%= l(:label_qbo_procedures_url) %></label>
+    <%= url_field_tag 'settings[procedures_url]', settings[:procedures_url], size: 50, id: 'settings_procedures_url',
+                      placeholder: 'https://wiki.example.com/sop/' %>
+    <em class="info"><%= l(:text_qbo_procedures_url) %></em>
+  </p>
+</div>

@@ -2,6 +2,8 @@
 
 Estimates are written in Redmine and saved straight to QuickBooks. The editor looks and works like QuickBooks' own estimate screen.
 
+What every estimate must include (vehicle, job notes, part numbers, plain language, subtotals, required notes) is set out in [Estimates](sop:Estimates), and prices in [Pricing](sop:Pricing). Never give a price before the estimate is written.
+
 ## Writing an estimate
 
 1. Open the customer and click **Create Estimate**.
@@ -16,11 +18,12 @@ QuickBooks works out the sales tax and the estimate number when it's saved.
 * Typing an amount works out the rate.
 * There's always a spare empty line at the bottom.
 * Drag a line by its handle to move it. Hold it near the top of the window, or just above the Save bar, to scroll.
-* A line with only a description is saved as a note line, for example the diagnosis at the top.
+* A line with only a description is saved as a note line. Put the job notes (the customer's request or the diagnosis) on the **first line**.
+* Every part's description needs the manufacturer and part number.
 
 ### Subtotals
 
-**Add subtotal** adds a subtotal after the last filled line. It totals the lines above it, back to the previous subtotal. Subtotals also split the estimate into jobs when [work orders are created from it](05-issues-from-estimates.md).
+**Add subtotal** adds a subtotal after the last filled line. It totals the lines above it, back to the previous subtotal. Put a subtotal at the end of **each job**: it keeps the printed estimate in order, and subtotals also split the estimate into jobs when [work orders are created from it](05-issues-from-estimates.md).
 
 ### Typing fast
 
@@ -37,6 +40,10 @@ Templates save the lines of a common job.
 * **Insert template** adds a template's lines after the lines you've already filled in, so you can put a diagnostic and a brake job on one estimate.
 * Lines saved at a product's list price always use today's price. Prices typed in by hand stay as saved.
 * **Estimate templates** (on the Customers page and next to Insert template) lists them, starts a new estimate from one, and edits or deletes them.
+
+## Following up
+
+Open estimates that haven't been approved are followed up every week. See [Open Estimate Follow-Up](sop:Sales#6.%20Open%20Estimate%20Follow-Up).
 
 ## Duplicating
 

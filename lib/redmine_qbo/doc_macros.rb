@@ -32,6 +32,16 @@ module RedmineQbo
           end
         end
 
+        desc "Shows a figure from the QuickBooks plugins' settings, as used in their staff guide. Example:\n\n" \
+             "{{qbo_value(bonus.goal_hours)}}"
+        macro :qbo_value do |_obj, args|
+          name = args.first.to_s.strip
+          value = (@qbo_doc_renderer ||= RedmineQbo::Docs::Renderer.new(self)).value(name)
+          raise "Unknown QuickBooks setting: #{name}" if value.nil?
+
+          ERB::Util.html_escape(value)
+        end
+
         desc "Lists the pages of the QuickBooks plugins' staff guide, linked to the wiki pages that show them " \
              "(see qbo_doc). Example:\n\n" \
              "{{qbo_doc_index}} -- every plugin's pages\n" \

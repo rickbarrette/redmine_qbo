@@ -1,11 +1,15 @@
 # Creating work orders from an estimate
 
-When the customer approves an estimate, **Create issues** on the estimate's page turns its labor lines into work orders.
+**Create issues** turns an approved estimate's labor lines into work orders. Work orders are created when the vehicle is **checked in**, not when the job is booked ([Vehicle Intake](sop:Vehicle%20Intake)).
 
-1. Open the estimate and click **Create issues**.
+1. Open the appointment and click **Create Issues from Estimate**, or click **Create issues** on the estimate's page.
 2. Pick the project, and the tracker and template for each job.
 3. Fill in any fields that apply to all of them.
 4. Click **Create issues** at the bottom of the page.
+
+## Repairs from a diagnostic
+
+When the customer approves the estimate from a diagnostic, the repairs become **subtasks** of the diagnostic work order ([Work Order Statuses](sop:Work%20Orders#5.%20Work%20Order%20Statuses%20&%20Workflow%20States)). On the diagnostic work order, click the **+** next to its estimate (**Create subtasks from estimate**). The new work orders get the diagnostic's customer and fields.
 
 ## What each work order gets
 

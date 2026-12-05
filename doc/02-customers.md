@@ -10,7 +10,9 @@ Click a column heading to sort by it.
 
 ## Adding a customer
 
-Click **New Customer**, fill in the details and save. The customer is created in QuickBooks too.
+**Search first.** Duplicate customers cause accounting and job tracking problems, so search by last name and by phone number before adding one.
+
+Click **New Customer**, fill in at least their full name, phone number and email address, and save. The customer is created in QuickBooks too. See [Sales](sop:Sales#2.%20Customer%20&%20Vehicle%20Profiles) for what a profile needs.
 
 ## The customer page
 

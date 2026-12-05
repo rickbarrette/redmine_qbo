@@ -25,6 +25,9 @@ module RedmineQbo
   # page's name (qbo/estimates). The first "# Heading" is the page's title. In a page:
   # * [Invoices](06-invoices.md) or [Invoices](invoices.md#voiding) links to a page of the same source, and
   #   [Vehicles](doc:vehicles/intake) to another source's; see Renderer#url for where the link goes
+  # * [Estimates SOP](sop:Estimates) links to the shop's own procedures: the page's name (spaces as %20) after
+  #   the "Shop procedures address" in redmine_qbo's settings, or plain text while that's blank
+  # * {{qbo_value(bonus.goal_hours)}} shows a figure from a plugin's settings (see Docs.values)
   # * ![Editor](../assets/images/docs/editor.png) shows an image from the plugin's assets folder (paths
   #   relative to the doc file, so they preview in the repository too)
   module Docs
@@ -78,6 +81,20 @@ module RedmineQbo
         list << source if source && list.none? { |known| known.name == source.name }
       end
       list.sort_by { |source| [source.position, source.title] }
+    end
+
+    # Figures from the plugins' settings for {{qbo_value(name)}}, e.g. "bonus.goal_hours" => "110". Plugins give
+    # theirs, formatted for reading, through the :qbo_doc_values hook ({ 'bonus.goal_hours' => '110', ... }).
+    def values
+      Redmine::Hook.call_hook(:qbo_doc_values, {}).each_with_object({}) do |result, all|
+        result.each { |name, value| all[name.to_s] ||= value.to_s } if result.is_a?(Hash)
+      end
+    end
+
+    # Where [label](sop:Page) links go: the shop's procedures, e.g. https://wiki.example.com/sop/ (blank: nowhere)
+    def procedures_url
+      url = (Setting.plugin_redmine_qbo.presence || {}).to_h.with_indifferent_access[:procedures_url].to_s.strip
+      url.match?(%r{\Ahttps?://}i) ? url.chomp('/') : nil
     end
 
     def source(name)
@@ -153,6 +170,11 @@ module RedmineQbo
         @view.project_qbo_doc_path(project, source_name, page_name)
       end
 
+      # A {{qbo_value(name)}}'s figure (the macro's work, kept here so a page reads the settings once)
+      def value(name)
+        (@values ||= Docs.values)[name]
+      end
+
       # The wiki page showing each doc, by its id: the first one found in the current project, otherwise
       # the first anywhere the user may read the wiki
       def embeds
@@ -174,6 +196,11 @@ module RedmineQbo
       def rewrite_links(text, page)
         text.gsub(LINK) do
           label, target = Regexp.last_match(1), Regexp.last_match(2)
+          if target.start_with?('sop:')
+            procedures = Docs.procedures_url
+            next procedures ? "[#{label}](#{procedures}/#{target.delete_prefix('sop:')})" : label
+          end
+
           id, anchor = doc_target(target, page)
           next Regexp.last_match(0) unless id
 

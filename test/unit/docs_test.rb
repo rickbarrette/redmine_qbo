@@ -97,6 +97,37 @@ class DocsTest < Redmine::HelperTest
     assert_equal 'Secrets', renderer.send(:rewrite_images, '![Secrets](../init.rb)', page)
   end
 
+  def test_procedure_links_go_to_the_shops_procedures_or_are_plain_text
+    page = RedmineQbo::Docs.find('qbo/overview')
+    renderer = RedmineQbo::Docs::Renderer.new(self)
+    link = 'See [Estimates](sop:Estimates#2.%20Required) first.'
+
+    assert_equal 'See Estimates first.', renderer.send(:rewrite_links, link, page)
+
+    with_settings plugin_redmine_qbo: { 'procedures_url' => 'https://wiki.example.com/sop/' } do
+      assert_equal 'See [Estimates](https://wiki.example.com/sop/Estimates#2.%20Required) first.',
+                   renderer.send(:rewrite_links, link, page)
+    end
+    with_settings plugin_redmine_qbo: { 'procedures_url' => 'javascript:alert(1)' } do
+      assert_equal 'See Estimates first.', renderer.send(:rewrite_links, link, page)
+    end
+  end
+
+  # ---- {{qbo_value}} ----
+
+  def test_a_value_shows_a_plugins_setting
+    RedmineQbo::Docs.stubs(:values).returns('bonus.goal_hours' => '110', 'odd' => '<b>x</b>')
+
+    assert_includes textilizable('Goal: {{qbo_value(bonus.goal_hours)}} hours'), 'Goal: 110 hours'
+    assert_includes textilizable('{{qbo_value(odd)}}'), '&lt;b&gt;x&lt;/b&gt;'
+    assert_includes textilizable('{{qbo_value(nope)}}'), 'Unknown QuickBooks setting: nope'
+  end
+
+  def test_values_merge_every_plugins_hash
+    Redmine::Hook.stubs(:call_hook).with(:qbo_doc_values, {}).returns([{ 'a.one' => 1 }, nil, { a_two: '2', 'a.one' => 'later' }])
+    assert_equal({ 'a.one' => '1', 'a_two' => '2' }, RedmineQbo::Docs.values)
+  end
+
   # ---- {{qbo_doc_index}} ----
 
   def test_the_index_links_wiki_pages_that_show_docs_and_the_guide_for_the_rest
