@@ -208,6 +208,25 @@ class RedminePagesTest < Redmine::IntegrationTest
     assert_response :success
   end
 
+  def test_issue_pdf_has_a_qr_code_for_the_issue
+    @issue.update_column(:estimate_id, nil)
+    url = 'https://redmine.example.com/issues/1'
+    code = RQRCode::QRCode.new(url, level: :m)
+    RQRCode::QRCode.expects(:new).with(url, level: :m).returns(code)
+    login
+    with_settings(protocol: 'https', host_name: 'redmine.example.com') { get '/issues/1.pdf' }
+    assert_response :success
+  end
+
+  def test_issue_pdf_still_renders_if_the_qr_code_fails
+    @issue.update_column(:estimate_id, nil)
+    RQRCode::QRCode.expects(:new).raises(ArgumentError, 'data too long')
+    login
+    get '/issues/1.pdf'
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+  end
+
   # ---- activity ----
 
   def test_activity_shows_quickbooks_documents_only_to_permitted_users

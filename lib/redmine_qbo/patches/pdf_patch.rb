@@ -8,6 +8,8 @@
 #
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+require 'rqrcode'
+
 module RedmineQbo
   module Patches
     module PdfPatch
@@ -19,11 +21,19 @@ module RedmineQbo
       # sending HTML values, so they keep working with older versions of this plugin.
       PDF_HTML_VALUES = true
 
+      # The issue's QR code in the top right corner (top left for right-to-left languages): scanning it opens the
+      # issue. The header lines beside it are narrowed so they don't run under it.
+      QR_SIZE = 20.0 # mm
+      QR_GAP = 3.0   # mm between the code and the header text
+      HEADER_WIDTH = 190 - QR_SIZE - QR_GAP
+
       def issue_to_pdf(issue, assoc={})
         pdf = setup_pdf(issue)
 
+        qr_bottom = render_qr_code(pdf, issue)
         render_header(pdf, issue)
         render_ancestors_and_subject(pdf, issue)
+        pdf.set_y(qr_bottom + 2) if pdf.get_y < qr_bottom + 2
         
         left, right = build_issue_attributes(issue)
         render_attributes_grid(pdf, left, right)
@@ -53,9 +63,51 @@ module RedmineQbo
         pdf
       end
 
+      # Draws the QR code and returns its bottom edge (mm from the top of the page)
+      def render_qr_code(pdf, issue)
+        margins = pdf.get_margins
+        y = pdf.get_y
+        x = pdf.get_rtl ? margins['left'] : pdf.get_page_width - margins['right'] - QR_SIZE
+        draw_qr(pdf, issue_qr_url(issue), x, y, QR_SIZE)
+        y + QR_SIZE
+      rescue StandardError => e
+        # A PDF without the code beats no PDF
+        log "QR code skipped: #{e.message}"
+        pdf.get_y
+      end
+
+      # Redmine's address (Administration » Settings: protocol and host name) for the issue
+      def issue_qr_url(issue)
+        "#{Setting.protocol}://#{Setting.host_name.to_s.chomp('/')}/issues/#{issue.id}"
+      end
+
+      # Draws the code as filled boxes, one per run of dark modules in a row, so it prints sharp on any printer
+      def draw_qr(pdf, text, x, y, size)
+        modules = RQRCode::QRCode.new(text, level: :m).modules
+        count = modules.size
+        cell = size / count
+        # Boxes overlap a little, so no hairlines show between them when the PDF is drawn
+        bleed = cell * 0.12
+        pdf.set_fill_color(0, 0, 0)
+        modules.each_with_index do |row, r|
+          c = 0
+          while c < count
+            if row[c]
+              start = c
+              c += 1 while c < count && row[c]
+              pdf.rect(x + (start * cell), y + (r * cell), ((c - start) * cell) + bleed, cell + bleed, 'F')
+            else
+              c += 1
+            end
+          end
+        end
+      ensure
+        pdf.set_fill_color(255, 255, 255)
+      end
+
       def render_header(pdf, issue)
         pdf.SetFontStyle('B', 11)
-        pdf.RDMMultiCell(190, 5, "#{issue.project} - #{issue.tracker} ##{issue.id}")
+        pdf.RDMMultiCell(HEADER_WIDTH, 5, "#{issue.project} - #{issue.tracker} ##{issue.id}")
         pdf.SetFontStyle('', 8)
       end
 
@@ -67,15 +119,15 @@ module RedmineQbo
         issue.ancestors.visible.each do |ancestor|
           pdf.set_x(base_x + i)
           buf = "#{ancestor.tracker} # #{ancestor.id} (#{ancestor.status}): #{ancestor.subject}"
-          pdf.RDMMultiCell(190 - i, 5, buf)
+          pdf.RDMMultiCell(HEADER_WIDTH - i, 5, buf)
           i += 1 if i < 35
         end
 
         # Render current issue subject and meta
         pdf.SetFontStyle('B', 11)
-        pdf.RDMMultiCell(190 - i, 5, issue.subject.to_s)
+        pdf.RDMMultiCell(HEADER_WIDTH - i, 5, issue.subject.to_s)
         pdf.SetFontStyle('', 8)
-        pdf.RDMMultiCell(190, 5, "#{format_time(issue.created_on)} - #{issue.author}")
+        pdf.RDMMultiCell(HEADER_WIDTH, 5, "#{format_time(issue.created_on)} - #{issue.author}")
         pdf.ln
       end
 
