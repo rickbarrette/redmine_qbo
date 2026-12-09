@@ -987,8 +987,12 @@ $(function () {
 
   rows().each(function () { tidyNumbers($(this)); });
 
-  // Estimates with bundles are shown read-only
-  if (locked) { recalc(); return; }
+  // Locked documents (billed, paid, bundles) are shown read-only, but each description still grows to show every line
+  if (locked) {
+    $tbody.find('.qbo-line-description-input').each(function () { autoGrow(this); });
+    recalc();
+    return;
+  }
 
   rows().each(function () { setupRow($(this)); });
   ensureSpareRow();
