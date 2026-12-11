@@ -358,7 +358,7 @@
             <%= link_to l(:button_qbo_delete_draft), qbo_draft_path(draft), method: :delete,
                         data: { confirm: l(:text_are_you_sure) }, class: 'qbo-button qbo-button-dark', id: 'qbo-delete-draft' %>
           <% end %>
-          <%= submit_tag l(:button_qbo_save_draft), name: 'save_draft', class: 'qbo-button qbo-button-dark',
+          <%= submit_tag l(:button_qbo_save_draft), name: 'save_draft', class: 'qbo-button qbo-button-accent',
                          id: 'qbo-save-draft', formnovalidate: true, data: { saving_text: l(:text_qbo_saving_draft) } %>
         <% end %>
         <% if templates && !edit_template %>

@@ -1,6 +1,6 @@
 <%# Inline so the page never depends on precompiled plugin assets %>
 <style>
-  .qbo-estimate { --qbo-border: #babec5; --qbo-muted: #6b6c72; --qbo-green: #2ca01c; --qbo-green-dark: #108000; --qbo-bar: #393a3d; }
+  .qbo-estimate { --qbo-border: #babec5; --qbo-muted: #6b6c72; --qbo-green: #2ca01c; --qbo-green-dark: #108000; --qbo-bar: #393a3d; --qbo-yellow: #f5c518; --qbo-yellow-dark: #ddb00a; }
   .qbo-estimate-sheet { border: 1px solid #e3e5e8; border-radius: 4px; background: #fff; padding: 20px 24px 24px; margin: 0 0 0; min-width: 0; }
   .qbo-estimate-sheet[disabled] { opacity: .85; }
   /* A locked document is still read here: browsers grey out disabled boxes' text (Safari nearly to nothing,
@@ -126,6 +126,9 @@
   .qbo-estimate-actions a.qbo-button-dark, .qbo-estimate-actions a.qbo-button-dark:hover { color: #fff; }
   .qbo-estimate .qbo-button-primary { background: var(--qbo-green); border-color: var(--qbo-green); color: #fff; }
   .qbo-estimate .qbo-button-primary:hover { background: var(--qbo-green-dark); border-color: var(--qbo-green-dark); color: #fff; }
+  /* Save draft: yellow accent so it stands out from the other bar buttons */
+  .qbo-estimate .qbo-button-accent { background: var(--qbo-yellow); border-color: var(--qbo-yellow); color: #393a3d; }
+  .qbo-estimate .qbo-button-accent:hover { background: var(--qbo-yellow-dark); border-color: var(--qbo-yellow-dark); color: #393a3d; }
 
   /* While saving: the buttons are locked and a spinner says what's happening */
   .qbo-estimate .qbo-saving .qbo-button[disabled],
