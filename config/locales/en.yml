@@ -118,6 +118,7 @@ en:
 
   # Estimate and invoice drafts
   label_qbo_drafts: "Drafts"
+  label_qbo_my_drafts: "My drafts"
   label_qbo_draft_document: "Draft"
   label_qbo_draft_lines: "Lines"
   label_qbo_draft_saved_by: "Last saved"
@@ -606,3 +607,8 @@ en:
   error_refund_invoice_customer: "That invoice is for another customer."
   error_refund_invoice_not_paid: "Only an invoice that's paid in full can be refunded here. Take or refund the payment in QuickBooks."
   error_refund_step_receipt: "The refund receipt couldn't be recorded in QuickBooks: %{error}. Nothing was refunded."
+
+  # My page blocks: Redmine finds them by partial (app/views/my/blocks/_<name>) and labels them my.blocks.<name>
+  my:
+    blocks:
+      qbo_drafts: "My drafts"

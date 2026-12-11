@@ -44,7 +44,7 @@ Templates save the lines of a common job.
 
 ## Drafts
 
-**Save draft** keeps an unfinished estimate in Redmine only. Nothing goes to QuickBooks until the draft is opened and saved. Drafts show on the customer page and under **Drafts** on the Customers page.
+**Save draft** keeps an unfinished estimate in Redmine only. Nothing goes to QuickBooks until the draft is opened and saved. Drafts show on the customer page and under **Drafts** on the Customers page. To keep your own drafts in view, add the **My drafts** block to **My page**: it lists the drafts you saved last.
 
 ## When an estimate can't be changed
 

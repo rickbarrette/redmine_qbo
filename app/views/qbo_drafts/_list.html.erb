@@ -1,5 +1,7 @@
-<%# Estimate and invoice drafts (QboDraft) with Continue and Delete. show_customer: false on a customer's page. %>
+<%# Estimate and invoice drafts (QboDraft) with Continue and Delete. show_customer: false on a customer's page;
+    back_url: where Delete returns to (the drafts page if not given). %>
 <% show_customer = local_assigns.fetch(:show_customer, true) %>
+<% back_url = local_assigns[:back_url] %>
 <table class="list qbo-drafts">
   <thead>
     <tr>
@@ -26,7 +28,7 @@
           <%= link_to sprite_icon('edit', l(:button_qbo_continue_draft)),
                       draft.invoice? ? new_qbo_invoice_path(draft_id: draft.id) : new_qbo_estimate_path(draft_id: draft.id),
                       class: 'icon icon-edit' %>
-          <%= link_to sprite_icon('del', l(:button_delete)), qbo_draft_path(draft), method: :delete,
+          <%= link_to sprite_icon('del', l(:button_delete)), qbo_draft_path(draft, back_url: back_url), method: :delete,
                       data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-del' %>
         </td>
       </tr>

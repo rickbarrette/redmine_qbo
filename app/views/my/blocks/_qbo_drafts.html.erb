@@ -1,0 +1,10 @@
+<%# My page block: the estimate and invoice drafts the user saved last (QboDraft), newest first %>
+<% drafts = QboDraft.visible.where(user_id: User.current.id).newest_first.includes(:customer, :user).to_a %>
+
+<h3><%= link_to l(:label_qbo_my_drafts), qbo_drafts_path %> (<%= drafts.size %>)</h3>
+
+<% if drafts.any? %>
+  <%= render partial: 'qbo_drafts/list', locals: { drafts: drafts, back_url: my_page_path } %>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>
