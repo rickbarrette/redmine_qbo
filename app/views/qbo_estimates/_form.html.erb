@@ -4,6 +4,8 @@
   # A box for every other text custom field QuickBooks has enabled (e.g. VIN, Mileage, Crew #)
   custom_fields = company.editable_custom_fields
   customer = Customer.find_by(id: form.customer_id) if form.customer_id.present?
+  # QuickBooks charges no sales tax to a tax-exempt customer
+  customer_taxable = RedmineQboBilling::SalesTax.customer_taxable?(customer)
   # Suggestions other plugins give for those boxes (e.g. redmine_qbo_vehicles: the customer's vehicles' VINs)
   field_options = RedmineQboBilling.field_options(customer)
   # When QuickBooks' settings couldn't be read at all, the page header says so instead of each field
@@ -49,7 +51,7 @@
                # The rate to estimate sales tax with until QuickBooks taxes the document (SalesTax), and
                # whether the customer pays sales tax
                tax_rate: RedmineQboBilling::SalesTax.format(RedmineQboBilling::SalesTax.default_rate),
-               customer_taxable: RedmineQboBilling::SalesTax.customer_taxable?(customer),
+               customer_taxable: customer_taxable,
                # New estimates: moving the estimate date moves the default expiration date with it
                expiration_days: (form.persisted? || invoice ? 0 : RedmineQboBilling::EstimateWriter.expiration_days),
                warn_unsaved: User.current.pref.warn_on_leaving_unsaved != '0',
@@ -103,7 +105,10 @@
     <div class="qbo-estimate-top">
       <div class="qbo-estimate-row">
         <div class="qbo-field qbo-field-customer">
-          <label for="qbo_estimate_customer_name"><%= l(:label_customer) %></label>
+          <label for="qbo_estimate_customer_name"><%= l(:label_customer) %>
+            <%# Why the tax is $0; follows the customer (qbo_estimates/_script) %>
+            <span class="badge badge-private" id="qbo-customer-tax-exempt"<%= ' hidden'.html_safe if customer_taxable %>><%= l(:label_customer_tax_exempt) %></span>
+          </label>
           <%= text_field_tag 'estimate[customer_name]', form.customer_name,
                              id: 'qbo_estimate_customer_name', class: 'customer-name', autocomplete: 'off',
                              placeholder: l(:label_choose_a_customer), data: { autocomplete_url: '/customers/autocomplete' } %>

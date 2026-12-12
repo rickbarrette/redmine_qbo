@@ -14,8 +14,8 @@ class CustomerSearchServiceTest < ActiveSupport::TestCase
   Search = CustomerSearchService
 
   ROWS = [
-    [1, 'William Smith', '4015550101', nil],
-    [2, 'Robert Jones', nil, '4015550199'],
+    [1, 'William Smith', '4015550101', nil, 'bill@example.com, office@smithco.com'],
+    [2, 'Robert Jones', nil, '4015550199', 'BJones@Example.com'],
     [3, 'Kathy McDonald', '5085551234', nil],
     [4, "Sean O'Brien LLC", nil, nil],
     [5, 'José Alvarez', nil, nil],
@@ -24,6 +24,13 @@ class CustomerSearchServiceTest < ActiveSupport::TestCase
 
   def rank(**query)
     Search.rank(Search.prepare(ROWS), **query).map(&:first)
+  end
+
+  def test_email_search
+    assert_equal [2], rank(name: 'bjones@example.com')
+    assert_equal [1], rank(name: 'office@')
+    assert_equal [1, 2], rank(name: '@example.com').sort
+    assert_equal [], rank(name: 'nobody@example.org')
   end
 
   def test_tokens

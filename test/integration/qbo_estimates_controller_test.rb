@@ -189,6 +189,17 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_equal [%w[598 jane@example.com]], @fake.sent
   end
 
+  def test_new_marks_a_tax_exempt_customer
+    login_with(:write_estimates)
+    Customer.find(9101).update_column(:taxable, false)
+    get '/qbo_estimates/new', params: { customer_id: 9101 }
+    assert_select '#qbo-estimate-form[data-customer-taxable=?]', 'false'
+    assert_select '#qbo-customer-tax-exempt:not([hidden])'
+    Customer.find(9101).update_column(:taxable, true)
+    get '/qbo_estimates/new', params: { customer_id: 9101 }
+    assert_select '#qbo-customer-tax-exempt[hidden]'
+  end
+
   # ---- editor lookups ----
 
   def test_customer_info

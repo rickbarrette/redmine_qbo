@@ -27,5 +27,12 @@ class CustomerSyncService < SyncServiceBase
   map_phone :mobile_phone_number, :mobile_phone
   # A changed balance saves the customer, which also starts a new cache for its QuickBooks details
   map_attribute(:balance) { |remote| remote.balance.nil? ? nil : BigDecimal(remote.balance.to_s).round(2) }
+  # QuickBooks' Taxable flag: false for a tax-exempt customer, nil when QuickBooks doesn't say
+  # Contact details, so pages, reminders and search don't ask QuickBooks ("" when QuickBooks has none)
+  map_attribute(:email) { |remote| remote.email_address&.address.to_s }
+  map_attribute(:billing_address) { |remote| RedmineQboBilling::EstimateWriter.format_address(remote.billing_address) }
+  map_attribute(:shipping_address) { |remote| RedmineQboBilling::EstimateWriter.format_address(remote.shipping_address) }
+  map_attribute(:notes) { |remote| remote.notes.to_s }
+  map_attribute(:taxable) { |remote| remote.taxable.nil? ? nil : remote.taxable.to_s == 'true' }
 
 end

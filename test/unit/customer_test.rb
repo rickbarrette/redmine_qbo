@@ -47,6 +47,40 @@ class CustomerTest < ActiveSupport::TestCase
     assert_not duplicate.valid?
   end
 
+  def test_contact_details_are_kept_locally_and_sent_to_quickbooks
+    record = Customer.new(id: 9201, name: 'Jane')
+    record.email = 'jane@example.com'
+    record.notes = 'Gate code'
+    assert_equal 'jane@example.com', record[:email]
+    assert_equal 'jane@example.com', record.details.email_address.address
+    assert_equal 'Gate code', record.details.notes
+  end
+
+  def test_a_sync_only_changes_the_columns
+    record = customer(9201, 'Jane')
+    record.skip_qbo_push = true
+    record.expects(:details).never
+    record.email = 'jane@example.com'
+    record.notes = 'Gate code'
+    record.name = 'Jane Doe'
+    assert_equal ['jane@example.com', 'Gate code', 'Jane Doe'], [record.email, record.notes, record.name]
+  end
+
+  def test_contact_details_read_from_the_columns_once_synced
+    record = customer(9201, 'Jane')
+    record.update_columns(email: '', billing_address: "1 Elm St\nAnytown, RI 02800", shipping_address: '', notes: '')
+    record.expects(:details).never
+    assert_equal ['', "1 Elm St\nAnytown, RI 02800", '', ''],
+                 [record.email, record.billing_address_text, record.shipping_address_text, record.notes]
+  end
+
+  def test_search_by_email_or_address
+    customer(9201, 'Jane').update_columns(email: 'jane@example.com', billing_address: "1 Elm St\nAnytown, RI")
+    customer(9202, 'Bob')
+    assert_equal [9201], Customer.search('jane@example').pluck(:id)
+    assert_equal [9201], Customer.search('Elm St').pluck(:id)
+  end
+
   def test_search_by_name_or_phone
     customer(9201, 'Jane Customer', phone: '4015550101')
     customer(9202, 'Bob Builder', mobile: '4015550199')

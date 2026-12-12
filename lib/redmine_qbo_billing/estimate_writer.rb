@@ -572,12 +572,19 @@ module RedmineQboBilling
       nil
     end
 
+    # The customer's email and billing address, as synced (QuickBooks' until the customer next syncs)
     def customer_email(customer)
-      customer_details(customer)&.email_address&.address.to_s
+      customer&.email.to_s
+    rescue StandardError => e
+      Rails.logger.warn "[RedmineQboBilling] Could not read customer #{customer&.id}'s email: #{e.message}"
+      ''
     end
 
     def customer_address(customer)
-      format_address(customer_details(customer)&.billing_address)
+      customer ? customer.billing_address_text.to_s : ''
+    rescue StandardError => e
+      Rails.logger.warn "[RedmineQboBilling] Could not read customer #{customer&.id}'s address: #{e.message}"
+      ''
     end
 
     # Address lines as QuickBooks prints them: street lines, then "City, ST 12345"

@@ -97,7 +97,8 @@ class SyncServicesTest < ActiveSupport::TestCase
   end
 
   def test_unchanged_record_is_not_saved_again
-    local_customer(9101, 'Jane Customer')
+    # Already synced with the contact details (none in QuickBooks)
+    local_customer(9101, 'Jane Customer').update_columns(email: '', billing_address: '', shipping_address: '', notes: '')
     @fake.add(remote_customer(9101, 'Jane Customer'))
     Customer.any_instance.expects(:save!).never
     CustomerSyncService.new.sync_by_id(9101)
@@ -119,6 +120,42 @@ class SyncServicesTest < ActiveSupport::TestCase
     @fake.add(remote)
     CustomerSyncService.new.sync_by_id(9101)
     assert_equal BigDecimal('125.50'), Customer.find(9101).balance
+  end
+
+  def test_customer_sync_keeps_contact_details_without_asking_quickbooks
+    local_customer(9101, 'Jane Customer')
+    remote = remote_customer(9101, 'Jane Customer')
+    remote.email_address = 'jane@example.com'
+    address = Quickbooks::Model::PhysicalAddress.new
+    address.line1 = '123 Main St'
+    address.city = 'Springfield'
+    address.country_sub_division_code = 'RI'
+    address.postal_code = '02900'
+    remote.billing_address = address
+    remote.notes = 'Gate code 1234'
+    @fake.add(remote)
+    Customer.any_instance.expects(:details).never
+    CustomerSyncService.new.sync_by_id(9101)
+    customer = Customer.find(9101)
+    assert_equal 'jane@example.com', customer.email
+    assert_equal "123 Main St\nSpringfield, RI 02900", customer.billing_address_text
+    assert_equal '', customer.shipping_address_text
+    assert_equal 'Gate code 1234', customer.notes
+  end
+
+  def test_customer_sync_keeps_the_taxable_flag
+    local_customer(9101, 'Jane Customer')
+    remote = remote_customer(9101, 'Jane Customer')
+    remote.taxable = 'false'
+    @fake.add(remote)
+    CustomerSyncService.new.sync_by_id(9101)
+    assert_equal false, Customer.find(9101).taxable
+    remote.taxable = 'true'
+    CustomerSyncService.new.sync_by_id(9101)
+    assert_equal true, Customer.find(9101).taxable
+    remote.taxable = nil
+    CustomerSyncService.new.sync_by_id(9101)
+    assert_nil Customer.find(9101).taxable
   end
 
   # A payment received in QuickBooks: its webhook names only the payment, so the customer is read again

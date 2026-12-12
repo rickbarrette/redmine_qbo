@@ -24,8 +24,11 @@
   <p class="qbo-customer-search">
     <%= text_field_tag :search, @search, class: 'customer-name', size: 40, placeholder: t(:label_search_customers),
                        autocomplete: 'off', data: { autocomplete_url: '/customers/autocomplete' } %>
+    <%= select_tag :taxable, options_for_select([[l(:label_customers_all_tax), ''], [l(:label_customer_taxable), 'taxable'],
+                                                 [l(:label_customer_tax_exempt), 'exempt']], @taxable),
+                   'aria-label': l(:label_sales_tax), onchange: 'this.form.submit()' %>
     <%= submit_tag l(:label_search), name: nil %>
-    <% if @search.present? %>
+    <% if @search.present? || @taxable %>
       <%= link_to sprite_icon('reload', l(:button_clear)), customers_path, class: 'icon icon-reload' %>
     <% end %>
   </p>
@@ -44,6 +47,7 @@
           <%= sort_header_tag('name', caption: l(:field_name)) %>
           <%= sort_header_tag('phone', caption: l(:label_primary_phone)) %>
           <%= sort_header_tag('mobile', caption: l(:label_mobile_phone)) %>
+          <%= sort_header_tag('taxable', caption: l(:label_sales_tax)) %>
           <th><%= l(:label_issue_plural) %></th>
           <%= sort_header_tag('updated', caption: l(:field_updated_on), default_order: 'desc') %>
         </tr>
@@ -54,6 +58,14 @@
             <td class="name"><%= link_to customer.name, customer_path(customer.id) %></td>
             <td class="phone"><%= phone.call(customer.phone_number) %></td>
             <td class="phone"><%= phone.call(customer.mobile_phone_number) %></td>
+            <%# Blank until the customer syncs with the flag %>
+            <td class="taxable">
+              <% if customer.taxable == false %>
+                <span class="badge badge-private"><%= l(:label_customer_tax_exempt) %></span>
+              <% elsif customer.taxable %>
+                <%= l(:label_customer_taxable) %>
+              <% end %>
+            </td>
             <td class="issues"><%= @issue_counts[customer.id] || 0 %></td>
             <td class="updated_on"><%= format_time(customer.updated_at) if customer.updated_at %></td>
           </tr>
@@ -70,5 +82,9 @@
   table.customers td.name { text-align: left; }
   table.customers td.phone, table.customers td.updated_on { white-space: nowrap; }
   table.customers td.issues { width: 1%; text-align: center; }
+  table.customers td.taxable { width: 1%; white-space: nowrap; text-align: center; }
+  /* Redmine raises badges 4px to sit beside headings; in a row they line up with the text */
+  table.customers td.taxable .badge { inset-block-end: 0; vertical-align: middle; }
+  .qbo-customer-search select { vertical-align: middle; }
   .qbo-customer-search input { vertical-align: middle; }
 </style>

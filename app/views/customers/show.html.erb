@@ -1,6 +1,10 @@
 <% html_title @customer.to_s %>
 
-<h2><%= link_to l(:label_customers), customers_path %> &#187; <%= @customer.to_s %></h2>
+<h2><%= link_to l(:label_customers), customers_path %> &#187; <%= @customer.to_s %>
+  <% if RedmineQboBilling::SalesTax.customer_exempt?(@customer) %>
+    <span class="badge badge-private"><%= l(:label_customer_tax_exempt) %></span>
+  <% end %>
+</h2>
 
 <%# Under the title rather than beside it, so a long name and the many actions don't crowd each other %>
 <div class="contextual qbo-under-title">

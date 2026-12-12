@@ -15,24 +15,36 @@
     
     <tr>
       <th><%= t(:label_primary_phone) %></th>
-      <td><%= phone.call(customer&.primary_phone) %></td>
+      <td><%= phone.call(customer.phone_number) %></td>
     </tr>
     
     <tr>
       <th><%= t(:label_mobile_phone) %></th>
-      <td><%= phone.call(customer&.mobile_phone) %></td>
+      <td><%= phone.call(customer.mobile_phone_number) %></td>
     </tr>
     
     <tr>
       <th><%= t(:label_billing_address) %></th>
-      <td><pre><%= RedmineQboBilling::EstimateWriter.format_address(customer.billing_address) %></pre></td>
+      <td><pre><%= customer.billing_address_text %></pre></td>
     </tr>
     
     <tr>
       <th><%= t(:label_shipping_address) %></th>
-      <td><pre><%= RedmineQboBilling::EstimateWriter.format_address(customer.shipping_address) %></pre></td>
+      <td><pre><%= customer.shipping_address_text %></pre></td>
     </tr>
     
+    <tr>
+      <th><%= t(:label_sales_tax) %></th>
+      <%# Set in QuickBooks (the customer's tax exemption); the synced flag, or QuickBooks' until the customer syncs %>
+      <td>
+        <% if RedmineQboBilling::SalesTax.customer_taxable?(customer) %>
+          <%= t(:label_customer_taxable) %>
+        <% else %>
+          <span class="badge badge-private"><%= t(:label_customer_tax_exempt) %></span>
+        <% end %>
+      </td>
+    </tr>
+
     <tr>
       <th><%= t(:label_account_balance) %></th>
       <%# The synced balance (kept current by payment and invoice webhooks); QuickBooks' until the customer syncs %>

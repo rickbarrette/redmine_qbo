@@ -19,8 +19,9 @@ require 'text'
 # - word order:   "Smith, William" finds "William Smith"
 # - partial:      "will smi" finds "William Smith" while typing
 # - phone:        any 4+ digits, in any format, matched against both phone numbers
+# - email:        a query with an @ in it ("jane@", "@gmail.com") is matched against the synced emails
 #
-# Results are ranked best match first. Only id, name and phone numbers are loaded, and the prepared
+# Results are ranked best match first. Only id, name, phone numbers and email are loaded, and the prepared
 # search data is cached until a customer changes, so searching stays fast as the customer list grows.
 class CustomerSearchService
   DEFAULT_LIMIT = 20
@@ -54,23 +55,24 @@ class CustomerSearchService
   # Prepared search rows for every customer, cached until any customer changes. Kept in this process's
   # memory as well, so each keystroke doesn't reload it from the Rails cache.
   def self.candidates
-    key = ['customer_search_candidates', 2, Customer.count, Customer.maximum(:updated_at).to_i]
+    key = ['customer_search_candidates', 3, Customer.count, Customer.maximum(:updated_at).to_i]
     cached_key, cached_rows = @candidates
     return cached_rows if cached_key == key
 
     rows = Rails.cache.fetch(key, expires_in: 12.hours) do
-      prepare(Customer.pluck(:id, :name, :phone_number, :mobile_phone_number))
+      prepare(Customer.pluck(:id, :name, :phone_number, :mobile_phone_number, :email))
     end
     @candidates = [key, rows]
     rows
   end
 
-  # [[id, name, phone, mobile], ...] -> [[id, name, phone_digits, tokens, sound_codes], ...]
+  # [[id, name, phone, mobile, email], ...] -> [[id, name, phone_digits, tokens, sound_codes, emails], ...]
   def self.prepare(rows)
-    rows.map do |id, name, phone_number, mobile_number|
+    rows.map do |id, name, phone_number, mobile_number, email|
       words = tokens(name)
       phones = [phone_number, mobile_number].compact.map { |n| n.to_s.gsub(/\D/, '') }.reject(&:empty?)
-      [id, name.to_s, phones, words, words.map { |w| sound_codes(w) }]
+      emails = email.to_s.downcase.split(/[,;\s]+/).reject(&:empty?)
+      [id, name.to_s, phones, words, words.map { |w| sound_codes(w) }, emails]
     end
   end
 
@@ -79,6 +81,16 @@ class CustomerSearchService
   def self.rank(prepared, name: nil, phone: nil, limit: DEFAULT_LIMIT)
     name = name.to_s.strip
     phone_digits = phone.to_s.gsub(/\D/, '')
+
+    # "jane@example.com", "jane@" or "@example.com" is an email search
+    if name.include?('@')
+      email = name.downcase
+      return prepared.filter_map do |id, customer_name, _phones, _words, _codes, emails|
+        score = email_score(email, Array(emails))
+        [id, score, customer_name] if score.positive?
+      end.sort_by { |id, score, customer_name| [-score, customer_name.downcase, id] }
+                     .first(limit).map { |id, score, _| [id, score] }
+    end
 
     # "401-555-1234" typed into the name box is a phone search
     name_digits = name.gsub(/\D/, '')
@@ -120,6 +132,10 @@ class CustomerSearchService
     return [] if word.length < 3 || word.match?(/\d/)
 
     Text::Metaphone.double_metaphone(word).compact.reject(&:empty?).uniq
+  end
+
+  def self.email_score(query, emails)
+    emails.map { |e| e == query ? 1.0 : (e.include?(query) ? 0.9 : 0.0) }.max || 0.0
   end
 
   def self.phone_score(digits, phones)

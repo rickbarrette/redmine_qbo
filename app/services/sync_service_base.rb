@@ -267,11 +267,16 @@ class SyncServiceBase
   # Maps remote attributes to local model
   def process_attributes(local, remote)
     log "Processing #{@entity} ##{remote.id}"
+    # Set before the setters run, so a model's setters that also write its QuickBooks details (e.g.
+    # Customer#email=) leave them alone: the values come from QuickBooks
+    local.skip_qbo_push = true
 
     self.class.attribute_map.each do |local_attr, mapper|
       value = mapper.call(remote)
+      # A stored column is compared as stored (a model's reader may fall back to QuickBooks while it's empty)
+      current = local.has_attribute?(local_attr) ? local[local_attr] : local.public_send(local_attr)
 
-      if local.public_send(local_attr) != value
+      if current != value
         local.public_send("#{local_attr}=", value)
       end
     end

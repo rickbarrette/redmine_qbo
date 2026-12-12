@@ -88,7 +88,8 @@ class CustomersController < ApplicationController
     sort_update 'name' => "#{Customer.table_name}.name",
                 'phone' => "#{Customer.table_name}.phone_number",
                 'mobile' => "#{Customer.table_name}.mobile_phone_number",
-                'updated' => "#{Customer.table_name}.updated_at"
+                'updated' => "#{Customer.table_name}.updated_at",
+                'taxable' => "#{Customer.table_name}.taxable"
 
     @search = params[:search].to_s.strip
     if @search.present?
@@ -97,6 +98,11 @@ class CustomersController < ApplicationController
     else
       scope = Customer.all
     end
+    # Sales tax filter: tax exempt customers, or taxable ones (including those not synced since the flag was
+    # added, which QuickBooks taxes by default)
+    @taxable = %w[taxable exempt].include?(params[:taxable]) ? params[:taxable] : nil
+    scope = scope.where(taxable: false) if @taxable == 'exempt'
+    scope = scope.where(taxable: [true, nil]) if @taxable == 'taxable'
     scope = scope.reorder(sort_clause).order(:id) unless @best_first
 
     @customer_count = scope.count

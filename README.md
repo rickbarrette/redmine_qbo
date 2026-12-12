@@ -74,7 +74,7 @@ The plugin provides basic Customer management:
 
 *   Browse every Customer on the **Customers** page: a Redmine list with phone numbers, issue counts and last update, sortable by column and paged with Redmine's own pagination (and its per-page choices)
     
-*   Search Customers by **name or phone number**: the best matches come first (click a column to sort them instead), and a single match opens that Customer
+*   Search Customers by **name, phone number or email** (anything with an @ is an email search): the best matches come first (click a column to sort them instead), and a single match opens that Customer
     
 *   View and edit Customer information
 
@@ -114,6 +114,8 @@ Customer records are automatically updated in the local database when changes oc
 ### Customer Balances
 
 A payment or invoice that syncs (its webhook, or one saved in Redmine) reads its customer again, so the customer page shows the new account balance right away. The balance is kept with the customer (it fills in on the next customer sync).
+
+Each customer also keeps its **email, billing and shipping address, notes and sales tax status** (taxable, or **Tax exempt** as set in QuickBooks), so the customer page, the estimate and invoice editor, reminders and search don't ask QuickBooks. Changes made on the customer's Edit page are kept at once; changes made in QuickBooks arrive with its webhook or the next sync. Customers synced before these were added read them from QuickBooks until a full customer sync fills them in. The customer list has a **Sales tax** column and filter, and tax-exempt customers are marked on their page and on the estimate and invoice editor.
 
 ### Estimates, Invoices and Payments
 

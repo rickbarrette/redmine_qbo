@@ -663,6 +663,7 @@ $(function () {
       });
       // Another customer may be taxed differently: estimate at their rate until QuickBooks taxes it again
       customerTaxable = info.taxable !== false;
+      $('#qbo-customer-tax-exempt').prop('hidden', customerTaxable);
       documentRate = null;
       savedTax = null;
       recalc();

@@ -37,16 +37,35 @@ class Customer < QboBaseModel
                 :description => Proc.new {|o| "#{I18n.t :label_primary_phone}: #{o.phone_number} #{I18n.t:label_mobile_phone}: #{o.mobile_phone_number}"},
                 :datetime => Proc.new {|o| o.updated_at || o.created_at}
 
-  # Returns the customer's email address
+  # Contact details are kept by the customer sync (email, billing and shipping address, notes), so pages,
+  # reminders and search don't ask QuickBooks. nil until the customer next syncs: read from QuickBooks then.
+  # Saving in Redmine writes both the column and the QuickBooks details pushed after the save; while a sync
+  # applies QuickBooks' values (skip_qbo_push), only the column changes.
+
+  # The customer's email address(es), as QuickBooks has them (may be several, comma separated)
   def email
-    return details&.email_address&.address
+    self[:email].nil? ? details&.email_address&.address : self[:email]
   end
-  
-  # Updates the customer's email address
+
   def email=(s)
-    details.email_address = s
+    self[:email] = s.to_s
+    details.email_address = s unless skip_qbo_push
   end
-  
+
+  # The billing address as printed ("123 Main St\nSpringfield, RI 02900"), or ""
+  def billing_address_text
+    self[:billing_address].nil? ? RedmineQboBilling::EstimateWriter.format_address(details&.billing_address) : self[:billing_address]
+  end
+
+  # The shipping address as printed, or ""
+  def shipping_address_text
+    self[:shipping_address].nil? ? RedmineQboBilling::EstimateWriter.format_address(details&.shipping_address) : self[:shipping_address]
+  end
+
+  def notes
+    self[:notes].nil? ? details&.notes : self[:notes]
+  end
+
   # Customers are not bound by a project
   # but we need to implement this method for the Redmine::Acts::Searchable interface
   def project
@@ -68,8 +87,8 @@ class Customer < QboBaseModel
   # Updates Both local DB name & QBO display_name
   def name=(s)
     super(s)
-    # Write the normalized value from Active Record to QBO details
-    details.display_name = self.name
+    # Write the normalized value from Active Record to QBO details (not while a sync applies QuickBooks' name)
+    details.display_name = self.name unless skip_qbo_push
   end
 
   # Normalizes phone numbers by removing non-digit characters. This method is called before validation to ensure that phone numbers are stored in a consistent format, which can help with searching and integration with external systems like QuickBooks Online.
@@ -80,7 +99,8 @@ class Customer < QboBaseModel
 
   # Sets the notes for the customer
   def notes=(s)
-    details.notes = s
+    self[:notes] = s.to_s
+    details.notes = s unless skip_qbo_push
   end
 
   # returns the customer's primary phone
@@ -95,11 +115,12 @@ class Customer < QboBaseModel
     details.primary_phone = pn
   end
 
-  # Seach for customers by name or phone number
+  # Seach for customers by name, phone number, email or billing address (Redmine's search)
   def self.search(search)
     #return none if search.blank?
-    search = sanitize_sql_like(search)
-    where("name LIKE ? OR phone_number LIKE ? OR mobile_phone_number LIKE ?", "%#{search}%", "%#{search}%", "%#{search}%")
+    like = "%#{sanitize_sql_like(search)}%"
+    where("name LIKE :s OR phone_number LIKE :s OR mobile_phone_number LIKE :s OR email LIKE :s OR billing_address LIKE :s",
+          s: like)
   end
 
   # Override the defult redmine seach method to rank results by id

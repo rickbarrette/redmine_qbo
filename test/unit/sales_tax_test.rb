@@ -160,6 +160,18 @@ class SalesTaxTest < ActiveSupport::TestCase
     assert SalesTax.customer_taxable?(nil)
   end
 
+  def test_customer_taxable_uses_the_synced_flag
+    customer = Customer.new(taxable: false)
+    customer.expects(:details).never
+    assert_not SalesTax.customer_taxable?(customer)
+    assert SalesTax.customer_exempt?(customer)
+    customer.taxable = true
+    assert SalesTax.customer_taxable?(customer)
+    assert_not SalesTax.customer_exempt?(customer)
+    assert_not SalesTax.customer_exempt?(Customer.new)
+    assert_not SalesTax.customer_exempt?(nil)
+  end
+
   def test_format
     assert_equal '7', SalesTax.format(BigDecimal('7'))
     assert_equal '7.25', SalesTax.format(BigDecimal('7.2500'))

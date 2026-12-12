@@ -56,6 +56,35 @@ class CustomersControllerTest < Redmine::IntegrationTest
     assert_select 'a[href=?]', '/customers/9102'
   end
 
+  def test_index_shows_and_filters_by_sales_tax
+    Customer.find(9102).update_column(:taxable, false)
+    @customer.update_column(:taxable, true)
+    grant(:view_customers)
+    get '/customers'
+    assert_select 'tr', text: /Bob Builder/ do
+      assert_select 'td.taxable .badge', text: 'Tax exempt'
+    end
+    assert_select 'tr', text: /Jane Customer/ do
+      assert_select 'td.taxable', text: 'Taxable'
+    end
+    get '/customers', params: { taxable: 'exempt' }
+    assert_select 'a[href=?]', '/customers/9102'
+    assert_select 'a[href=?]', '/customers/9101', count: 0
+    get '/customers', params: { taxable: 'taxable', sort: 'taxable' }
+    assert_select 'a[href=?]', '/customers/9101'
+    assert_select 'a[href=?]', '/customers/9102', count: 0
+  end
+
+  def test_show_marks_a_tax_exempt_customer
+    grant(:view_customers)
+    @customer.update_column(:taxable, false)
+    get '/customers/9101'
+    assert_select 'h2 .badge', text: 'Tax exempt'
+    @customer.update_column(:taxable, true)
+    get '/customers/9101'
+    assert_select 'h2 .badge', count: 0
+  end
+
   def test_a_single_search_match_opens_the_customer
     grant(:view_customers)
     get '/customers', params: { search: 'Jane Customer' }

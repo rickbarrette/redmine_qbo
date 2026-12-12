@@ -95,14 +95,21 @@ module RedmineQboBilling
     end
 
     # Whether QuickBooks charges the customer sales tax: false only when the customer is marked not
-    # taxable (tax exempt). True when unknown, e.g. QuickBooks couldn't be read.
+    # taxable (tax exempt). Read from the synced flag; a customer not synced since it was added is looked up
+    # in QuickBooks. True when unknown, e.g. QuickBooks couldn't be read.
     def customer_taxable?(customer)
       return true unless customer
+      return customer[:taxable] unless customer[:taxable].nil?
 
       customer.details&.taxable.to_s != 'false'
     rescue StandardError => e
       Rails.logger.warn "[RedmineQboBilling] Could not read customer #{customer.id}'s tax status: #{e.message}"
       true
+    end
+
+    # Whether the customer is known to be tax exempt (the synced flag only, never a QuickBooks lookup)
+    def customer_exempt?(customer)
+      customer.present? && customer[:taxable] == false
     end
 
     # A rate for the page: "7" or "7.25", or "" for none
