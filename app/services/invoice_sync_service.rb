@@ -17,6 +17,11 @@ class InvoiceSyncService < SyncServiceBase
     Invoice
   end
 
+  # One deleted in QuickBooks while its webhook was missed would count in the business report forever
+  def self.prune_on_full_sync?
+    true
+  end
+
   # Attach QBO Invoices to the local Issues
   def attach_documents(local, remote)
     InvoiceAttachmentService.new(local, remote).attach

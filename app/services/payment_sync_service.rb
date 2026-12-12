@@ -19,6 +19,11 @@ class PaymentSyncService < SyncServiceBase
     Payment
   end
 
+  # A payment deleted in QuickBooks while its webhook was missed would count in the business report forever
+  def self.prune_on_full_sync?
+    true
+  end
+
   # The customer's balance changes with every payment and invoice; QuickBooks' webhook names only the
   # payment or invoice, so the customer is read again here
   def after_sync_by_id(remote)

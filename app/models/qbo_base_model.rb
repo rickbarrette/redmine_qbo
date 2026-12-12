@@ -80,6 +80,15 @@ class QboBaseModel < ActiveRecord::Base
     QboSyncJob.perform_later(entity: model_name.name, id: id)
   end
 
+  # Removes local records deleted in QuickBooks (its webhook, or a full sync no longer seeing them). Types that
+  # other records point at override it to clean those up too. Nothing is sent to QuickBooks.
+  def self.remove_deleted_in_qbo(ids)
+    ids = Array(ids)
+    return if ids.empty?
+
+    where(id: ids).delete_all
+  end
+
   # Declares how the type syncs with QuickBooks and how it shows in the Synchronization table on the plugin's
   # settings page (every type QboSyncDispatcher syncs, including other plugins' through :qbo_full_sync):
   # * push: whether local changes are written back to QuickBooks

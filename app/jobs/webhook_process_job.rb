@@ -59,17 +59,22 @@ class WebhookProcessJob < ActiveJob::Base
     return unless model
 
     if entity['deletedId']
-      model.delete(entity['deletedId'])
+      remove_deleted(model, entity['deletedId'])
       return
     end
 
     if entity['operation'] == "Delete"
-      model.delete(id)
+      remove_deleted(model, id)
     else
       model.sync_by_id(id)
     end
   rescue => e
     log "#{e.message}"
+  end
+
+  # Removes the local record, with whatever points at it (QboBaseModel.remove_deleted_in_qbo)
+  def remove_deleted(model, id)
+    model.respond_to?(:remove_deleted_in_qbo) ? model.remove_deleted_in_qbo(id) : model.delete(id)
   end
 
   def log(msg)

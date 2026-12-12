@@ -37,6 +37,20 @@ class Invoice < QboBaseModel
      (I18n.t(:text_activity_invoice_owed, amount: owed) if owed && state != :open && state != :overdue)].compact.join(' · ')
   end
 
+  # Also unlinks the invoices from their issues and drops their lines' estimate sources (the E1234 badges).
+  # Refunds made from them stay: they're a record of money paid back.
+  def self.remove_deleted_in_qbo(ids)
+    ids = Array(ids)
+    return if ids.empty?
+
+    transaction do
+      join_table = reflect_on_association(:issues).join_table
+      connection.delete(sanitize_sql([+"DELETE FROM #{connection.quote_table_name(join_table)} WHERE invoice_id IN (?)", ids]))
+      QboInvoiceLineSource.where(invoice_id: ids.map(&:to_s)).delete_all
+      super
+    end
+  end
+
   # Paid, partially paid, overdue, open or voided, from the cached total, balance and due date
   # (RedmineQboBilling::InvoiceStatus); nil when the balance isn't cached
   def status(today: User.current.today)

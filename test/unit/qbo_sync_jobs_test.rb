@@ -37,8 +37,8 @@ class QboSyncJobsTest < ActiveSupport::TestCase
   end
 
   def test_webhook_deletes
-    Estimate.expects(:delete).with(598)
-    Payment.expects(:delete).with('801')
+    Estimate.expects(:remove_deleted_in_qbo).with(598)
+    Payment.expects(:remove_deleted_in_qbo).with('801')
     WebhookProcessJob.perform_now(notification({ name: 'Estimate', id: '598', operation: 'Delete' },
                                                { name: 'Payment', id: '802', operation: 'Merge', deletedId: '801' }))
   end

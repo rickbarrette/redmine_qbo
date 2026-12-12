@@ -28,21 +28,31 @@ class SyncServiceBase
     raise NotImplementedError
   end
 
+  # Subclasses return true to remove, after a full sync, the local records QuickBooks no longer has: ones
+  # deleted there while its webhook was missed
+  def self.prune_on_full_sync?
+    false
+  end
+
   # Sync all entities, or only those updated since the last sync
   def sync(full_sync: false)
     log "Starting #{full_sync ? 'full' : 'incremental'} #{@entity.name} sync with page size of: #{@page_size}"
+    started = Time.current
+    seen = Set.new
     QboConnectionService.with_qbo_service(entity: @entity) do |service|
       query = build_query(full_sync)  
       service.query_in_batches(query, per_page: @page_size) do |batch|
         entries = Array(batch)
         log "Processing batch of #{entries.size} #{@entity.name}"
         entries.each do |remote|
+          seen << remote.id.to_i
           persist(remote)
         end
         QboSyncStatus.progress(@entity.name, entries.size)
       end
     end
 
+    prune_missing(seen, started) if full_sync && self.class.prune_on_full_sync?
     log "#{@entity.name} sync complete"
   end
 
@@ -199,6 +209,20 @@ class SyncServiceBase
         phone&.free_form_number&.gsub(/\D/, '')
       end
     end
+  end
+  
+  # Deletes the local records a completed full sync didn't see. A sync that failed part way raised before
+  # this, and one that saw nothing deletes nothing. Records saved since the sync started (a webhook, or a save
+  # in Redmine, while it ran) stay: QuickBooks may have created them after the sync read past their ids.
+  def prune_missing(seen, started)
+    return if seen.empty?
+
+    candidates = @entity.where(updated_at: ...started).or(@entity.where(updated_at: nil)).pluck(:id)
+    missing = candidates.reject { |id| seen.include?(id) }
+    return if missing.empty?
+
+    missing.each_slice(500) { |ids| @entity.remove_deleted_in_qbo(ids) }
+    log "Deleted #{missing.size} #{@entity.name} no longer in QuickBooks: #{missing.join(', ')}"
   end
 
   # Log messages with the entity type for better traceability

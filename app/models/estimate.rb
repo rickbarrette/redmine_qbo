@@ -38,6 +38,19 @@ class Estimate < QboBaseModel
     return self[:doc_number]
   end
 
+  # Also clears the estimate from its issues and drops the links from its lines to the issues made from them.
+  # Invoice lines taken from it keep their source (it carries the estimate's number); refunds stay too.
+  def self.remove_deleted_in_qbo(ids)
+    ids = Array(ids)
+    return if ids.empty?
+
+    transaction do
+      Issue.where(estimate_id: ids).update_all(estimate_id: nil)
+      QboEstimateLineIssue.where(estimate_id: ids).delete_all
+      super
+    end
+  end
+
   # sync only one estimate by document number
   def self.sync_by_doc_number(number)
     QboSyncJob.perform_later(entity: model_name.name, doc_number: number)

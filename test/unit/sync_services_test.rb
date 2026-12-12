@@ -17,9 +17,9 @@ class SyncServicesTest < ActiveSupport::TestCase
 
   def setup
     Customer.where(id: [9101, 9102]).delete_all
-    Estimate.where(id: 598).delete_all
-    Invoice.where(id: 601).delete_all
-    Payment.where(id: 801).delete_all
+    Estimate.remove_deleted_in_qbo([598, 599])
+    Invoice.remove_deleted_in_qbo([601, 602])
+    Payment.where(id: [801, 802, 803]).delete_all
     Employee.where(id: 31).delete_all
     Account.where(id: 84).delete_all
     QboSyncStatus.delete_all
@@ -175,5 +175,115 @@ class SyncServicesTest < ActiveSupport::TestCase
     Customer.any_instance.stubs(:save!).raises(ActiveRecord::RecordNotUnique).then.returns(true)
     service.sync_by_id(9101)
     assert_equal 2, calls
+  end
+
+  def remote_payment(id, total = '50')
+    Quickbooks::Model::Payment.new(id: id.to_s, total: BigDecimal(total), unapplied_amount: BigDecimal('0'),
+                                   txn_date: Date.new(2026, 11, 2))
+  end
+
+  def local_payment(id, updated_at: 1.day.ago)
+    payment = Payment.new(id: id, total_amount: 75, txn_date: Date.new(2026, 11, 3))
+    payment.skip_qbo_push = true
+    payment.save!
+    payment.update_columns(updated_at: updated_at)
+  end
+
+  def test_full_sync_removes_payments_deleted_in_quickbooks
+    local_payment(801)
+    local_payment(802)
+    @fake.query_results = { 'Payment' => [remote_payment(801)] }
+    PaymentSyncService.new.sync(full_sync: true)
+    assert Payment.exists?(801)
+    assert_not Payment.exists?(802)
+  end
+
+  def test_full_sync_keeps_payments_saved_while_it_ran
+    local_payment(802, updated_at: 1.minute.from_now)
+    local_payment(803, updated_at: nil)
+    @fake.query_results = { 'Payment' => [remote_payment(801)] }
+    PaymentSyncService.new.sync(full_sync: true)
+    assert Payment.exists?(802)
+    assert_not Payment.exists?(803)
+  end
+
+  def test_full_sync_that_sees_no_payments_removes_none
+    local_payment(802)
+    @fake.query_results = { 'Payment' => [] }
+    PaymentSyncService.new.sync(full_sync: true)
+    assert Payment.exists?(802)
+  end
+
+  def test_incremental_sync_removes_no_payments
+    local_payment(802)
+    @fake.query_results = { 'Payment' => [remote_payment(801)] }
+    PaymentSyncService.new.sync
+    assert Payment.exists?(802)
+  end
+
+  def test_full_sync_of_other_records_removes_none
+    local_customer(9102)
+    Customer.where(id: 9102).update_all(updated_at: 1.day.ago)
+    @fake.query_results = { 'Customer' => [remote_customer(9101, 'Jane')] }
+    CustomerSyncService.new.sync(full_sync: true)
+    assert Customer.exists?(9102)
+  end
+
+  def local_invoice(id, updated_at: 1.day.ago)
+    invoice = Invoice.new(id: id, doc_number: id.to_s, txn_date: Date.new(2026, 11, 3), total_amount: 100)
+    invoice.skip_qbo_push = true
+    invoice.save!
+    invoice.update_columns(updated_at: updated_at)
+    invoice
+  end
+
+  def local_estimate(id, updated_at: 1.day.ago)
+    estimate = Estimate.new(id: id, doc_number: id.to_s, txn_date: Date.new(2026, 11, 3), total_amount: 100)
+    estimate.skip_qbo_push = true
+    estimate.save!
+    estimate.update_columns(updated_at: updated_at)
+    estimate
+  end
+
+  def test_full_sync_removes_invoices_deleted_in_quickbooks_with_their_links
+    local_invoice(601)
+    gone = local_invoice(602)
+    gone.issues << Issue.find(1)
+    QboInvoiceLineSource.create!(invoice_id: '602', line_id: '1', estimate_id: '598', estimate_number: '1068')
+    QboInvoiceLineSource.create!(invoice_id: '601', line_id: '1', estimate_id: '598', estimate_number: '1068')
+    @fake.query_results = { 'Invoice' => [qbo_invoice(id: 601, doc_number: '601', txn_date: Date.new(2026, 11, 3))] }
+    Setting.stubs(:plugin_redmine_qbo).returns({})
+    InvoiceSyncService.new.sync(full_sync: true)
+    assert Invoice.exists?(601)
+    assert_not Invoice.exists?(602)
+    assert_not Issue.find(1).invoice_ids.include?(602)
+    assert_equal ['601'], QboInvoiceLineSource.where(invoice_id: %w[601 602]).pluck(:invoice_id)
+  ensure
+    QboInvoiceLineSource.where(invoice_id: %w[601 602]).delete_all
+  end
+
+  def test_full_sync_removes_estimates_deleted_in_quickbooks_with_their_links
+    local_estimate(598)
+    local_estimate(599)
+    Issue.where(id: 1).update_all(estimate_id: 599)
+    QboEstimateLineIssue.create!(estimate_id: 599, line_id: '1', issue_id: 1)
+    @fake.query_results = { 'Estimate' => [qbo_estimate(id: 598, doc_number: '598')] }
+    Setting.stubs(:plugin_redmine_qbo).returns({})
+    EstimateSyncService.new.sync(full_sync: true)
+    assert Estimate.exists?(598)
+    assert_not Estimate.exists?(599)
+    assert_nil Issue.find(1).estimate_id
+    assert_not QboEstimateLineIssue.exists?(estimate_id: 599)
+  ensure
+    QboEstimateLineIssue.where(estimate_id: 599).delete_all
+  end
+
+  def test_removing_a_deleted_estimate_leaves_other_issues_alone
+    local_estimate(598)
+    local_estimate(599)
+    Issue.where(id: 1).update_all(estimate_id: 598)
+    Estimate.remove_deleted_in_qbo('599')
+    assert_equal 598, Issue.find(1).estimate_id
+    assert Estimate.exists?(598)
   end
 end

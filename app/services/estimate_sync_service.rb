@@ -25,6 +25,11 @@ class EstimateSyncService < SyncServiceBase
     Estimate
   end
 
+  # One deleted in QuickBooks while its webhook was missed would count in the business report forever
+  def self.prune_on_full_sync?
+    true
+  end
+
   map_attributes :doc_number, :txn_date
   map_attribute :total_amount, :total
   map_attribute :txn_status
