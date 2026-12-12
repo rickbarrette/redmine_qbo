@@ -174,10 +174,16 @@ $(function () {
     return { subtotal: round(subtotal, 2), taxable: round(taxable, 2) };
   }
 
-  // A saved document's own rate: QuickBooks' tax over the amount it taxed (0 for a tax-exempt customer). Only
-  // while the lines are still the saved ones (e.g. not a restored draft).
+  // A saved document's own rate: the exact percent QuickBooks taxed it at (its tax lines), else its tax over
+  // the amount it taxed (0 for a tax-exempt customer). The second only while the lines are still the saved
+  // ones (e.g. not a restored draft); it's off a little by the tax's rounding.
   function learnDocumentRate() {
     if (savedTax === null || isNaN(savedTax) || savedSubtotal === null) return;
+    var exact = $form.data('documentTaxRate');
+    if (savedTax > 0 && exact !== '' && exact !== undefined && !isNaN(parseFloat(exact))) {
+      documentRate = parseFloat(exact) / 100;
+      return;
+    }
     var totals = lineTotals();
     if (Math.abs(totals.subtotal - savedSubtotal) >= 0.005) return;
     var taxed = taxedAmount(totals.subtotal, totals.taxable, savedDiscount);
@@ -967,6 +973,44 @@ $(function () {
       $(this).prop('hidden', true);
     });
   }
+
+  // ---- zero the balance (a paid invoice opened for editing) ----
+
+  // The total with a discount of `discount` dollars: the tax is taken on what's left after the discount
+  function totalWith(subtotal, taxable, discount, rate) {
+    return round(subtotal - discount + round(taxedAmount(subtotal, taxable, discount) * rate, 2), 2);
+  }
+
+  // The discount (in dollars) that brings the total, tax included, down to what's been paid. The tax is
+  // rounded to the cent, so some totals can't be reached exactly: then the largest discount that leaves the
+  // total above what's paid (a cent due). null when the total is already down to what's paid.
+  function balanceDiscount(subtotal, taxable, paid, rate) {
+    if (subtotal <= 0 || totalWith(subtotal, taxable, 0, rate) <= paid + 0.004) return null;
+    var share = rate * taxable / subtotal;
+    var guess = Math.round((totalWith(subtotal, taxable, 0, rate) - paid) / (1 + share) * 100);
+    var best = null;
+    for (var cents = Math.max(guess - 5, 1); cents <= guess + 5; cents++) {
+      var discount = cents / 100;
+      if (discount > subtotal) break;
+      var total = totalWith(subtotal, taxable, discount, rate);
+      if (Math.abs(total - paid) < 0.005) return { amount: discount, exact: true };
+      if (total > paid) best = { amount: discount, exact: false };
+    }
+    return best;
+  }
+
+  $('#qbo-zero-balance').on('click', function () {
+    var $button = $(this);
+    var totals = lineTotals();
+    var rate = taxRate();
+    var result = balanceDiscount(totals.subtotal, totals.taxable, parseFloat($button.data('amountPaid')), rate === null ? 0 : rate);
+    if (!result) { window.alert($button.data('nothingText')); return; }
+    $discountType.val('amount');
+    $discountValue.val(plain(result.amount, 2));
+    dirty = true;
+    recalc();
+    if (!result.exact) window.alert($button.data('centText'));
+  });
 
   $discountValue.on('input', function () { dirty = true; recalc(); });
   $discountType.on('change', function () { dirty = true; recalc(); });

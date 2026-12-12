@@ -284,6 +284,7 @@ module RedmineQboBilling
         lines: tidy_subtotals(Array(remote.line_items).filter_map { |line| line_from_remote(line) }),
         total: remote.total,
         total_tax: remote.txn_tax_detail&.total_tax,
+        tax_rate: SalesTax.rate_of(remote),
         discount: discount_total(remote),
         **discount_fields(remote),
         email_status: remote.email_status.to_s,

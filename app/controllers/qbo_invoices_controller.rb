@@ -119,7 +119,7 @@ class QboInvoicesController < ApplicationController
 
   def invoice_params
     params.require(:estimate).permit(
-      :sync_token, :total_tax, :discount, :email_status, :txn_status, :balance,
+      :sync_token, :total_tax, :tax_rate, :discount, :email_status, :txn_status, :balance,
       *RedmineQboBilling::EstimateForm::HEADER_ATTRIBUTES,
       linked_estimate_ids: [],
       custom_fields: {},

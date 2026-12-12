@@ -196,6 +196,7 @@ module RedmineQboBilling
         linked_estimate_ids: linked_ids(remote, ESTIMATE),
         total: remote.total,
         total_tax: remote.txn_tax_detail&.total_tax,
+        tax_rate: SalesTax.rate_of(remote),
         discount: writer.discount_total(remote),
         **writer.discount_fields(remote),
         balance: remote.balance,

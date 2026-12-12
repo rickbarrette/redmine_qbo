@@ -57,6 +57,8 @@ Invoices show **Open**, **Overdue**, **Partially paid**, **Paid** or **Voided**.
 
 An invoice with a payment on it opens read-only. Some people have permission to unlock it, but never below what's been paid.
 
+To knock off what's left, for example when a customer paying cash is short a few dollars, unlock it and click **Zero the balance** beside the discount. It fills in the discount that brings the total, tax included, down to what's been paid. Click **Save**. Once in a while the tax's rounding means it can only get within a cent, and it tells you so.
+
 ## Voiding
 
 **Void** on the invoice page voids it in QuickBooks after you confirm. The estimates it was made from open up again, so they can be billed on a new invoice.

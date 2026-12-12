@@ -105,6 +105,39 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     assert_select '#qbo-unlock-invoice'
   end
 
+  def test_zero_the_balance_on_an_unlocked_partly_paid_invoice
+    login_with(:write_invoices, :edit_partially_paid_invoices)
+    @fake.add(invoice_doc(balance: '5.02'))
+    get '/qbo_invoices/601/edit'
+    assert_select '#qbo-zero-balance', 0
+    get '/qbo_invoices/601/edit', params: { unlock: 1 }
+    assert_select '#qbo-zero-balance[data-amount-paid=?]', '234.98'
+  end
+
+  def test_editor_gets_the_exact_tax_rate
+    login_with(:write_invoices)
+    doc = invoice_doc
+    detail = Quickbooks::Model::TaxLineDetail.new
+    detail.tax_percent = BigDecimal('9.5')
+    detail.net_amount_taxable = BigDecimal('240')
+    line = Quickbooks::Model::TaxLine.new
+    line.tax_line_detail = detail
+    doc.txn_tax_detail = Quickbooks::Model::TransactionTaxDetail.new
+    doc.txn_tax_detail.total_tax = BigDecimal('22.80')
+    doc.txn_tax_detail.lines = [line]
+    @fake.add(doc)
+    get '/qbo_invoices/601/edit'
+    assert_select '#qbo-estimate-form[data-document-tax-rate=?]', '9.5'
+  end
+
+  def test_no_zero_the_balance_on_an_unpaid_invoice
+    login_with(:write_invoices)
+    @fake.add(invoice_doc)
+    get '/qbo_invoices/601/edit'
+    assert_select '.qbo-estimate-discount'
+    assert_select '#qbo-zero-balance', 0
+  end
+
   def test_import_options
     login_with(:write_invoices)
     @fake.query_results = { 'FROM Estimate' => [estimate_doc] }

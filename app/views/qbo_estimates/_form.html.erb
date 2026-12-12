@@ -51,6 +51,8 @@
                # The rate to estimate sales tax with until QuickBooks taxes the document (SalesTax), and
                # whether the customer pays sales tax
                tax_rate: RedmineQboBilling::SalesTax.format(RedmineQboBilling::SalesTax.default_rate),
+               # The exact percent QuickBooks taxed the saved document at (its tax lines), if it was taxed
+               document_tax_rate: form.tax_rate.present? ? RedmineQboBilling::SalesTax.format(form.tax_rate.to_d) : '',
                customer_taxable: customer_taxable,
                # New estimates: moving the estimate date moves the default expiration date with it
                expiration_days: (form.persisted? || invoice ? 0 : RedmineQboBilling::EstimateWriter.expiration_days),
@@ -61,6 +63,7 @@
   <%= hidden_field_tag 'estimate[sync_token]', form.sync_token, id: nil %>
   <%= hidden_field_tag 'draft_id', draft.id, id: nil if draft %>
   <%= hidden_field_tag 'estimate[total_tax]', form.total_tax, id: nil %>
+  <%= hidden_field_tag 'estimate[tax_rate]', form.tax_rate, id: nil %>
   <%= hidden_field_tag 'estimate[discount]', form.discount, id: nil %>
   <%= hidden_field_tag 'estimate[email_status]', form.email_status, id: nil %>
   <%= hidden_field_tag 'estimate[txn_status]', form.txn_status, id: nil %>
@@ -333,6 +336,15 @@
               <%= select_tag 'estimate[discount_type]',
                              options_for_select([[l(:label_discount_percent), 'percent'], [l(:label_discount_amount), 'amount']], form.discount_type),
                              id: 'qbo_estimate_discount_type', 'aria-label': l(:label_discount_type) %>
+              <%# A paid invoice opened for editing: the discount that brings the total, tax included, down to
+                  what's been paid (e.g. rounding a cash payment down) %>
+              <% if invoice && form.unlocked && form.amount_paid.to_d.positive? %>
+                <button type="button" class="qbo-zero-balance" id="qbo-zero-balance"
+                        data-amount-paid="<%= form.amount_paid.to_d.to_s('F') %>"
+                        data-nothing-text="<%= l(:text_zero_balance_nothing) %>"
+                        data-cent-text="<%= l(:text_zero_balance_cent) %>"
+                        title="<%= l(:text_zero_balance, paid: number_to_currency(form.amount_paid)) %>"><%= l(:button_zero_balance) %></button>
+              <% end %>
             </th>
             <td id="qbo-estimate-discount"><%= "-#{number_to_currency(form.discount_amount)}" if form.discount? %></td>
           </tr>

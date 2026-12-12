@@ -122,7 +122,8 @@ module RedmineQboBilling
                   :linked_estimate_ids,
                   # Read-only details shown on the editor
                   # (discount: the discount amount QuickBooks worked out when it was last saved)
-                  :billing_address, :total, :total_tax, :discount, :email_status, :txn_status, :duplicated_from,
+                  # (tax_rate: the percent QuickBooks taxed it at, from its tax lines)
+                  :billing_address, :total, :total_tax, :tax_rate, :discount, :email_status, :txn_status, :duplicated_from,
                   :balance, :converted_from,
                   # Invoices: a paid invoice opened for editing anyway (Unlock), and the amount paid on it.
                   # Estimates: an estimate linked to an issue opened for editing anyway (Unlock).
@@ -176,6 +177,7 @@ module RedmineQboBilling
       form = new(id: id.presence, sync_token: params['sync_token'].presence, document: document)
       HEADER_ATTRIBUTES.each { |attr| form.public_send("#{attr}=", params[attr.to_s].to_s.strip) }
       form.total_tax = params['total_tax'].presence
+      form.tax_rate = params['tax_rate'].presence
       form.discount = params['discount'].presence
       form.email_status = params['email_status'].presence
       form.txn_status = params['txn_status'].presence

@@ -283,7 +283,7 @@ class QboEstimatesController < ApplicationController
 
   def estimate_params
     params.require(:estimate).permit(
-      :sync_token, :total_tax, :discount, :email_status, :txn_status,
+      :sync_token, :total_tax, :tax_rate, :discount, :email_status, :txn_status,
       *RedmineQboBilling::EstimateForm::HEADER_ATTRIBUTES,
       custom_fields: {},
       lines: RedmineQboBilling::EstimateForm::Line::PARAMS

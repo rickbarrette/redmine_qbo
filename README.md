@@ -253,7 +253,7 @@ Administration → Items lists the QuickBooks product/service list (synced from 
         * **View business reports**: the Business report
         * **Write invoices**: create and edit invoices, and import time and estimates into them
         * **Email invoices**: email invoices to customers
-        * **Edit partially paid invoices** / **Edit paid invoices**: unlock an invoice with a payment applied and change it, never below what's been paid (on top of Write invoices)
+        * **Edit partially paid invoices** / **Edit paid invoices**: unlock an invoice with a payment applied and change it, never below what's been paid (on top of Write invoices). An unlocked invoice with a payment has **Zero the balance** beside the discount: it fills in the dollar discount that brings the total, tax included, down to the amount paid (at the exact percent QuickBooks taxed it at).
         * **Void invoices**: the Void link on the invoice page (on top of Write invoices)
         * **Issue refunds**: the Refund page (customer credit) and refunds of paid invoices, refunds and their PDFs
         * **Share issues with customers**: the Share link on issues (see Sharing an issue with the customer)
