@@ -119,6 +119,10 @@ A payment or invoice that syncs (its webhook, or one saved in Redmine) reads its
 
 Estimates and invoices keep their number, date, customer, total, sales tax and **man-hours** (the quantities of the labor products/services, including lines inside bundles). Payments keep their customer, date, amount and unapplied amount. These cached figures feed the business report.
 
+### Deleted in QuickBooks
+
+An estimate, invoice or payment deleted in QuickBooks is removed from Redmine when its webhook arrives. If that webhook was missed, the next **Full sync** of that type removes it: a full sync that finishes deletes the cached estimates, invoices and payments QuickBooks no longer has. A sync that fails part way, or reads nothing, deletes nothing, and records saved while it ran are kept. Removing an invoice also unlinks it from its issues and drops its lines' estimate badges; removing an estimate clears it from its issues. Refunds stay. Nothing is sent to QuickBooks.
+
 ---
 
 ## Billing: Estimates, Invoices and Payments
