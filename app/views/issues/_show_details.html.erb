@@ -8,8 +8,17 @@
     <div class="estimate_id attribute">
       <div class="label"><span><%=t(:field_estimate)%></span>:</div>
       <div class="value">
-        <%= estimate_link %>
-        <%= render partial: 'qbo_estimates/estimate_actions', locals: { estimate: issue.estimate } if issue.estimate && RedmineQboBilling.writer? %>
+        <%# As on the customer page: the number opens the estimate in Redmine for those who may write estimates,
+            with its PDF beside it; everyone else (and share-link customers) gets the PDF %>
+        <% if (estimate = issue.estimate) %>
+          <% if RedmineQboBilling.writer? %>
+            <%= link_to estimate.to_s, edit_qbo_estimate_path(estimate.id), class: 'qbo-estimate-open-link' %>
+            <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), estimate_path(estimate), target: :_blank,
+                        class: 'icon-only icon-pdf qbo-document-pdf-link', title: l(:label_estimate_pdf) %>
+          <% else %>
+            <%= link_to estimate.to_s, estimate_path(estimate), target: :_blank %>
+          <% end %>
+        <% end %>
         <%# Create the estimate's remaining labor lines as subtasks of this issue %>
         <% if issue.estimate && User.current.allowed_to?(:create_estimate_issues, nil, global: true) && User.current.allowed_to?(:manage_subtasks, issue.project) %>
           <%= link_to sprite_icon('add', l(:button_create_estimate_subtasks)),
@@ -21,7 +30,18 @@
          
     <div class="invoice_id attribute">
       <div class="label"><span><%=t(:field_invoice)%></span>:</div>
-      <div class="value"><%= invoice_link %></div>
+      <div class="value">
+        <% issue.invoices.each do |invoice| %>
+          <% if RedmineQboBilling.invoice_writer? %>
+            <%= link_to invoice.to_s, edit_qbo_invoice_path(invoice.id), class: 'qbo-invoice-open-link' %>
+            <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), invoice_path(invoice), target: :_blank,
+                        class: 'icon-only icon-pdf qbo-document-pdf-link', title: l(:label_estimate_pdf) %>
+          <% else %>
+            <%= link_to invoice.to_s, invoice_path(invoice), target: :_blank %>
+          <% end %>
+          <br/>
+        <% end %>
+      </div>
     </div>
    </div>
       

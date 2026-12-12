@@ -7,7 +7,15 @@
     <div class="row">
       <%# Ticking an estimate adds it to the customer page's links (customers/_new_issue_link_script) %>
       <span class="qbo-list-check"><%= check_box_tag "estimate_ids[]", estimate.id, false, data: { ticked_field: 'estimate_id' }, class: "estimate-checkbox" if local_assigns[:new_issue_checkboxes] %></span>
-      <b class="qbo-list-number"><%= link_to "##{estimate.doc_number}", estimate_path(estimate), target: :_blank %></b>
+      <%# The number opens the estimate in Redmine for those who may write estimates (the PDF beside it);
+          everyone else gets the PDF %>
+      <b class="qbo-list-number">
+        <% if RedmineQboBilling.writer? %>
+          <%= link_to "##{estimate.doc_number}", edit_qbo_estimate_path(estimate.id), class: 'qbo-estimate-open-link' %>
+        <% else %>
+          <%= link_to "##{estimate.doc_number}", estimate_path(estimate), target: :_blank %>
+        <% end %>
+      </b>
       <span class="qbo-list-date"><%= estimate.txn_date %></span>
       <%# QuickBooks status, cached by the estimate sync (kept current by the webhook) %>
       <span class="qbo-list-status">
@@ -15,7 +23,10 @@
           <span class="qbo-estimate-status qbo-estimate-status-<%= estimate.txn_status.downcase %>"><%= estimate.txn_status %></span>
         <% end %>
       </span>
-      <span class="qbo-list-actions"><%= render partial: 'qbo_estimates/estimate_actions', locals: { estimate: estimate } if RedmineQboBilling.writer? %></span>
+      <span class="qbo-list-actions">
+        <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), estimate_path(estimate), target: :_blank,
+                    class: 'icon-only icon-pdf qbo-document-pdf-link', title: l(:label_estimate_pdf) if RedmineQboBilling.writer? %>
+      </span>
     </div>
   <% end %>
   </div>

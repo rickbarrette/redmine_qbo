@@ -30,7 +30,8 @@ class RedminePagesTest < Redmine::IntegrationTest
     @issue.update_columns(customer_id: 9101, estimate_id: 598)
     @issue.invoices = [@invoice]
     @fake = install_fake_quickbooks
-    Role.find(1).remove_permission!(:view_customers, :bill_issues, :share_issues_with_customers, :write_estimates)
+    Role.find(1).remove_permission!(:view_customers, :bill_issues, :share_issues_with_customers, :write_estimates,
+                                   :write_invoices)
   end
 
   def login(*permissions)
@@ -50,13 +51,39 @@ class RedminePagesTest < Redmine::IntegrationTest
     assert_select '.invoice_id .value a[href=?]', '/invoices/601', text: '1234'
   end
 
-  def test_estimate_actions_need_write_estimates
+  def test_issue_numbers_open_the_editor_for_writers_with_a_pdf_link_beside
     login
     get '/issues/1'
-    assert_select '.qbo-estimate-edit-link', 0
-    login(:write_estimates)
+    assert_select '.estimate_id .value a[href=?][target=_blank]', '/estimates/598', text: '1068'
+    assert_select '.invoice_id .value a[href=?][target=_blank]', '/invoices/601', text: '1234'
+    assert_select '.qbo-document-pdf-link', 0
+
+    login(:write_estimates, :write_invoices)
     get '/issues/1'
-    assert_select 'a.qbo-estimate-edit-link[href=?]', '/qbo_estimates/598/edit'
+    assert_select '.estimate_id .value a[href=?]', '/qbo_estimates/598/edit', text: '1068'
+    assert_select '.estimate_id .value a.qbo-document-pdf-link[href=?][target=_blank]', '/estimates/598'
+    assert_select '.invoice_id .value a[href=?]', '/qbo_invoices/601/edit', text: '1234'
+    assert_select '.invoice_id .value a.qbo-document-pdf-link[href=?][target=_blank]', '/invoices/601'
+  end
+
+  # ---- customer page ----
+
+  def test_customer_page_numbers_open_the_pdf_without_write_permission
+    login(:view_customers)
+    get '/customers/9101'
+    assert_response :success
+    assert_select '.qbo-estimate-list a[href=?][target=_blank]', '/estimates/598', text: '#1068'
+    assert_select '.qbo-invoice-list a[href=?][target=_blank]', '/invoices/601', text: '#1234'
+    assert_select '.qbo-document-pdf-link', 0
+  end
+
+  def test_customer_page_numbers_open_the_editor_for_writers_with_a_pdf_link_beside
+    login(:view_customers, :write_estimates, :write_invoices)
+    get '/customers/9101'
+    assert_select '.qbo-estimate-list .qbo-list-number a[href=?]', '/qbo_estimates/598/edit', text: '#1068'
+    assert_select '.qbo-estimate-list a.qbo-document-pdf-link[href=?][target=_blank]', '/estimates/598'
+    assert_select '.qbo-invoice-list .qbo-list-number a[href=?]', '/qbo_invoices/601/edit', text: '#1234'
+    assert_select '.qbo-invoice-list a.qbo-document-pdf-link[href=?][target=_blank]', '/invoices/601'
   end
 
   def test_bill_and_share_links_follow_permissions

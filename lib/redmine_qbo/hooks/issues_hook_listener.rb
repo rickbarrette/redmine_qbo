@@ -68,26 +68,16 @@ module RedmineQbo
       end
 
       # View Issue
-      # Displays the quickbooks customer, estimate, & invoices attached to the issue
+      # Displays the quickbooks customer, estimate, & invoices attached to the issue (also on the customer share page)
       def view_issues_show_details_bottom(context={})
         issue = context[:issue]
-        
-        # Build a list of invoice links
-        invoice_link = ""
-        if issue.invoices
-          issue.invoices.each do |i|
-            invoice_link += "#{link_to i, i, target: :_blank}<br/>"
-          end
-        end
-        
+
         context[:controller].send(:render_to_string, {
           partial: 'issues/show_details',
             locals: {
-              customer: issue.customer ? link_to(issue.customer) : nil, 
-              estimate_link: issue.estimate ? link_to(issue.estimate, issue.estimate, target: :_blank) : nil, 
-              invoice_link: invoice_link.html_safe,
+              customer: issue.customer ? link_to(issue.customer) : nil,
               issue: issue
-            } 
+            }
           })
       end
 

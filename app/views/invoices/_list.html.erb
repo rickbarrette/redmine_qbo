@@ -16,7 +16,15 @@
       <%# One cell each (qbo_estimates/_status_styles lines them up in columns, so the icons line up) %>
       <div class="row">
         <span class="qbo-list-check"><%= check_box_tag "invoice_ids[]", invoice.id, false, class: "invoice-checkbox" if invoices.count > 1 %></span>
-        <b class="qbo-list-number"><%= link_to "##{invoice.doc_number}", invoice_path(invoice), target: :_blank %></b>
+        <%# The number opens the invoice in Redmine for those who may write invoices (the PDF beside it);
+            everyone else gets the PDF %>
+        <b class="qbo-list-number">
+          <% if RedmineQboBilling.invoice_writer? %>
+            <%= link_to "##{invoice.doc_number}", edit_qbo_invoice_path(invoice.id), class: 'qbo-invoice-open-link' %>
+          <% else %>
+            <%= link_to "##{invoice.doc_number}", invoice_path(invoice), target: :_blank %>
+          <% end %>
+        </b>
         <span class="qbo-list-date"><%= invoice.txn_date %></span>
         <%# Paid / partially paid / overdue / open / voided, from the cached balance and due date; short so the list
             stays narrow: "Paid", or "Paid +3d" when paid in full days after its date (the date on hover) %>
@@ -25,7 +33,10 @@
             <span class="qbo-estimate-status qbo-invoice-status-<%= status %>" title="<%= RedmineQboBilling::InvoiceStatus.title(status, paid_on: invoice.paid_on) %>"><%= RedmineQboBilling::InvoiceStatus.short_label(status, paid_on: invoice.paid_on, invoice_date: invoice.txn_date) %></span>
           <% end %>
         </span>
-        <span class="qbo-list-actions"><%= render partial: 'qbo_invoices/invoice_actions', locals: { invoice: invoice } if RedmineQboBilling.invoice_writer? %></span>
+        <span class="qbo-list-actions">
+          <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), invoice_path(invoice), target: :_blank,
+                      class: 'icon-only icon-pdf qbo-document-pdf-link', title: l(:label_estimate_pdf) if RedmineQboBilling.invoice_writer? %>
+        </span>
       </div>
     <% end %>
     </div>
