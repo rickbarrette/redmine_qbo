@@ -36,7 +36,7 @@ For production deployments, **use a tagged release**.
 
 *   Automatically associates a **QuickBooks Invoice** with the Issue.
 
-*   **Macros** in an issue's subject, description or notes are filled in when it's saved, e.g. an issue template's `Estimate {{estimate}} for {{customer}}`: `{{customer}}` is the customer's name, `{{estimate}}` the estimate number and `{{invoice}}` the numbers of the issue's invoices. In a description or note they're saved as `{{estimate(1068)}}` and `{{invoice(1234)}}`, wiki macros that link the document: the editor for those who may write it, the PDF for everyone else. A macro without a value yet (no estimate linked) stays as typed and fills on a later save; in a note, which isn't saved again, it stays as typed unless the note is edited. Companion plugins add more through the `:qbo_issue_macros` hook (redmine_qbo_vehicles: `{{vehicle}}`).
+*   **Macros** in an issue's subject, description or notes are filled in when it's saved, e.g. an issue template's `Estimate {{estimate}} for {{customer}}`: `{{customer}}` is the customer's name, `{{estimate}}` the estimate number and `{{invoice}}` the numbers of the issue's invoices. In a description or note they're saved as `{{estimate(1068)}}` and `{{invoice(1234)}}`, wiki macros that link the document: the editor for those who may write it, else the PDF when they may open it (a billing permission, the document is on an issue they can see, or a share-link customer's own issue), else the plain number. A macro without a value yet (no estimate linked) stays as typed and fills on a later save; in a note, which isn't saved again, it stays as typed unless the note is edited. Companion plugins add more through the `:qbo_issue_macros` hook (redmine_qbo_vehicles: `{{vehicle}}`).
     
 
 ---

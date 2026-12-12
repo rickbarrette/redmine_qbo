@@ -112,9 +112,24 @@ module RedmineQboBilling
   end
 
   # True when the user may open any estimate's PDF: View customers or Write estimates. Others open only the
-  # estimates attached to issues they can see (see AuthHelper#estimate_pdf_allowed?).
+  # estimates attached to issues they can see (see estimate_pdf_allowed?).
   def self.estimate_viewer?(user = User.current)
     user.allowed_to?(:view_customers, nil, global: true) || writer?(user)
+  end
+
+  # True when a logged-in user may open this estimate's PDF: estimate_viewer?, or it's attached to an issue they
+  # can see (the issue page links to it). Share-link customers are checked by the controllers instead.
+  def self.estimate_pdf_allowed?(estimate, user = User.current)
+    estimate_viewer?(user) || Issue.visible(user).where(estimate_id: estimate.id).exists?
+  end
+
+  # The same for invoices: invoice_viewer?, or every one of them is attached to an issue the user can see
+  def self.invoice_pdfs_allowed?(invoice_ids, user = User.current)
+    return true if invoice_viewer?(user)
+
+    ids = Array(invoice_ids).map(&:to_s).uniq
+    visible = Invoice.joins(:issues).merge(Issue.visible(user)).where(id: ids).distinct.pluck(:id).map(&:to_s)
+    ids.any? && (ids - visible).empty?
   end
 
   # True when the user may open any invoice's PDF: View customers, Write invoices, View or Receive payments, or

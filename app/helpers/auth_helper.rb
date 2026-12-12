@@ -31,19 +31,14 @@ module AuthHelper
     require_login
   end
 
-  # A logged-in user may open the estimate's PDF with a billing permission (RedmineQboBilling.estimate_viewer?),
-  # or when it's attached to an issue they can see (the issue page links to it)
+  # A logged-in user may open the estimate's PDF (RedmineQboBilling.estimate_pdf_allowed?)
   def estimate_pdf_allowed?(estimate)
-    RedmineQboBilling.estimate_viewer? || Issue.visible.where(estimate_id: estimate.id).exists?
+    RedmineQboBilling.estimate_pdf_allowed?(estimate)
   end
 
-  # The same for invoices: every one of them must be attached to an issue the user can see
+  # The same for invoices (RedmineQboBilling.invoice_pdfs_allowed?)
   def invoice_pdfs_allowed?(invoice_ids)
-    return true if RedmineQboBilling.invoice_viewer?
-
-    ids = Array(invoice_ids).map(&:to_s).uniq
-    visible = Invoice.joins(:issues).merge(Issue.visible).where(id: ids).distinct.pluck(:id).map(&:to_s)
-    ids.any? && (ids - visible).empty?
+    RedmineQboBilling.invoice_pdfs_allowed?(invoice_ids)
   end
 
   def global_check_permission(permission)
