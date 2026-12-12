@@ -9,7 +9,7 @@
 
 * **From an estimate**: click **Create invoice** on the estimate's page. The invoice starts with the estimate's customer, lines and subtotals.
 * **Blank**: click **Create invoice** on the customer page.
-* To open an invoice later, click its number on the customer page or the work order. The PDF icon beside the number opens its PDF. Without permission to write invoices, the number opens the PDF.
+* To open an invoice later, click its number on the customer page, the work order or the **Activity** page. The PDF icon beside the number opens its PDF. Without permission to write invoices, the number opens the PDF.
 
 The due date comes from the customer's terms in QuickBooks, unless you pick one.
 
@@ -34,7 +34,7 @@ Time and estimates older than 30 days are hidden. Click **Show older than 30 day
 When the invoice is saved, QuickBooks applies any credit on the customer's account (such as a deposit) to it, if your QuickBooks company is set to apply credits automatically.
 
 > [!TIP]
-> Check the balance due on the saved invoice before taking the rest of the payment.
+> Check the balance due on the saved invoice before taking the rest of the payment. Once anything has been paid, it shows under the amount at the top: amber with what's still due, or green when it's **Paid in full**.
 
 ## Line tags
 
@@ -57,7 +57,7 @@ Invoices show **Open**, **Overdue**, **Partially paid**, **Paid** or **Voided**.
 
 An invoice with a payment on it opens read-only. Some people have permission to unlock it, but never below what's been paid.
 
-To knock off what's left, for example when a customer paying cash is short a few dollars, unlock it and click **Zero the balance** beside the discount. It fills in the discount that brings the total, tax included, down to what's been paid. Click **Save**. Once in a while the tax's rounding means it can only get within a cent, and it tells you so.
+To knock off what's left, for example when a customer paying cash is short a few dollars, unlock it and click **Zero the balance** beside the discount. It fills in the discount that brings the total, tax included, down to what's been paid, and the balance box turns green. Click **Save**. Once in a while the tax's rounding means it can only get within a cent, and it tells you so.
 
 ## Voiding
 

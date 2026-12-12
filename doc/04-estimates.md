@@ -10,9 +10,9 @@ Estimates are written in Redmine and saved straight to QuickBooks. The editor lo
 2. Fill in the lines. Click the product/service box to pick from the list, or start typing.
 3. Click **Save**, or **Save and send** to email it to the customer.
 
-While you work, the sales tax shown is an estimate, marked **≈**. QuickBooks works out the exact tax and the estimate number when it's saved. A customer QuickBooks has as tax exempt shows no tax.
+While you work, the sales tax shown is an estimate, marked **≈**. QuickBooks works out the exact tax and the estimate number when it's saved. A customer QuickBooks has as tax exempt shows no tax, with a **Tax exempt** badge beside **Customer**.
 
-To open an estimate later, click its number on the customer page or the work order. The PDF icon beside the number opens its PDF. Without permission to write estimates, the number opens the PDF.
+To open an estimate later, click its number on the customer page, the work order or the **Activity** page. The PDF icon beside the number opens its PDF. Without permission to write estimates, the number opens the PDF.
 
 ### Lines
 

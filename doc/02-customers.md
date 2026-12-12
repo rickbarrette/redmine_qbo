@@ -4,9 +4,11 @@
 
 ## Finding a customer
 
-Type a name or a phone number in the search box. The best matches come first. If only one customer matches, their page opens right away.
+Type a name, a phone number or an email address in the search box. Anything with an **@** in it searches emails, so `@gmail.com` finds every Gmail customer. The best matches come first. If only one customer matches, their page opens right away.
 
 Click a column heading to sort by it.
+
+The **Sales tax** column shows **Tax exempt** for customers QuickBooks doesn't charge sales tax. The box beside the search shows only taxable or only tax-exempt customers. A customer that hasn't synced since this column was added shows it blank until the next customer sync.
 
 ## Adding a customer
 
@@ -17,7 +19,7 @@ Click **New Customer**, fill in their name, phone number and email address, and 
 
 ## The customer page
 
-The customer page shows their QuickBooks details, account balance, estimates, invoices and work orders.
+The customer page shows their contact details, sales tax status, account balance, estimates, invoices and work orders. A tax-exempt customer has a **Tax exempt** badge beside their name. Tax exemption is set in QuickBooks.
 
 The buttons under the name are the everyday ones:
 
