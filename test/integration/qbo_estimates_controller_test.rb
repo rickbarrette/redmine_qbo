@@ -287,4 +287,20 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     # Parts first, then two labor lines with no subtotal between them
     assert_select '.estimate-parts-ambiguous'
   end
+
+  def test_create_issues_link_hides_once_every_labor_line_has_an_issue
+    Estimate.where(id: 598).delete_all
+    Estimate.create!(id: 598, doc_number: '1068', customer_id: 9101)
+    Estimate.any_instance.stubs(:line_items).returns([qbo_sales_line(2, 10, 'Labor', 2, 120, description: 'Install lift kit')])
+    @fake.add(estimate_doc)
+
+    login_with(:write_estimates, :create_estimate_issues, :add_issues)
+    get '/qbo_estimates/598/edit'
+    assert_select 'a[href=?]', '/qbo_estimates/598/issues_preview'
+
+    post '/qbo_estimates/598/create_issues', params: { project_id: 1, lines: { '2' => { selected: '1', tracker_id: '1' } } }
+    get '/qbo_estimates/598/edit'
+    assert_response :success
+    assert_select 'a[href=?]', '/qbo_estimates/598/issues_preview', 0
+  end
 end

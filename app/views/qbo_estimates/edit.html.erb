@@ -7,7 +7,9 @@
   <% if RedmineQboBilling.invoice_writer? && @form.locked != :billed && @form.txn_status.to_s != 'Rejected' %>
     <%= link_to sprite_icon('document', l(:button_create_invoice)), new_qbo_invoice_path(estimate_id: @form.id), class: 'icon icon-document' %>
   <% end %>
-  <% if User.current.allowed_to?(:create_estimate_issues, nil, global: true) %>
+  <%# Hidden once every labor line has an issue (as the issue page's Create subtasks button) %>
+  <% if User.current.allowed_to?(:create_estimate_issues, nil, global: true) &&
+        ((estimate = Estimate.find_by(id: @form.id)).nil? || RedmineQboBilling::EstimateIssueBuilder.lines_left?(estimate)) %>
     <%= link_to sprite_icon('issue', l(:button_create_estimate_issues)), issues_preview_qbo_estimate_path(@form.id), class: 'icon icon-issue' %>
   <% end %>
   <%= link_to sprite_icon('copy', l(:button_duplicate)), new_qbo_estimate_path(duplicate: @form.id), class: 'icon icon-copy' %>

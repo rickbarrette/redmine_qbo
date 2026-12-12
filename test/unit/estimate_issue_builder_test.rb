@@ -58,6 +58,19 @@ class EstimateIssueBuilderTest < ActiveSupport::TestCase
     assert_equal [], Builder.new(nil).proposals
   end
 
+  def test_lines_left_until_every_labor_line_has_an_issue
+    assert Builder.lines_left?(@estimate)
+    Builder.new(@estimate).create_issues(project: @project, rows: rows(1), author: @author)
+    assert Builder.lines_left?(@estimate)
+    Builder.new(@estimate).create_issues(project: @project, rows: rows(3), author: @author)
+    assert_not Builder.lines_left?(@estimate)
+  end
+
+  def test_lines_left_when_quickbooks_cant_be_read
+    Builder.any_instance.stubs(:proposals).raises(StandardError, 'QuickBooks is down')
+    assert Builder.lines_left?(@estimate)
+  end
+
   def test_create_issues
     builder = Builder.new(@estimate, defaults: { start_date: Date.new(2026, 11, 23), assignee: User.find(3) })
     created = builder.create_issues(project: @project, rows: rows(1, 3, estimated_hours: '1.5'), author: @author)

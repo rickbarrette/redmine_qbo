@@ -114,6 +114,16 @@ module RedmineQboBilling
       @proposals ||= build_proposals
     end
 
+    # True when the estimate has a labor line without an issue yet (the "Create issues" link on the estimate page
+    # and the issue page's "Create subtasks" button).
+    # True as well when QuickBooks can't be read, so the button stays rather than hiding work still to do.
+    def self.lines_left?(estimate)
+      new(estimate).proposals.any? { |proposal| !proposal.created? }
+    rescue StandardError => e
+      Rails.logger.warn "[EstimateIssueBuilder] Couldn't read estimate #{estimate&.id}'s lines: #{e.message}"
+      true
+    end
+
     # The estimate's lines grouped into jobs (each labor line's parts and notes)
     def jobs
       @jobs ||= EstimateJobs.new(estimate.present? ? estimate.line_items : [])
