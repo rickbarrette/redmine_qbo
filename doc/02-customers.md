@@ -10,7 +10,8 @@ Click a column heading to sort by it.
 
 ## Adding a customer
 
-**Search first.** Duplicate customers cause accounting and job tracking problems, so search by last name and by phone number before adding one.
+> [!IMPORTANT]
+> **Search first.** Duplicate customers cause accounting and job tracking problems, so search by last name and by phone number before adding one.
 
 Click **New Customer**, fill in their name, phone number and email address, and save. The customer is created in QuickBooks too. The email address is where estimates, invoices and other emails go.
 

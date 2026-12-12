@@ -1,6 +1,9 @@
 # Refunds
 
-Refunds are done from Redmine, so they don't have to be entered in QuickBooks by hand. Money goes back by **Company check** (with its number) or **Card** (refunded on the card terminal). There are no cash refunds.
+Refunds are done from Redmine, so they don't have to be entered in QuickBooks by hand. Money goes back by **Company check** (with its number) or **Card** (refunded on the card terminal).
+
+> [!NOTE]
+> There are no cash refunds.
 
 ## A canceled order (refunding a deposit)
 
@@ -12,7 +15,8 @@ Refunds are done from Redmine, so they don't have to be entered in QuickBooks by
 
 Behind the scenes, QuickBooks gets the restocking fee invoice, the refund check or card refund, and the credit applied, so the customer's balance ends at $0.00.
 
-This refunds all of the customer's remaining credit from payments. Credit from credit memos isn't refunded here.
+> [!NOTE]
+> This refunds all of the customer's remaining credit from payments. Credit from credit memos isn't refunded here.
 
 ## A paid invoice (completed work)
 
@@ -21,7 +25,10 @@ This refunds all of the customer's remaining credit from payments. Credit from c
 3. Tick **Restocking fee** only if parts are coming back. Labor has no fee.
 4. Choose check or card, and click **Refund**.
 
-The refund is recorded in QuickBooks as a refund receipt. The invoice stays paid. **Refund exactly the total shown**: it includes the sales tax QuickBooks worked out.
+The refund is recorded in QuickBooks as a refund receipt. The invoice stays paid.
+
+> [!IMPORTANT]
+> **Refund exactly the total shown**: it includes the sales tax QuickBooks worked out.
 
 A line can't be refunded for more than it was billed, even over several refunds.
 
@@ -29,4 +36,5 @@ A line can't be refunded for more than it was billed, even over several refunds.
 
 Each refund has its own page, listed on the customer page, with a **PDF** of the refund, the fee invoice's PDF, and **Email the customer** to send the summary again.
 
-If a QuickBooks step fails, the refund stops there. Its page says which step failed and what was already done, so it can be finished in QuickBooks.
+> [!WARNING]
+> If a QuickBooks step fails, the refund stops there. Its page says which step failed and what was already done, so it can be finished in QuickBooks.

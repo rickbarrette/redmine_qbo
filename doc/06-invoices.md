@@ -1,8 +1,9 @@
 # Invoices
 
-## Before you start
+{{>toc}}
 
-Close the customer's work orders first: their time only reaches QuickBooks, ready to import, once they're closed (or billed with **Bill Time**).
+> [!IMPORTANT]
+> Close the customer's work orders first: their time only reaches QuickBooks, ready to import, once they're closed (or billed with **Bill Time**).
 
 ## Starting an invoice
 
@@ -30,7 +31,10 @@ Time and estimates older than 30 days are hidden. Click **Show older than 30 day
 
 ## Deposits and credit
 
-When the invoice is saved, QuickBooks applies any credit on the customer's account (such as a deposit) to it, if your QuickBooks company is set to apply credits automatically. Check the balance due on the saved invoice before taking the rest of the payment.
+When the invoice is saved, QuickBooks applies any credit on the customer's account (such as a deposit) to it, if your QuickBooks company is set to apply credits automatically.
+
+> [!TIP]
+> Check the balance due on the saved invoice before taking the rest of the payment.
 
 ## Line tags
 
@@ -55,7 +59,10 @@ An invoice with a payment on it opens read-only. Some people have permission to 
 
 ## Voiding
 
-**Void** on the invoice page voids it in QuickBooks after you confirm. The estimates it was made from open up again, so they can be billed on a new invoice. An invoice with a payment on it can't be voided: take the payment off in QuickBooks first.
+**Void** on the invoice page voids it in QuickBooks after you confirm. The estimates it was made from open up again, so they can be billed on a new invoice.
+
+> [!NOTE]
+> An invoice with a payment on it can't be voided: take the payment off in QuickBooks first.
 
 ## Emailing
 

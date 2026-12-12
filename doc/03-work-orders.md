@@ -4,11 +4,17 @@ A work order (a Redmine issue) is linked to QuickBooks through its **Customer** 
 
 ## The subject is the invoice line
 
-When the work order's time is billed, its subject names the line on the customer's invoice (for example *Install #134: Install Lift Kit*). Write subjects the customer will understand.
+When the work order's time is billed, its subject names the line on the customer's invoice (for example *Install #134: Install Lift Kit*).
+
+> [!TIP]
+> Write subjects the customer will understand.
 
 ## Logging time
 
-Log your time on the work order as usual. The **activity** you pick matters: it must have the same name as a QuickBooks product/service (for example *Labor*), and that product/service sets the rate. Time logged under the wrong activity is billed at the wrong rate, or not at all.
+Log your time on the work order as usual.
+
+> [!IMPORTANT]
+> The **activity** you pick matters: it must have the same name as a QuickBooks product/service (for example *Labor*), and that product/service sets the rate. Time logged under the wrong activity is billed at the wrong rate, or not at all.
 
 ## Closing the work order
 
@@ -29,9 +35,11 @@ The time then waits in QuickBooks, ready to be [imported into an invoice](06-inv
 
 A subject, description or note can contain placeholders that fill themselves in when the work order is saved. This is mostly used in issue templates:
 
-* `{{customer}}`: the customer's name
-* `{{estimate}}`: the estimate number. In a description or note it shows as a link to the estimate.
-* `{{invoice}}`: the numbers of the issue's invoices. In a description or note they show as links.
+| You type | It becomes |
+|--|--|
+| `{{customer}}` | the customer's name |
+| `{{estimate}}` | the estimate number. In a description or note it shows as a link to the estimate. |
+| `{{invoice}}` | the numbers of the issue's invoices. In a description or note they show as links. |
 
 For example, *Estimate {{estimate}} for {{customer}}*. A placeholder with no value yet (no estimate linked) stays as typed and fills in on a later save.
 

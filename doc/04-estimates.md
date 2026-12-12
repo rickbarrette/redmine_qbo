@@ -1,5 +1,7 @@
 # Estimates
 
+{{>toc}}
+
 Estimates are written in Redmine and saved straight to QuickBooks. The editor looks and works like QuickBooks' own estimate screen.
 
 ## Writing an estimate
@@ -20,14 +22,19 @@ QuickBooks works out the sales tax and the estimate number when it's saved.
 
 ### Subtotals
 
-**Add subtotal** adds a subtotal after the last filled line. It totals the lines above it, back to the previous subtotal. Put a subtotal at the end of **each job**: it prints where you placed it, and subtotals also split the estimate into jobs when [work orders are created from it](05-issues-from-estimates.md).
+**Add subtotal** adds a subtotal after the last filled line. It totals the lines above it, back to the previous subtotal.
+
+> [!TIP]
+> Put a subtotal at the end of **each job**: it prints where you placed it, and subtotals also split the estimate into jobs when [work orders are created from it](05-issues-from-estimates.md).
 
 ### Typing fast
 
-* In the product box, **Tab** picks the product your text points to, e.g. `lab` → Labor.
-* Tabbing into the description, quantity or rate selects it, so typing replaces it.
-* Quantity, rate and amount take simple math: `33*1.3`, `(120+15)/2`, or `x` for times.
-* Type `sub`, `subtotal` or `=` in a product box and press Tab or Enter to add a subtotal.
+| Do this | What happens |
+|--|--|
+| **Tab** in the product box | picks the product your text points to, e.g. `lab` → Labor |
+| **Tab** into the description, quantity or rate | selects it, so typing replaces it |
+| `33*1.3`, `(120+15)/2`, or `x` for times | quantity, rate and amount work out the math |
+| `sub`, `subtotal` or `=` in a product box, then **Tab** or **Enter** | adds a subtotal |
 
 ## Templates
 
@@ -55,7 +62,8 @@ An estimate locks so the work doesn't drift from what was quoted:
 * **Billed**: once it's on an invoice, or converted or closed in QuickBooks, it can't be changed. Its page lists the invoices it's on.
 * **Bundles and discounts** can't be edited here. Change those in QuickBooks.
 
-If someone changed the estimate in QuickBooks after you opened it, saving stops and asks you to reload, so nobody's work is overwritten.
+> [!NOTE]
+> If someone changed the estimate in QuickBooks after you opened it, saving stops and asks you to reload, so nobody's work is overwritten.
 
 ## Emailing
 

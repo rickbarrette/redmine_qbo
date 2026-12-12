@@ -25,6 +25,5 @@ QuickBooks keeps the shop's books. Redmine is where the work happens. This plugi
 
 Your shop's own procedures say who does each step and when. If something goes wrong, see [Troubleshooting](10-troubleshooting.md).
 
-## What you can see
-
-Each part needs its own permission, so you may not see every link described here. Ask an administrator if you need one.
+> [!NOTE]
+> Each part needs its own permission, so you may not see every link described here. Ask an administrator if you need one.

@@ -2,7 +2,10 @@
 
 ## "QuickBooks is busy"
 
-QuickBooks sometimes takes too long or gets too many requests at once. **The save may have gone through anyway**: check the estimate, invoice or payment in QuickBooks before trying again, so it isn't entered twice.
+QuickBooks sometimes takes too long or gets too many requests at once.
+
+> [!WARNING]
+> **The save may have gone through anyway**: check the estimate, invoice or payment in QuickBooks before trying again, so it isn't entered twice.
 
 ## Time didn't show up in QuickBooks
 
