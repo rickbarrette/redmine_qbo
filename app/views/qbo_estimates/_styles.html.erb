@@ -34,6 +34,15 @@
   .qbo-address { min-width: 220px; min-height: 4.5em; white-space: pre-line; color: #393a3d; padding: 6px 0; line-height: 1.4; }
   .qbo-estimate-amount { text-align: right; flex-shrink: 0; }
   .qbo-estimate-amount-label { display: block; font-size: .8em; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--qbo-muted); }
+  /* What's still due on a paid-on invoice: amber while owed, green once paid in full */
+  .qbo-invoice-balance { display: inline-flex; flex-direction: column; align-items: flex-end; margin-top: 8px; padding: 6px 12px;
+    border-radius: 6px; border: 1px solid; }
+  .qbo-invoice-balance[hidden] { display: none; }
+  .qbo-invoice-balance-label { font-size: .8em; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .qbo-invoice-balance-value { font-size: 1.6em; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .qbo-invoice-balance-value[hidden] { display: none; }
+  .qbo-invoice-balance-due { background: #fff4e0; border-color: #f0a830; color: #8a4500; }
+  .qbo-invoice-balance-paid { background: #e8f5e5; border-color: var(--qbo-green); color: var(--qbo-green-dark); }
   .qbo-estimate-amount-value { display: block; font-size: 2.6em; font-weight: 700; color: #393a3d; line-height: 1.1; font-variant-numeric: tabular-nums; }
 
   .qbo-estimate-lines-wrap { overflow-x: auto; margin-top: 8px; }
@@ -184,6 +193,7 @@
     .qbo-estimate-sheet { padding: 14px; }
     .qbo-estimate-top { flex-direction: column-reverse; gap: 8px; }
     .qbo-estimate-amount { text-align: left; }
+    .qbo-invoice-balance { align-items: flex-start; }
     .qbo-field-customer input, .qbo-field-email input { width: 100%; }
     .qbo-field-customer, .qbo-field-email { flex: 1 1 100%; }
     .qbo-estimate-totals { width: 100%; }

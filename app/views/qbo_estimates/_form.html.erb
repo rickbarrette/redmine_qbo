@@ -126,8 +126,16 @@
       <div class="qbo-estimate-amount">
         <span class="qbo-estimate-amount-label"><%= l(:label_amount) %></span>
         <span class="qbo-estimate-amount-value" id="qbo-estimate-amount"><%= number_to_currency(form.total || form.subtotal) %></span>
+        <%# Once something's been paid, what's still due stands out under the amount (amber while owed, green once
+            paid in full). On an unlocked invoice it follows the total as it's edited (qbo_estimates/_script). %>
         <% if invoice && form.balance && form.total && form.balance.to_d != form.total.to_d %>
-          <span class="qbo-estimate-amount-label"><%= l(:label_invoice_balance, balance: number_to_currency(form.balance)) %></span>
+          <% due = form.balance.to_d %>
+          <div class="qbo-invoice-balance <%= due.positive? ? 'qbo-invoice-balance-due' : 'qbo-invoice-balance-paid' %>" id="qbo-invoice-balance"
+               data-amount-paid="<%= (form.amount_paid.to_d.to_s('F') if form.unlocked && form.amount_paid) %>"
+               data-due-text="<%= l(:label_invoice_balance_due) %>" data-paid-text="<%= l(:label_invoice_paid_in_full) %>">
+            <span class="qbo-invoice-balance-label"><%= l(due.positive? ? :label_invoice_balance_due : :label_invoice_paid_in_full) %></span>
+            <span class="qbo-invoice-balance-value"<%= ' hidden'.html_safe unless due.positive? %>><%= number_to_currency(due) %></span>
+          </div>
         <% end %>
       </div>
     </div>

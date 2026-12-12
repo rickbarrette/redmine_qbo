@@ -190,6 +190,18 @@ $(function () {
     if (taxed > 0) documentRate = savedTax / taxed;
   }
 
+  // An unlocked invoice's balance due follows its total: the total less what's been paid
+  function updateBalance(total) {
+    var $balance = $('#qbo-invoice-balance');
+    var paid = $balance.data('amountPaid');
+    if (!$balance.length || paid === '' || paid === undefined) return;
+    var due = round(total - parseFloat(paid), 2);
+    var owed = due > 0.004;
+    $balance.toggleClass('qbo-invoice-balance-due', owed).toggleClass('qbo-invoice-balance-paid', !owed);
+    $balance.find('.qbo-invoice-balance-label').text($balance.data(owed ? 'dueText' : 'paidText'));
+    $balance.find('.qbo-invoice-balance-value').text(money.format(due)).prop('hidden', !owed);
+  }
+
   function recalc() {
     var subtotal = 0, taxable = 0, section = 0;
     rows().each(function () {
@@ -234,6 +246,7 @@ $(function () {
     $('#qbo-estimate-taxable-subtotal').text(money.format(round(taxable, 2)));
     $('#qbo-estimate-total').text(money.format(total));
     $('#qbo-estimate-amount').text(money.format(total));
+    updateBalance(total);
   }
 
   // ---- product/service search ----

@@ -110,8 +110,13 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     @fake.add(invoice_doc(balance: '5.02'))
     get '/qbo_invoices/601/edit'
     assert_select '#qbo-zero-balance', 0
+    assert_select '#qbo-invoice-balance.qbo-invoice-balance-due[data-amount-paid=?]', '' do
+      assert_select '.qbo-invoice-balance-label', 'Balance due'
+      assert_select '.qbo-invoice-balance-value', '$5.02'
+    end
     get '/qbo_invoices/601/edit', params: { unlock: 1 }
     assert_select '#qbo-zero-balance[data-amount-paid=?]', '234.98'
+    assert_select '#qbo-invoice-balance[data-amount-paid=?]', '234.98'
   end
 
   def test_editor_gets_the_exact_tax_rate
@@ -136,6 +141,14 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     get '/qbo_invoices/601/edit'
     assert_select '.qbo-estimate-discount'
     assert_select '#qbo-zero-balance', 0
+    assert_select '#qbo-invoice-balance', 0
+  end
+
+  def test_paid_invoice_shows_paid_in_full
+    login_with(:write_invoices)
+    @fake.add(invoice_doc(balance: '0'))
+    get '/qbo_invoices/601/edit'
+    assert_select '#qbo-invoice-balance.qbo-invoice-balance-paid .qbo-invoice-balance-label', 'Paid in full'
   end
 
   def test_import_options
