@@ -46,6 +46,10 @@
                saved_subtotal: (form.persisted? ? form.subtotal.to_s('F') : ''),
                saved_tax: form.total_tax.to_s,
                discount: form.discount.to_s,
+               # The rate to estimate sales tax with until QuickBooks taxes the document (SalesTax), and
+               # whether the customer pays sales tax
+               tax_rate: RedmineQboBilling::SalesTax.format(RedmineQboBilling::SalesTax.default_rate),
+               customer_taxable: RedmineQboBilling::SalesTax.customer_taxable?(customer),
                # New estimates: moving the estimate date moves the default expiration date with it
                expiration_days: (form.persisted? || invoice ? 0 : RedmineQboBilling::EstimateWriter.expiration_days),
                warn_unsaved: User.current.pref.warn_on_leaving_unsaved != '0',
@@ -331,7 +335,8 @@
         <tr>
           <th><%= l(:label_sales_tax) %></th>
           <td id="qbo-estimate-tax"
-              data-pending-text="<%= l(:text_tax_calculated_by_quickbooks) %>"><%= form.total_tax ? number_to_currency(form.total_tax) : l(:text_tax_calculated_by_quickbooks) %></td>
+              data-pending-text="<%= l(:text_tax_calculated_by_quickbooks) %>"
+              data-estimated-title="<%= l(:text_tax_estimated) %>"><%= form.total_tax ? number_to_currency(form.total_tax) : l(:text_tax_calculated_by_quickbooks) %></td>
         </tr>
         <tr class="qbo-estimate-total">
           <th><%= l(:label_estimate_total) %></th>

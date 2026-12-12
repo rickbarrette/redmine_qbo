@@ -38,6 +38,12 @@ $(function () {
   var savedTax = $form.data('savedTax') === '' ? null : parseFloat($form.data('savedTax'));
   // The discount QuickBooks took off when the document was last saved (the tax shown is for that discount)
   var savedDiscount = $form.data('discount') === '' ? 0 : parseFloat($form.data('discount'));
+  // Sales tax is estimated here until QuickBooks works it out on save: at the document's own rate (its saved
+  // tax over what was taxed, see learnDocumentRate), else the plugin's rate (the setting, or learned from the
+  // latest taxed invoice or estimate) for a taxable customer, 0 for a tax-exempt one. null: no rate to go by.
+  var defaultRate = $form.data('taxRate') === '' || $form.data('taxRate') === undefined ? null : parseFloat($form.data('taxRate')) / 100;
+  var customerTaxable = $form.data('customerTaxable') !== false;
+  var documentRate = null;
   var $discountValue = $('#qbo_estimate_discount_value');
   var $discountType = $('#qbo_estimate_discount_type');
   var locked = $form.find('.qbo-estimate-sheet').prop('disabled');
@@ -140,6 +146,44 @@ $(function () {
     return $discountType.val() === 'percent' ? round(subtotal * value / 100, 2) : round(value, 2);
   }
 
+  // The rate the tax is estimated at, or null
+  function taxRate() {
+    if (documentRate !== null) return documentRate;
+    if (!customerTaxable) return 0;
+    return defaultRate !== null && !isNaN(defaultRate) ? defaultRate : null;
+  }
+
+  // The amount taxed: the taxable lines less their share of the discount (QuickBooks takes the discount off
+  // before tax, spread over all the lines)
+  function taxedAmount(subtotal, taxable, discount) {
+    if (subtotal <= 0 || taxable <= 0) return 0;
+    return Math.max(taxable - discount * taxable / subtotal, 0);
+  }
+
+  // The lines' subtotal and taxable subtotal
+  function lineTotals() {
+    var subtotal = 0, taxable = 0;
+    rows().each(function () {
+      var $row = $(this);
+      if (isSubtotal($row)) return;
+      var amount = lineAmount($row);
+      if (amount === null || isNaN(amount)) return;
+      subtotal += amount;
+      if ($row.find('.qbo-line-taxable').is(':checked')) taxable += amount;
+    });
+    return { subtotal: round(subtotal, 2), taxable: round(taxable, 2) };
+  }
+
+  // A saved document's own rate: QuickBooks' tax over the amount it taxed (0 for a tax-exempt customer). Only
+  // while the lines are still the saved ones (e.g. not a restored draft).
+  function learnDocumentRate() {
+    if (savedTax === null || isNaN(savedTax) || savedSubtotal === null) return;
+    var totals = lineTotals();
+    if (Math.abs(totals.subtotal - savedSubtotal) >= 0.005) return;
+    var taxed = taxedAmount(totals.subtotal, totals.taxable, savedDiscount);
+    if (taxed > 0) documentRate = savedTax / taxed;
+  }
+
   function recalc() {
     var subtotal = 0, taxable = 0, section = 0;
     rows().each(function () {
@@ -166,12 +210,18 @@ $(function () {
     var discount = discountAmount(subtotal);
     $('#qbo-estimate-discount').text(discount > 0 ? '-' + money.format(discount) : '');
     var total = round(subtotal - discount, 2);
+    var rate = taxRate();
     if (savedTax !== null && savedSubtotal !== null && Math.abs(subtotal - savedSubtotal) < 0.005 &&
         Math.abs(discount - savedDiscount) < 0.005) {
-      $tax.text(money.format(savedTax)).removeClass('qbo-pending');
+      $tax.text(money.format(savedTax)).removeClass('qbo-pending qbo-estimated').removeAttr('title');
       total = round(total + savedTax, 2);
+    } else if (rate !== null) {
+      var tax = round(taxedAmount(subtotal, round(taxable, 2), discount) * rate, 2);
+      $tax.text('≈ ' + money.format(tax)).removeClass('qbo-pending').addClass('qbo-estimated')
+          .attr('title', $tax.data('estimatedTitle'));
+      total = round(total + tax, 2);
     } else {
-      $tax.text($tax.data('pendingText')).addClass('qbo-pending');
+      $tax.text($tax.data('pendingText')).addClass('qbo-pending').removeClass('qbo-estimated').removeAttr('title');
     }
 
     $('#qbo-estimate-subtotal').text(money.format(subtotal));
@@ -611,6 +661,11 @@ $(function () {
         var fieldId = $(this).data('qboFieldId');
         window.qboEditor.setFieldOptions(fieldId, (info.field_options || {})[String(fieldId)]);
       });
+      // Another customer may be taxed differently: estimate at their rate until QuickBooks taxes it again
+      customerTaxable = info.taxable !== false;
+      documentRate = null;
+      savedTax = null;
+      recalc();
       $form.trigger('qbo:customer-changed', [{ customer_id: id, info: info }]);
     });
   });
@@ -986,6 +1041,7 @@ $(function () {
   });
 
   rows().each(function () { tidyNumbers($(this)); });
+  learnDocumentRate();
 
   // Locked documents (billed, paid, bundles) are shown read-only, but each description still grows to show every line
   if (locked) {

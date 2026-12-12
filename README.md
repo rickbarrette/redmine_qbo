@@ -141,7 +141,7 @@ An estimate, invoice or payment deleted in QuickBooks is removed from Redmine wh
 * Lines work like QuickBooks: the product list opens when the box is clicked, picking a product fills in its description, rate and tax, typing an amount works out the rate, a spare empty line is always at the bottom, and lines are reordered by dragging them by the handle. Holding a dragged line near the top of the window, or just above the Save bar, scrolls the page, so a line can be moved past what's on screen.
 * A line with a description but no product or rate is saved as a description-only line, e.g. the estimate notes on the first line.
 * **Add subtotal** puts a subtotal line after the last filled line. A subtotal totals the lines above it, back to the previous subtotal, and can be dragged like any line. It's saved the way QuickBooks saves subtotals from its own screen, as a line reading "Subtotal: $342.60" that prints where it was placed, so the PDF keeps its layout.
-* Sales tax is worked out by QuickBooks when the estimate is saved.
+* Sales tax is worked out by QuickBooks when the estimate is saved. Until then it's estimated, shown with ≈ and taken after the discount like QuickBooks does. A saved document uses its own rate (the tax QuickBooks charged over what it taxed). Anything else uses the **Sales tax rate** setting, or, left blank, the rate QuickBooks charged on the latest taxed invoice or estimate (cached for 12 hours). Customers QuickBooks marks not taxable get no tax.
 
 ### Invoices
 
@@ -260,6 +260,7 @@ Administration → Items lists the QuickBooks product/service list (synced from 
 
 2. Settings (Administration -> Plugins -> Configure)
     * **Estimates expire after (days)**: new estimates get an expiration date this many days after the estimate date (e.g. 30). Leave blank for none.
+    * **Sales tax rate**: the percent the estimate and invoice editor estimates sales tax with until QuickBooks works it out on save. Leave blank to use the rate learned from the latest taxed invoice or estimate (shown beside the box).
     * **Import time and estimates from the last (days)**: the invoice import hides billable time and open estimates older than this (default 30; they can still be shown). 0 shows everything.
     * **Labor products/services** (e.g. Labor): one list used three ways. An estimate's lines with them can become issues (their quantities are also the estimate's labor hours, which an appointment's hours can't be less than); an invoice's lines with them are offered under Replace these lines when time is imported; and their quantities are the hours on estimates and invoices in the business report. While none are chosen, products/services named Labor are used.
     * **Issues from estimates**: the default project and the default tracker.

@@ -131,6 +131,7 @@ class QboEstimatesController < ApplicationController
       name: customer.name,
       email: RedmineQboBilling::EstimateWriter.customer_email(customer),
       billing_address: RedmineQboBilling::EstimateWriter.customer_address(customer),
+      taxable: RedmineQboBilling::SalesTax.customer_taxable?(customer),
       field_options: RedmineQboBilling.field_options(customer)
     }
     # A new invoice warns about the customer's open issues

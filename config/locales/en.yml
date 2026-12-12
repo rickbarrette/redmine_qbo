@@ -204,6 +204,7 @@ en:
   label_rate: "Rate"
   label_sales_person: "Sales person"
   label_sales_tax: "Sales tax"
+  label_sales_tax_rate: "Sales tax rate"
   label_subtotal: "Subtotal"
   label_tax: "Tax"
   label_taxable_subtotal: "Taxable subtotal"
@@ -227,6 +228,9 @@ en:
   text_quickbooks_settings_unavailable: "QuickBooks' estimate settings couldn't be read, so custom fields and the default message are missing. Check the QuickBooks connection."
   text_separate_emails_with_comma: "Separate emails with a comma"
   text_tax_calculated_by_quickbooks: "Calculated by QuickBooks when saved"
+  text_tax_estimated: "Estimated. QuickBooks works out the exact tax when saved."
+  text_sales_tax_rate_learned: "Used to estimate the tax on estimates and invoices until QuickBooks works it out on save. Leave blank to use the rate QuickBooks charged on the latest taxed invoice or estimate (%{rate}%)."
+  text_sales_tax_rate_none: "Used to estimate the tax on estimates and invoices until QuickBooks works it out on save. Left blank, it's learned from the latest taxed invoice or estimate (none found yet)."
 
   # QuickBooks product/service list and income accounts
   field_classification: "Classification"

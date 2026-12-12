@@ -195,6 +195,7 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     login_with(:write_estimates)
     get '/qbo_estimates/customer_info', params: { customer_id: 9101 }
     assert_equal 'Jane Customer', JSON.parse(response.body)['name']
+    assert_equal true, JSON.parse(response.body)['taxable']
     get '/qbo_estimates/customer_info', params: { customer_id: 424_242 }
     assert_response :not_found
     get '/qbo_estimates/customer_info', params: { customer_id: 9101, document: 'invoice' }

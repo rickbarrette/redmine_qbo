@@ -11,6 +11,15 @@
                          min: 0, step: 1, size: 6 %>
     <em class="info"><%= l(:text_import_days) %></em>
   </p>
+  <%# The editor estimates sales tax before QuickBooks works it out on save (RedmineQboBilling::SalesTax); blank
+      uses the rate learned from the latest taxed invoice or estimate %>
+  <% learned_tax = RedmineQboBilling::SalesTax.format(RedmineQboBilling::SalesTax.learned_rate) %>
+  <p>
+    <label for="settings_sales_tax_rate"><%= l(:label_sales_tax_rate) %></label>
+    <%= text_field_tag 'settings[sales_tax_rate]', @settings['sales_tax_rate'], id: 'settings_sales_tax_rate',
+                       size: 6, inputmode: 'decimal', placeholder: learned_tax %> %
+    <em class="info"><%= learned_tax.present? ? l(:text_sales_tax_rate_learned, rate: learned_tax) : l(:text_sales_tax_rate_none) %></em>
+  </p>
   <%# Labor: issues from estimates, lines imported time replaces on invoices, and hours for the business report.
       While none are chosen, items named "Labor" are used and shown selected. %>
   <p>
