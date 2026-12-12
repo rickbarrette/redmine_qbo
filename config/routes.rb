@@ -25,8 +25,9 @@ post 'employees/check_users', to: 'employees#check_users', as: :employees_check_
 post 'qbo/webhook', to: 'qbo#webhook'
 
 # Estimate & Invoice PDF
-get 'estimates/:id', to: 'estimates#show', as: :estimate
+# The search (by number) comes first, or estimates/:id would take "doc" as the id
 get 'estimates/doc/', to: 'estimates#doc', as: :estimate_doc
+get 'estimates/:id', to: 'estimates#show', as: :estimate
 get 'invoices/:id', to: 'invoices#show', as: :invoice
 
 #manual billing

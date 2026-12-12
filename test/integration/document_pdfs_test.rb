@@ -58,7 +58,13 @@ class DocumentPdfsTest < Redmine::IntegrationTest
       assert_equal 'application/pdf', response.media_type
       assert_match 'estimate 1069.pdf', response.headers['Content-Disposition']
       get '/estimates/doc', params: { search: '1069' }
-      assert_response :success, permission
+      if permission == :write_estimates
+        # Writers go to the estimate in Redmine
+        assert_redirected_to '/qbo_estimates/599/edit'
+      else
+        assert_response :success, permission
+        assert_equal 'application/pdf', response.media_type
+      end
     end
   end
 

@@ -20,8 +20,11 @@ class EstimatesController < ApplicationController
   # Syncing is admin-only
   before_action :require_admin, only: :sync
   
-  # Displays the estimate PDF in the browser or redirects with an error if not found.
+  # The estimate search (by number): like the estimate links, users who may write estimates go to the estimate
+  # in Redmine; everyone else gets the PDF (load_estimate has already checked they may open it)
   def doc
+    return redirect_to(edit_qbo_estimate_path(@estimate.id)) if User.current.logged? && RedmineQboBilling.writer?
+
     render_pdf(@estimate)
   end
 

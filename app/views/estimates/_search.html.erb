@@ -1,4 +1,5 @@
 <%= form_tag(estimate_doc_path, method: "get", id: "estimate-search-form") do %>
     <%= text_field_tag :search, params[:search], placeholder: t(:label_search_estimates), autocomplete: "off" %>
-    <%= submit_tag t(:label_search), formtarget: "_blank" %>
+    <%# Writers go to the estimate in Redmine (same tab); everyone else gets the PDF in a new tab (EstimatesController#doc) %>
+    <%= submit_tag t(:label_search), formtarget: (RedmineQboBilling.writer? ? nil : "_blank") %>
 <% end %>
