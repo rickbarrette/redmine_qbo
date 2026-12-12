@@ -7,6 +7,8 @@ When the work on an estimate is going ahead, **Create issues** turns its labor l
 3. Fill in any fields that apply to all of them.
 4. Click **Create issues** at the bottom of the page.
 
+Once every labor line has a work order, **Create issues** (and the **+** for subtasks) no longer shows.
+
 ## Subtasks of an existing work order
 
 To create the work orders as **subtasks** of one that's already open (for example the repairs found by a diagnostic), open that work order and click the **+** next to its estimate (**Create subtasks from estimate**). The new work orders get its customer, and the shared fields start from its values.

@@ -9,7 +9,7 @@
 
 * **From an estimate**: click **Create invoice** on the estimate's page. The invoice starts with the estimate's customer, lines and subtotals.
 * **Blank**: click **Create invoice** on the customer page.
-* **Edit** next to an invoice on the customer page opens it.
+* To open an invoice later, click its number on the customer page or the work order. The PDF icon beside the number opens its PDF. Without permission to write invoices, the number opens the PDF.
 
 The due date comes from the customer's terms in QuickBooks, unless you pick one.
 

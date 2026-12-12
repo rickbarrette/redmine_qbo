@@ -12,6 +12,8 @@ Estimates are written in Redmine and saved straight to QuickBooks. The editor lo
 
 QuickBooks works out the sales tax and the estimate number when it's saved.
 
+To open an estimate later, click its number on the customer page or the work order. The PDF icon beside the number opens its PDF. Without permission to write estimates, the number opens the PDF.
+
 ### Lines
 
 * Picking a product fills in its description, rate and tax.
