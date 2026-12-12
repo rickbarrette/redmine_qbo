@@ -167,6 +167,27 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     assert_equal BigDecimal('180'), Writer.estimated_total(form(lines: [Form::Line.new(item_id: '1', rate: '180')]), remote)
   end
 
+  # Invoice #1127 on the sandbox: $665.09 of lines ($315.09 taxable at 9.5%, $29.93 tax), $690 paid, and Zero
+  # the balance's $4.81 discount. Scaling the rounded tax gave $689.99 and refused the save; QuickBooks charges
+  # $29.72 and the total is exactly $690.
+  def test_estimated_total_at_the_exact_tax_percent
+    detail = Quickbooks::Model::TaxLineDetail.new
+    detail.tax_percent = BigDecimal('9.5')
+    detail.net_amount_taxable = BigDecimal('315.09')
+    line = Quickbooks::Model::TaxLine.new
+    line.tax_line_detail = detail
+    remote = invoice
+    remote.total = BigDecimal('695.02')
+    remote.txn_tax_detail.total_tax = BigDecimal('29.93')
+    remote.txn_tax_detail.lines = [line]
+    lines = [Form::Line.new(item_id: '1', rate: '7.10', taxable: '1'), Form::Line.new(item_id: '2', rate: '307.99', taxable: '1'),
+             Form::Line.new(item_id: '3', quantity: '14', rate: '25', taxable: '0')]
+    edited = form(lines: lines)
+    edited.discount_type = 'amount'
+    edited.discount_value = '4.81'
+    assert_equal BigDecimal('690.00'), Writer.estimated_total(edited, remote)
+  end
+
   # ---- saving ----
 
   def test_create_closes_its_estimates_and_credits_their_sales_person

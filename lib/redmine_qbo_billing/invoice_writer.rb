@@ -237,10 +237,21 @@ module RedmineQboBilling
       raise Error, I18n.t(:error_invoice_below_paid, total: money(total), paid: money(paid))
     end
 
-    # The invoice's new total, before QuickBooks works out the tax: the lines less the discount, plus the tax
-    # it had, scaled to the new amount (the same lines give exactly the old total)
+    # The invoice's new total, before QuickBooks works out the tax: the lines less the discount, plus the tax.
+    # Taxed at the exact percent QuickBooks charged on it (its tax lines) on the taxable lines less their share
+    # of the discount, as QuickBooks works it out (and the editor's Zero the balance); otherwise the tax it had,
+    # scaled to the new amount (the same lines give exactly the old total).
     def estimated_total(form, remote)
       before_tax = form.subtotal - form.discount_amount
+      rate = SalesTax.rate_of(remote)
+      if rate && BigDecimal(remote.txn_tax_detail&.total_tax.to_s.presence || '0').positive?
+        subtotal = form.subtotal
+        taxable = form.filled_lines.select(&:taxable?).sum(BigDecimal('0'), &:amount)
+        taxed = subtotal.positive? ? taxable - form.discount_amount * taxable / subtotal : BigDecimal('0')
+        tax = ([taxed, BigDecimal('0')].max * rate / 100).round(2, BigDecimal::ROUND_HALF_UP)
+        return (before_tax + tax).round(2)
+      end
+
       old_tax = BigDecimal(remote.txn_tax_detail&.total_tax.to_s.presence || '0')
       old_before_tax = BigDecimal(remote.total.to_s) - old_tax
       return before_tax if old_tax.zero? || old_before_tax <= 0
