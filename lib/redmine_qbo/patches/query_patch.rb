@@ -28,12 +28,14 @@ module RedmineQbo
       end
       
       # Add qbo options to the aviable columns
+      # Redmine builds its list first (custom fields, spent time); setting @available_columns before
+      # calling super made Redmine return early and leave those columns out
       def available_columns
-        unless @available_columns
-          @available_columns = self.class.available_columns.dup
-          @available_columns << QueryColumn.new(:customer, sortable: "#{Issue.table_name}.customer_id", groupable: true, caption: :field_customer)
-        end
-        super
+        return @available_columns if @available_columns
+
+        columns = super
+        columns << QueryColumn.new(:customer, sortable: "#{Issue.table_name}.customer_id", groupable: true, caption: :field_customer)
+        columns
       end
       
       # Add customers to filters
@@ -59,4 +61,4 @@ module RedmineQbo
       end
     end
   end
-end
+en

@@ -13,13 +13,14 @@ module RedmineQbo
     module TimeEntryQueryPatch
       extend ActiveSupport::Concern
 
-      # Add QBO options to columns
+      # Add QBO options to columns, after Redmine's own list (custom fields): setting
+      # @available_columns before calling super made Redmine return early and leave those out
       def available_columns
-        unless @available_columns
-          @available_columns = self.class.available_columns.dup
-          @available_columns << QueryColumn.new(:billed, sortable: "#{TimeEntry.table_name}.billed", groupable: "#{TimeEntry.table_name}.billed", caption: :field_billed)
-        end
-        super
+        return @available_columns if @available_columns
+
+        columns = super
+        columns << QueryColumn.new(:billed, sortable: "#{TimeEntry.table_name}.billed", groupable: "#{TimeEntry.table_name}.billed", caption: :field_billed)
+        columns
       end
       
       # Add QBO options to the filter
