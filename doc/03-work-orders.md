@@ -30,6 +30,9 @@ The time then waits in QuickBooks, ready to be [imported into an invoice](06-inv
 A subject, description or note can contain placeholders that fill themselves in when the work order is saved. This is mostly used in issue templates:
 
 * `{{customer}}`: the customer's name
-* `{{estimate}}`: the estimate number
+* `{{estimate}}`: the estimate number. In a description or note it shows as a link to the estimate.
+* `{{invoice}}`: the numbers of the issue's invoices. In a description or note they show as links.
 
 For example, *Estimate {{estimate}} for {{customer}}*. A placeholder with no value yet (no estimate linked) stays as typed and fills in on a later save.
+
+To link any estimate or invoice by its number, type `{{estimate(1068)}}` or `{{invoice(1234)}}`. Issues created from an estimate link it this way in their description.

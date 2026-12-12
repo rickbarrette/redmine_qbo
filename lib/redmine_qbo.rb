@@ -39,6 +39,8 @@ module RedmineQbo
 
     # === Wiki: {{qbo_doc(...)}} and {{qbo_doc_index}} show the staff guide in doc/ (see Docs) ===
     RedmineQbo::DocMacros.register
+    # === Wiki: {{estimate(1068)}} and {{invoice(1234)}} link those documents (see DocumentMacros) ===
+    RedmineQbo::DocumentMacros.register
 
     # === Billing: estimates, invoices, payments, items and accounts ===
     RedmineQboBilling.setup

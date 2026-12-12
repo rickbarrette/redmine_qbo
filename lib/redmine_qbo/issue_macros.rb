@@ -10,18 +10,22 @@
 
 module RedmineQbo
   # Fills {{name}} macros in an issue's subject and description (e.g. from an issue template:
-  # "Estimate {{estimate}} for {{customer}}") when the issue is saved. Built in: {{customer}} and
-  # {{estimate}}. Other plugins add their own through the :qbo_issue_macros hook (e.g.
+  # "Estimate {{estimate}} for {{customer}}") when the issue is saved. Built in: {{customer}}, {{estimate}} and
+  # {{invoice}} (all of the issue's invoices, e.g. "1234, 1235"). Other plugins add their own through the :qbo_issue_macros hook (e.g.
   # redmine_qbo_vehicles' {{vehicle}}).
   #
   # A macro without a value yet (no estimate linked) stays as typed, so it fills on a later save.
   # Names nobody provides are left alone, which keeps Redmine's own wiki macros such as {{toc}} working.
+  #
+  # In the description and notes (wiki text) {{estimate}} becomes {{estimate(1068)}} and {{invoice}}
+  # {{invoice(1234)}}, which show as links (see DocumentMacros); in the subject they're the plain numbers.
   #
   # Issue notes are filled too (e.g. from a note template), when the note is saved or edited; see
   # Patches::JournalPatch. A note isn't saved again later, so a macro without a value stays as typed there.
   module IssueMacros
     PATTERN = /\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/i
     FIELDS = %i[subject description].freeze
+    WIKI_FIELDS = %i[description].freeze
 
     module_function
 
@@ -33,7 +37,7 @@ module RedmineQbo
       return if known.empty?
 
       texts.each do |field, text|
-        filled = substitute(text, known)
+        filled = substitute(text, WIKI_FIELDS.include?(field) ? wiki_values(known) : known)
         issue.send("#{field}=", filled) unless filled == text
       end
     end
@@ -43,7 +47,23 @@ module RedmineQbo
       return text unless text.to_s.match?(PATTERN)
 
       known = values(issue)
-      known.empty? ? text : substitute(text, known)
+      known.empty? ? text : substitute(text, wiki_values(known))
+    end
+
+    # The values for wiki text: the estimate and invoices as their link macros
+    def wiki_values(known)
+      linked = known.dup
+      linked['estimate'] = "{{estimate(#{known['estimate']})}}" if known['estimate']
+      if known['invoice']
+        linked['invoice'] = known['invoice'].split(', ').map { |number| "{{invoice(#{number})}}" }.join(', ')
+      end
+      linked
+    end
+
+    def invoice_numbers(issue)
+      return [] unless issue.respond_to?(:invoices)
+
+      issue.invoices.order(:txn_date, :id).map { |invoice| invoice.doc_number.to_s.strip }.reject(&:empty?)
     end
 
     def substitute(text, known)
@@ -54,7 +74,8 @@ module RedmineQbo
     def values(issue)
       found = {
         'customer' => issue.customer&.name,
-        'estimate' => issue.estimate&.to_s
+        'estimate' => issue.estimate&.to_s,
+        'invoice' => invoice_numbers(issue).join(', ')
       }
       Redmine::Hook.call_hook(:qbo_issue_macros, { issue: issue }).each do |result|
         next unless result.is_a?(Hash)

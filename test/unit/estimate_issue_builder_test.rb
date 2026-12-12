@@ -66,7 +66,7 @@ class EstimateIssueBuilderTest < ActiveSupport::TestCase
     assert_equal ['Install Lift Kit', 'Diagnose Noise'], created.map(&:subject)
     issue = created.first.reload
     assert_equal [598, 9101, 1.5, Date.new(2026, 11, 23)], [issue.estimate_id, issue.customer_id, issue.estimated_hours, issue.start_date]
-    assert_match 'Estimate #1068', issue.description
+    assert_match 'Estimate {{estimate(1068)}}', issue.description
     assert_equal 2, QboEstimateLineIssue.where(estimate_id: 598).count
     assert issue.relations.any? { |r| r.other_issue(issue) == created.last }
 
@@ -169,7 +169,7 @@ class EstimateIssueBuilderTest < ActiveSupport::TestCase
     RedmineQboBilling::IssueTemplateSupport.stubs(:find).returns(template('jl', 'Template body IAW Estimate #{{estimate}}'))
     created = Builder.new(@estimate).create_issues(project: @project, rows: rows(21, template: 'jl'), author: @author)
     description = created.first.reload.description
-    assert description.start_with?('Template body IAW Estimate #1068')
+    assert description.start_with?('Template body IAW Estimate #{{estimate(1068)}}')
     assert_match "Severe play in ball joints", description
     assert_match "1 × **TF JL Ball Joints** — Ball joint kit; 3452010", description
     assert_operator description.index('Template body'), :<, description.index('TF JL Ball Joints')
@@ -188,7 +188,7 @@ class EstimateIssueBuilderTest < ActiveSupport::TestCase
   def test_the_default_description_gets_them_too
     estimate_with_jobs
     description = Builder.new(@estimate).create_issues(project: @project, rows: rows(24), author: @author).first.reload.description
-    assert_match 'Estimate #1068', description
+    assert_match 'Estimate {{estimate(1068)}}', description
     assert_match 'Running boards', description
   end
 

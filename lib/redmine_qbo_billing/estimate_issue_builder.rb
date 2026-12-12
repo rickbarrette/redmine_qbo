@@ -291,7 +291,7 @@ module RedmineQboBilling
 
     def default_description
       defaults[:description].presence ||
-        "The purpose of this work is to bill the time spent on this issue for Estimate ##{estimate.doc_number}"
+        "The purpose of this work is to bill the time spent on this issue for Estimate {{estimate(#{estimate.doc_number})}}"
     end
   end
 end

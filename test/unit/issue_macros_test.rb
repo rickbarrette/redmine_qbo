@@ -47,7 +47,7 @@ class IssueMacrosTest < ActiveSupport::TestCase
     @issue.customer = @customer
     @issue.estimate = @estimate
     assert @issue.save, @issue.errors.full_messages.join(', ')
-    assert_equal "Estimate 1068 for Jane Customer.\r\n{{toc}} {{unknown}}", @issue.reload.description
+    assert_equal "Estimate {{estimate(1068)}} for Jane Customer.\r\n{{toc}} {{unknown}}", @issue.reload.description
   end
 
   def test_a_macro_without_a_value_waits_for_a_later_save
@@ -58,7 +58,7 @@ class IssueMacrosTest < ActiveSupport::TestCase
 
     @issue.estimate = @estimate
     @issue.save!
-    assert_equal 'Estimate 1068 for Jane Customer', @issue.reload.description
+    assert_equal 'Estimate {{estimate(1068)}} for Jane Customer', @issue.reload.description
   end
 
   def test_the_subject_too
@@ -91,14 +91,14 @@ class IssueMacrosTest < ActiveSupport::TestCase
     @issue.save!
     @issue.init_journal(User.find(1), 'Called {{customer}} about estimate {{estimate}}')
     @issue.save!
-    assert_equal 'Called Jane Customer about estimate 1068', @issue.journals.order(:id).last.notes
+    assert_equal 'Called Jane Customer about estimate {{estimate(1068)}}', @issue.journals.order(:id).last.notes
   end
 
   def test_a_note_uses_values_set_in_the_same_save
     @issue.init_journal(User.find(1), 'Estimate {{estimate}}')
     @issue.estimate = @estimate
     @issue.save!
-    assert_equal 'Estimate 1068', @issue.journals.order(:id).last.notes
+    assert_equal 'Estimate {{estimate(1068)}}', @issue.journals.order(:id).last.notes
   end
 
   def test_an_edited_note_is_filled
@@ -117,5 +117,23 @@ class IssueMacrosTest < ActiveSupport::TestCase
     MacroHook.value = '2018 Jeep Wrangler'
     journal = Journal.create!(journalized: @issue, user: User.find(1), notes: 'Test drove the {{truck}}')
     assert_equal 'Test drove the 2018 Jeep Wrangler', journal.reload.notes
+  end
+
+  def test_invoices_fill_as_links_in_the_description_and_numbers_in_the_subject
+    Invoice.where(id: [9611, 9612]).delete_all
+    first = Invoice.create!(id: 9611, doc_number: '1234', txn_date: Date.new(2026, 12, 1), customer_id: CUSTOMER_ID)
+    second = Invoice.create!(id: 9612, doc_number: '1235', txn_date: Date.new(2026, 12, 2), customer_id: CUSTOMER_ID)
+    @issue.subject = 'Billed {{invoice}}'
+    @issue.description = 'See {{invoice}}'
+    @issue.save!
+    assert_equal 'See {{invoice}}', @issue.reload.description
+
+    @issue.invoices = [second, first]
+    @issue.save!
+    @issue.reload
+    assert_equal 'Billed 1234, 1235', @issue.subject
+    assert_equal 'See {{invoice(1234)}}, {{invoice(1235)}}', @issue.description
+  ensure
+    @issue.invoices.clear
   end
 end
