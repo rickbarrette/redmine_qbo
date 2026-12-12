@@ -171,6 +171,9 @@
     .qbo-estimate-lines tr.qbo-line-subtotal td.qbo-line-tax { display: none; }
     .qbo-estimate-lines input[type=text], .qbo-estimate-lines textarea { border-color: var(--qbo-border); background: #fff; }
     .qbo-line-remove-button { visibility: visible; }
+    /* Bottom bar: every button in one wrapping group, each row filled, so it takes two rows instead of three */
+    .qbo-estimate-actions-save { display: contents; }
+    .qbo-estimate-actions .qbo-button { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
   }
 
   @media (max-width: 899px) {
@@ -180,7 +183,9 @@
     .qbo-field-customer input, .qbo-field-email input { width: 100%; }
     .qbo-field-customer, .qbo-field-email { flex: 1 1 100%; }
     .qbo-estimate-totals { width: 100%; }
-    .qbo-estimate-actions { padding: 10px 14px; }
+    /* The buttons wrap onto more rows instead of running off the right edge */
+    .qbo-estimate-actions { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+    .qbo-estimate-actions-save { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   }
 </style>
 <%= render partial: 'qbo_estimates/status_styles' %>
