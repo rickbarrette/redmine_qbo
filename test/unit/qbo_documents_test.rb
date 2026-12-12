@@ -99,6 +99,18 @@ class QboDocumentsTest < ActiveSupport::TestCase
     assert_equal [9402], Estimate.find_events('qbo_estimates', viewer, nil, nil, limit: 1).map(&:id)
   end
 
+  # Writers land on the editor; everyone else gets the PDF
+  def test_activity_links_writers_to_the_editor
+    est = estimate(9401)
+    inv = invoice(9501)
+    User.stubs(:current).returns(user(:view_customers))
+    assert_equal({ controller: 'estimates', action: 'show', id: 9401 }, est.event_url)
+    assert_equal({ controller: 'invoices', action: 'show', id: 9501 }, inv.event_url)
+    User.stubs(:current).returns(user(:write_estimates, :write_invoices))
+    assert_equal({ controller: 'qbo_estimates', action: 'edit', id: 9401 }, est.event_url)
+    assert_equal({ controller: 'qbo_invoices', action: 'edit', id: 9501 }, inv.event_url)
+  end
+
   def test_activity_datetime
     record = estimate(9401, txn_date: Date.new(2026, 11, 10))
     assert_equal Time.local(2026, 11, 10, 12), record.activity_datetime

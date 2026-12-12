@@ -21,7 +21,8 @@ class Invoice < QboBaseModel
   qbo_activity 'qbo_invoices', icon: 'qbo-invoice', permissions: %i[view_customers write_invoices],
                title: ->(i) { I18n.t(:label_activity_invoice, number: i.doc_number, customer: i.activity_customer) },
                description: ->(i) { i.activity_description },
-               url: ->(i) { { controller: 'invoices', action: 'show', id: i.id } }
+               # The invoice editor for those who may write invoices, else its PDF
+               url: ->(i) { RedmineQboBilling.invoice_writer? ? { controller: 'qbo_invoices', action: 'edit', id: i.id } : { controller: 'invoices', action: 'show', id: i.id } }
 
   # Return the invoice's document number as its string representation
   def to_s
