@@ -24,8 +24,15 @@ class WebhookProcessJob < ActiveJob::Base
   def perform(raw_body)
     log "Received webhook: #{raw_body}"
     data = JSON.parse(raw_body)
+    realm_id = Qbo.first&.realm_id.to_s
 
     data.fetch('eventNotifications', []).each do |notification|
+      # Only events for the company this Redmine is connected to. Another company's ids would
+      # match unrelated records here, and its deletes would remove them.
+      unless realm_id.present? && notification['realmId'].to_s == realm_id
+        log "Skipped events for company #{notification['realmId'].inspect}: connected to #{realm_id.presence || 'none'}"
+        next
+      end
       entities = notification.dig('dataChangeEvent', 'entities') || []
 
       entities.each do |entity|

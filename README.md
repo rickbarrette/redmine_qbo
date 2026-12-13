@@ -107,10 +107,14 @@ The Intuit app keys can come from the server instead of the plugin settings page
 | `QBO_CLIENT_SECRET` | Intuit QBO OAuth2 Client Secret |
 | `QBO_WEBHOOK_TOKEN` | Intuit QBO Webhook Token |
 | `QBO_OAUTH_CALLBACK_URL` | The OAuth return address, normally `https://<host name>/qbo/oauth_callback` |
+| `QBO_ROUTER_URL` | Where to confirm the connected company to the router. Defaults to the origin of `QBO_OAUTH_CALLBACK_URL` |
+| `QBO_ROUTER_SECRET` | Signs that confirmation. Required with `QBO_OAUTH_CALLBACK_URL`; only the servers have it |
 
 An Intuit app accepts only the return addresses registered with it. With `QBO_OAUTH_CALLBACK_URL` set, every Redmine sends Intuit the same address: a router that passes the callback on to the right Redmine's `/qbo/oauth_callback`, keeping its query (`code`, `realmId`, `state`). To tell the router where to go, the `state` then ends with `~` and this Redmine's host name setting (`<random>~acme.example.com`). The router should only forward to hosts it knows. The token exchange sends the same return address, as Intuit requires. Without the variable nothing changes.
 
-Webhooks work the same way: Intuit posts to the one address registered with the app, and the router splits the events by `realmId` and forwards each Redmine its own, signed with the same webhook token.
+Connecting then saves the connection only after two checks. First, the plugin reads the company's CompanyInfo with the new tokens, which proves they are for the `realmId` in the callback (that check runs without a router too). Second, it posts the company to the router's `/link`, signed with `QBO_ROUTER_SECRET`. The router links each company to one Redmine only: if another Redmine already has it, connecting stops with "already connected to another shop" and the old connection stays as it was.
+
+Webhooks work the same way: Intuit posts to the one address registered with the app, and the router splits the events by `realmId` and forwards each Redmine its own, signed with the same webhook token. Every Redmine also ignores events for any company but the one it's connected to, with or without a router.
 
 ## Webhook Support
 

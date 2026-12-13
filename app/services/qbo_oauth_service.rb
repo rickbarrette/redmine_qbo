@@ -22,11 +22,24 @@ class QboOauthService
     )
   end
 
-  # Exchanges the authorization code for access and refresh tokens. 
-  # Creates or replaces the QBO connection record with the new credentials and refreshes the token immediately after creation.
+  # Exchanges the authorization code for access and refresh tokens, checks they are for the company in the
+  # callback, tells the QuickBooks router (hosted shops) that company is ours, and only then creates or replaces
+  # the QBO connection record. Any failure leaves the existing connection as it was.
   def self.exchange!(code:, callback_url:, realm_id:)
     resp = client.auth_code.get_token(code, redirect_uri: callback_url)
+    verify_company!(resp, realm_id)
+    QboRouterClient.link!(realm_id: realm_id, host: Setting.host_name) if QboRouterClient.enabled?
     QboConnectionService.replace!( token: resp.token, refresh_token: resp.refresh_token, realm_id: realm_id )
+  end
+
+  # The callback's realmId is only a URL parameter. Reading that company's CompanyInfo with the new tokens
+  # proves they belong to it: QuickBooks refuses tokens for any other company.
+  def self.verify_company!(access_token, realm_id)
+    raise ArgumentError, "QuickBooks sent no valid company id (#{realm_id.inspect})" unless realm_id.to_s.match?(/\A\d+\z/)
+
+    info = Quickbooks::Service::CompanyInfo.new(company_id: realm_id.to_s, access_token: access_token)
+                                           .fetch_by_id(realm_id.to_s)
+    raise "QuickBooks didn't confirm company #{realm_id}" unless info&.id.to_s == realm_id.to_s
   end
 
   # Constructs and returns an OAuth2 client instance configured with the application's credentials and settings.

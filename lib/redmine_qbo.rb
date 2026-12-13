@@ -94,6 +94,24 @@ module RedmineQbo
     ENV['QBO_OAUTH_CALLBACK_URL'].to_s.strip.presence
   end
 
+  # The router's base address, for confirming the company this Redmine connected (QboRouterClient):
+  # QBO_ROUTER_URL (e.g. http://qbo-router:8080 inside docker), else the origin of QBO_OAUTH_CALLBACK_URL.
+  def self.router_url
+    explicit = ENV['QBO_ROUTER_URL'].to_s.strip.presence
+    return explicit.chomp('/') if explicit
+    return nil unless (callback = oauth_callback_url)
+
+    uri = URI.parse(callback)
+    uri.host && "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless uri.port == uri.default_port}"
+  rescue URI::InvalidURIError
+    nil
+  end
+
+  # Signs the company confirmation to the router; only the servers have it
+  def self.router_secret
+    ENV['QBO_ROUTER_SECRET'].to_s.strip.presence
+  end
+
   def self.sandbox_mode?
     settings[:sandbox] ? true : false
   end

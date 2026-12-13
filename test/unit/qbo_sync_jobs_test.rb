@@ -15,6 +15,9 @@ class QboSyncJobsTest < ActiveSupport::TestCase
   def setup
     QboSyncStatus.delete_all
     Qbo.stubs(:update_time_stamp)
+    # Connected to company 1, the one notification() sends events for
+    Qbo.delete_all
+    Qbo.create!(oauth2_access_token: 'access', oauth2_refresh_token: 'refresh', realm_id: '1')
   end
 
   def notification(*entities)
@@ -63,6 +66,23 @@ class QboSyncJobsTest < ActiveSupport::TestCase
     Invoice.stubs(:sync_by_id).raises(StandardError, 'boom')
     Customer.expects(:sync_by_id).with(9101)
     WebhookProcessJob.perform_now(notification({ name: 'Invoice', id: '601' }, { name: 'Customer', id: '9101' }))
+  end
+
+  # Another company's ids would match unrelated records here, and its deletes would remove them
+  def test_webhook_skips_other_companies
+    Invoice.expects(:sync_by_id).with(601).once
+    Invoice.expects(:remove_deleted_in_qbo).never
+    WebhookProcessJob.perform_now({ eventNotifications: [
+      { realmId: '2', dataChangeEvent: { entities: [{ name: 'Invoice', id: '42', operation: 'Delete' }] } },
+      { dataChangeEvent: { entities: [{ name: 'Invoice', id: '43', operation: 'Delete' }] } },
+      { realmId: '1', dataChangeEvent: { entities: [{ name: 'Invoice', id: '601', operation: 'Update' }] } }
+    ] }.to_json)
+  end
+
+  def test_webhook_does_nothing_without_a_connection
+    Qbo.delete_all
+    Invoice.expects(:remove_deleted_in_qbo).never
+    WebhookProcessJob.perform_now(notification({ name: 'Invoice', id: '601', operation: 'Delete' }))
   end
 
   def test_webhook_updates_the_time_stamp

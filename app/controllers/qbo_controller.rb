@@ -43,6 +43,9 @@ class QboController < ApplicationController
 
     redirect_to qbo_sync_path, flash: { notice: I18n.t(:label_connected) }
 
+  rescue QboRouterClient::Refused => e
+    log "OAuth refused by the QuickBooks router: #{e.message}"
+    redirect_to plugin_settings_path(:redmine_qbo), flash: { error: I18n.t(:notice_qbo_company_linked_elsewhere) }
   rescue StandardError => e
     log "OAuth failure: #{e.message}"
     redirect_to plugin_settings_path(:redmine_qbo), flash: { error: I18n.t(:label_error) }

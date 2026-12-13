@@ -237,6 +237,17 @@ class QboControllerTest < Redmine::IntegrationTest
     end
   end
 
+  def test_a_company_linked_to_another_shop_is_explained
+    log_user('admin', 'admin')
+    state = nil
+    QboOauthService.stubs(:authorization_url).with { |args| state = args[:state] }.returns('https://intuit.example/')
+    get '/qbo/authenticate'
+    QboOauthService.stubs(:exchange!).raises(QboRouterClient::Refused, 'taken')
+    get '/qbo/oauth_callback', params: { code: 'abc', state: state, realmId: '123' }
+    assert_redirected_to '/settings/plugin/redmine_qbo'
+    assert_equal I18n.t(:notice_qbo_company_linked_elsewhere), flash[:error]
+  end
+
   def test_environment_settings_win_over_plugin_settings
     with_env('QBO_CLIENT_ID' => 'env-id', 'QBO_CLIENT_SECRET' => ' env-secret ', 'QBO_WEBHOOK_TOKEN' => nil) do
       with_settings plugin_redmine_qbo: { 'oauth_consumer_key' => 'setting-id', 'oauth_consumer_secret' => 'setting-secret',
