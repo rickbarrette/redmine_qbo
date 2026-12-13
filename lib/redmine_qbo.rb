@@ -59,12 +59,39 @@ module RedmineQbo
     Setting.plugin_redmine_qbo
   end
 
-  def self.oauth_consumer_key
-    settings[:oauth_consumer_key]
+  # Settings a server can set through environment variables instead, e.g. hosted shops that all
+  # share one Intuit app. A set variable wins over the plugin setting, and the settings page
+  # shows that field as set on the server.
+  ENV_SETTINGS = {
+    oauth_consumer_key: 'QBO_CLIENT_ID',
+    oauth_consumer_secret: 'QBO_CLIENT_SECRET',
+    webhook_token: 'QBO_WEBHOOK_TOKEN'
+  }.freeze
+
+  # The value of a setting's environment variable, or nil when it isn't set or is blank
+  def self.env_setting(key)
+    name = ENV_SETTINGS[key.to_sym]
+    name && ENV[name].to_s.strip.presence
   end
-  
+
+  def self.setting_from_env?(key)
+    env_setting(key).present?
+  end
+
+  def self.oauth_consumer_key
+    env_setting(:oauth_consumer_key) || settings[:oauth_consumer_key]
+  end
+
   def self.oauth_consumer_secret
-    settings[:oauth_consumer_secret]
+    env_setting(:oauth_consumer_secret) || settings[:oauth_consumer_secret]
+  end
+
+  # Where Intuit sends the admin back after connecting to QuickBooks. An Intuit app accepts only
+  # return addresses registered with it, so hosted shops sharing one app set QBO_OAUTH_CALLBACK_URL
+  # to a router that passes each callback on to the right shop's /qbo/oauth_callback.
+  # nil = this Redmine's own /qbo/oauth_callback, built from its host name setting.
+  def self.oauth_callback_url
+    ENV['QBO_OAUTH_CALLBACK_URL'].to_s.strip.presence
   end
 
   def self.sandbox_mode?
@@ -72,7 +99,7 @@ module RedmineQbo
   end
 
   def self.webhook_token_secret
-    settings[:webhook_token]
+    env_setting(:webhook_token) || settings[:webhook_token]
   end
 
   # New users get a QuickBooks employee; locking / unlocking a user makes its employee inactive / active

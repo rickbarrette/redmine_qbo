@@ -23,6 +23,9 @@ class QboController < ApplicationController
   # Initiates the OAuth authentication process by redirecting the user to the QuickBooks authorization URL. The callback URL is generated based on the application's settings and routes.
   def authenticate
     state = SecureRandom.urlsafe_base64(32)
+    # Behind a shared return address (QBO_OAUTH_CALLBACK_URL), the state also names this Redmine's host,
+    # after a "~", so the router knows which shop to send the callback on to
+    state = "#{state}~#{Setting.host_name}" if RedmineQbo.oauth_callback_url
     session[OAUTH_STATE_SESSION_KEY] = state
     redirect_to QboOauthService.authorization_url(callback_url: callback_url, state: state), allow_other_host: true
   end
@@ -95,9 +98,11 @@ class QboController < ApplicationController
 
   private
 
-  # Constructs the OAuth callback URL based on the application's settings and routes. This URL is used during the OAuth flow to redirect users back to the application after authentication with QuickBooks.
+  # The OAuth return address Intuit sends the admin back to: QBO_OAUTH_CALLBACK_URL when the server sets one
+  # (hosted shops sharing one Intuit app), otherwise this Redmine's own callback, built from its host name setting.
+  # The token exchange must send the same address, so both steps use this.
   def callback_url
-    "#{Setting.protocol}://#{Setting.host_name}#{qbo_oauth_callback_path}"
+    RedmineQbo.oauth_callback_url || "#{Setting.protocol}://#{Setting.host_name}#{qbo_oauth_callback_path}"
   end
 
   # Logs messages with a consistent prefix for easier debugging and monitoring.

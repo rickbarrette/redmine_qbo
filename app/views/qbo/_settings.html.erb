@@ -6,18 +6,30 @@
 <%# QuickBooks connection: app keys, webhook token, sandbox, and the OAuth connection %>
 <h3><%= l(:label_qbo_connection) %></h3>
 <div class="box tabular">
-  <p>
-    <label><%= t(:label_client_id) %></label>
-    <%= text_field_tag 'settings[oauth_consumer_key]', settings[:oauth_consumer_key], size: 50 %>
-  </p>
-  <p>
-    <label><%= t(:label_client_secret) %></label>
-    <%= password_field_tag 'settings[oauth_consumer_secret]', settings[:oauth_consumer_secret], size: 50 %>
-  </p>
-  <p>
-    <label><%= t(:label_webhook_token) %></label>
-    <%= text_field_tag 'settings[webhook_token]', settings[:webhook_token], size: 50 %>
-  </p>
+  <%# A value the server sets by environment variable (RedmineQbo::ENV_SETTINGS) wins and can't be edited here;
+      the stored setting rides along hidden so saving this page doesn't erase it %>
+  <% [[:oauth_consumer_key, :label_client_id, false],
+      [:oauth_consumer_secret, :label_client_secret, true],
+      [:webhook_token, :label_webhook_token, false]].each do |key, label, secret| %>
+    <p>
+      <label><%= t(label) %></label>
+      <% if RedmineQbo.setting_from_env?(key) %>
+        <%= hidden_field_tag "settings[#{key}]", settings[key] %>
+        <span class="icon icon-ok"><%= t(:text_qbo_set_on_server, name: RedmineQbo::ENV_SETTINGS[key]) %></span>
+      <% elsif secret %>
+        <%= password_field_tag "settings[#{key}]", settings[key], size: 50 %>
+      <% else %>
+        <%= text_field_tag "settings[#{key}]", settings[key], size: 50 %>
+      <% end %>
+    </p>
+  <% end %>
+  <% if RedmineQbo.oauth_callback_url %>
+    <p>
+      <label><%= t(:label_qbo_oauth_return_address) %></label>
+      <code><%= RedmineQbo.oauth_callback_url %></code>
+      <em class="info"><%= t(:text_qbo_oauth_return_address_env) %></em>
+    </p>
+  <% end %>
   <p>
     <label><%= t(:label_sandbox) %></label>
     <%= check_box_tag 'settings[sandbox]', 1, settings[:sandbox] %>

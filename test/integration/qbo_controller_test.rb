@@ -196,4 +196,91 @@ class QboControllerTest < Redmine::IntegrationTest
     post '/bill/1'
     assert_equal I18n.t(:notice_billing_error_no_employee), flash[:error]
   end
+
+  # ---- settings from environment variables (hosted shops sharing one Intuit app) ----
+
+  # Sets environment variables for the block, then puts back what was there (nil = unset)
+  def with_env(vars)
+    saved = vars.keys.to_h { |k| [k, ENV[k]] }
+    vars.each { |k, v| ENV[k] = v }
+    yield
+  ensure
+    saved.each { |k, v| ENV[k] = v }
+  end
+
+  def test_shared_return_address_is_used_and_the_state_names_the_host
+    log_user('admin', 'admin')
+    router = 'https://qbo.example.com/callback'
+    state = nil
+    with_env('QBO_OAUTH_CALLBACK_URL' => router) do
+      with_settings host_name: 'acme.example.com' do
+        QboOauthService.expects(:authorization_url).with { |args| state = args[:state]; args[:callback_url] == router }
+                       .returns('https://intuit.example/')
+        get '/qbo/authenticate'
+        assert state.end_with?('~acme.example.com'), "state #{state.inspect} should end with the host"
+
+        # The token exchange sends the same return address
+        QboOauthService.expects(:exchange!).with(code: 'abc', callback_url: router, realm_id: '123')
+        get '/qbo/oauth_callback', params: { code: 'abc', state: state, realmId: '123' }
+        assert_redirected_to '/qbo/sync'
+      end
+    end
+  end
+
+  def test_without_a_shared_return_address_nothing_changes
+    log_user('admin', 'admin')
+    with_env('QBO_OAUTH_CALLBACK_URL' => nil) do
+      QboOauthService.expects(:authorization_url)
+                     .with { |args| !args[:state].include?('~') && args[:callback_url].end_with?('/qbo/oauth_callback') }
+                     .returns('https://intuit.example/')
+      get '/qbo/authenticate'
+    end
+  end
+
+  def test_environment_settings_win_over_plugin_settings
+    with_env('QBO_CLIENT_ID' => 'env-id', 'QBO_CLIENT_SECRET' => ' env-secret ', 'QBO_WEBHOOK_TOKEN' => nil) do
+      with_settings plugin_redmine_qbo: { 'oauth_consumer_key' => 'setting-id', 'oauth_consumer_secret' => 'setting-secret',
+                                          'webhook_token' => 'setting-token' }.with_indifferent_access do
+        assert_equal 'env-id', RedmineQbo.oauth_consumer_key
+        assert_equal 'env-secret', RedmineQbo.oauth_consumer_secret
+        assert_equal 'setting-token', RedmineQbo.webhook_token_secret, 'an unset variable falls back to the setting'
+      end
+    end
+    with_env('QBO_CLIENT_ID' => '  ') do
+      with_settings plugin_redmine_qbo: { 'oauth_consumer_key' => 'setting-id' }.with_indifferent_access do
+        assert_equal 'setting-id', RedmineQbo.oauth_consumer_key, 'a blank variable counts as unset'
+      end
+    end
+  end
+
+  def test_webhook_checks_the_environment_token
+    body = '{"eventNotifications":[]}'
+    WebhookProcessJob.expects(:perform_later).with(body).once
+    with_env('QBO_WEBHOOK_TOKEN' => 'env-token') do
+      with_settings plugin_redmine_qbo: settings(SECRET) do
+        post_webhook(body, signed(body, SECRET))
+        assert_response :unauthorized
+        post_webhook(body, signed(body, 'env-token'))
+        assert_response :ok
+      end
+    end
+  end
+
+  def test_settings_page_locks_fields_set_on_the_server
+    log_user('admin', 'admin')
+    with_env('QBO_CLIENT_ID' => 'env-id', 'QBO_CLIENT_SECRET' => 'env-secret',
+             'QBO_OAUTH_CALLBACK_URL' => 'https://qbo.example.com/callback') do
+      with_settings plugin_redmine_qbo: { 'oauth_consumer_key' => 'stored-id', 'webhook_token' => 'stored-token' }.with_indifferent_access do
+        get '/settings/plugin/redmine_qbo'
+      end
+    end
+    assert_response :success
+    assert_select 'input[type=text][name=?]', 'settings[oauth_consumer_key]', 0
+    assert_select 'input[type=hidden][name=?][value=?]', 'settings[oauth_consumer_key]', 'stored-id'
+    assert_select 'input[type=password][name=?]', 'settings[oauth_consumer_secret]', 0
+    assert_select 'span', text: I18n.t(:text_qbo_set_on_server, name: 'QBO_CLIENT_ID')
+    assert_select 'input[type=text][name=?][value=?]', 'settings[webhook_token]', 'stored-token'
+    assert_select 'code', text: 'https://qbo.example.com/callback'
+    assert_not_includes response.body, 'env-secret'
+  end
 end

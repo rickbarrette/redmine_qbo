@@ -97,6 +97,21 @@ bundle exec rake redmine_qbo:purge_customer_tokens RAILS_ENV=production
 
 ---
 
+## Settings from environment variables
+
+The Intuit app keys can come from the server instead of the plugin settings page. This is for hosting many Redmines that share one Intuit app. A variable that is set (not blank) wins over the setting, and the settings page shows that field as "Set on the server".
+
+| Variable | Replaces |
+| :--- | :--- |
+| `QBO_CLIENT_ID` | Intuit QBO OAuth2 Client ID |
+| `QBO_CLIENT_SECRET` | Intuit QBO OAuth2 Client Secret |
+| `QBO_WEBHOOK_TOKEN` | Intuit QBO Webhook Token |
+| `QBO_OAUTH_CALLBACK_URL` | The OAuth return address, normally `https://<host name>/qbo/oauth_callback` |
+
+An Intuit app accepts only the return addresses registered with it. With `QBO_OAUTH_CALLBACK_URL` set, every Redmine sends Intuit the same address: a router that passes the callback on to the right Redmine's `/qbo/oauth_callback`, keeping its query (`code`, `realmId`, `state`). To tell the router where to go, the `state` then ends with `~` and this Redmine's host name setting (`<random>~acme.example.com`). The router should only forward to hosts it knows. The token exchange sends the same return address, as Intuit requires. Without the variable nothing changes.
+
+Webhooks work the same way: Intuit posts to the one address registered with the app, and the router splits the events by `realmId` and forwards each Redmine its own, signed with the same webhook token.
+
 ## Webhook Support
 
 The plugin listens for **QuickBooks webhook events**.
