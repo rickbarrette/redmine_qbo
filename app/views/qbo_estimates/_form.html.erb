@@ -20,6 +20,8 @@
   sender = invoice ? RedmineQboBilling.invoice_sender? : RedmineQboBilling.sender?
   # Estimate templates (QboEstimateTemplate): inserted into the lines, and the lines saved as one
   templates = !invoice && !form.locked && RedmineQboBilling.writer?
+  # Sourcing notes on estimate lines (Redmine only); templates don't keep them
+  source_notes = !invoice && !local_assigns[:edit_template]
   estimate_templates = templates ? QboEstimateTemplate.sorted.pluck(:name, :id) : []
   # Editing an estimate template (QboEstimateTemplate): its name instead of the customer, dates and fields, and
   # only Save template
@@ -223,14 +225,14 @@
       <tbody>
         <% form.lines.each_with_index do |line, index| %>
           <%= render partial: (line.subtotal? ? 'qbo_estimates/subtotal_line' : 'qbo_estimates/line'),
-                     locals: { line: line, key: index, number: index + 1 } %>
+                     locals: { line: line, key: index, number: index + 1, source_notes: source_notes } %>
         <% end %>
       </tbody>
     </table>
     </div>
 
     <template id="qbo-estimate-line-template">
-      <%= render partial: 'qbo_estimates/line', locals: { line: RedmineQboBilling::EstimateForm::Line.new(taxable: true), key: '__KEY__', number: '' } %>
+      <%= render partial: 'qbo_estimates/line', locals: { line: RedmineQboBilling::EstimateForm::Line.new(taxable: true), key: '__KEY__', number: '', source_notes: source_notes } %>
     </template>
     <template id="qbo-estimate-subtotal-template">
       <%= render partial: 'qbo_estimates/subtotal_line', locals: { line: RedmineQboBilling::EstimateForm::Line.new, key: '__KEY__', number: '' } %>

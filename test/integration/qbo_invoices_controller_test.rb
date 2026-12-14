@@ -29,6 +29,8 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     login_with(:write_invoices)
     get '/qbo_invoices/new', params: { customer_id: 9101 }
     assert_response :success
+    # Sourcing notes are estimates' only
+    assert_select '.qbo-line-source-input', 0
     post '/qbo_invoices', params: { estimate: invoice_params }
     saved = @fake.created.first
     assert_redirected_to "/qbo_invoices/#{saved.id}/edit"

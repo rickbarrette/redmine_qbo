@@ -50,3 +50,18 @@
     <%= call_hook :show_issue_view_right, {issue: issue} %>
   </div>
 </div>
+
+<%# Sourcing notes from the estimate's lines (QboEstimateLineNote): for those who may write estimates only %>
+<% if RedmineQboBilling.writer? && (source_notes = QboEstimateLineNote.for_issue(issue).to_a).any? %>
+  <div class="qbo-issue-source-notes">
+    <p><strong><%= sprite_icon('lock', l(:label_source_notes)) %></strong></p>
+    <ul>
+      <% source_notes.each do |source_note| %>
+        <li>
+          <% if source_note.label.present? %><span class="qbo-issue-source-line"><%= source_note.label %>:</span><% end %>
+          <%= source_note.note %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

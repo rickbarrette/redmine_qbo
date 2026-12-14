@@ -402,6 +402,7 @@ $(function () {
     $row.data('qboSetup', true);
     setupItemSearch($row.find('.qbo-line-item-name'));
     $row.find('.qbo-line-description-input').each(function () { autoGrow(this); });
+    $row.find('.qbo-line-source-open .qbo-line-source-input').each(function () { autoGrow(this); });
     $row.data('itemDescription', $row.find('.qbo-line-item-id').val() ? $row.find('.qbo-line-description-input').val() : null);
   }
 
@@ -440,6 +441,18 @@ $(function () {
   $tbody.on('input', '.qbo-line-qty-input, .qbo-line-rate-input, .qbo-line-description-input, .qbo-line-item-name', changed);
   $tbody.on('change', '.qbo-line-taxable', changed);
   $tbody.on('input', '.qbo-line-description-input', function () { autoGrow(this); });
+
+  // Sourcing notes (estimates): the link under the description opens the note; it stays open while it has text
+  $tbody.on('click', '.qbo-line-source-toggle', function () {
+    var $source = $(this).closest('.qbo-line-source').addClass('qbo-line-source-open');
+    var input = $source.find('.qbo-line-source-input').get(0);
+    autoGrow(input);
+    input.focus();
+  });
+  $tbody.on('input', '.qbo-line-source-input', function () { dirty = true; autoGrow(this); });
+  $tbody.on('blur', '.qbo-line-source-input', function () {
+    if (!this.value.trim()) $(this).closest('.qbo-line-source').removeClass('qbo-line-source-open');
+  });
 
   // Typing an amount (or math, e.g. 300*1.1, rounded to the penny) works out the rate from the quantity
   $tbody.on('input', '.qbo-line-amount-input', function () {

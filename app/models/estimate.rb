@@ -39,7 +39,8 @@ class Estimate < QboBaseModel
     return self[:doc_number]
   end
 
-  # Also clears the estimate from its issues and drops the links from its lines to the issues made from them.
+  # Also clears the estimate from its issues and drops the links from its lines to the issues made from them,
+  # and its lines' sourcing notes.
   # Invoice lines taken from it keep their source (it carries the estimate's number); refunds stay too.
   def self.remove_deleted_in_qbo(ids)
     ids = Array(ids)
@@ -48,6 +49,7 @@ class Estimate < QboBaseModel
     transaction do
       Issue.where(estimate_id: ids).update_all(estimate_id: nil)
       QboEstimateLineIssue.where(estimate_id: ids).delete_all
+      QboEstimateLineNote.where(estimate_id: ids).delete_all
       super
     end
   end

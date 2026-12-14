@@ -151,6 +151,73 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_empty @fake.updated
   end
 
+  # ---- sourcing notes (Redmine only) ----
+
+  def test_sourcing_notes_are_saved_with_the_estimate_and_not_sent_to_quickbooks
+    QboEstimateLineNote.delete_all
+    login_with(:write_estimates)
+    lines = line_params.merge('1' => { item_id: '21', item_name: 'Lift Kit', quantity: '1', rate: '900', taxable: '1',
+                                       description: 'RC 2.5in kit', source_note: 'Vendor A, #12345, ETA Thu' })
+    post '/qbo_estimates', params: { estimate: estimate_params(lines: lines) }
+    saved = @fake.created.first
+    assert_redirected_to "/qbo_estimates/#{saved.id}/edit"
+    assert_equal({ saved.line_items[1].id.to_s => 'Vendor A, #12345, ETA Thu' }, QboEstimateLineNote.for_estimate(saved.id))
+    assert saved.line_items.none? { |line| line.description.to_s.include?('Vendor A') }
+    assert_not_includes saved.private_note.to_s, 'Vendor A'
+
+    get "/qbo_estimates/#{saved.id}/edit"
+    assert_select '.qbo-line-source-open textarea.qbo-line-source-input', text: 'Vendor A, #12345, ETA Thu'
+    assert_select '.qbo-source-notes-box', 0
+
+    # Cleared in the editor: gone
+    edit = lines.merge('0' => lines['0'].merge(id: saved.line_items[0].id),
+                       '1' => lines['1'].merge(id: saved.line_items[1].id, source_note: ''))
+    patch "/qbo_estimates/#{saved.id}", params: { estimate: estimate_params(sync_token: saved.sync_token.to_s, lines: edit) }
+    assert_redirected_to "/qbo_estimates/#{saved.id}/edit"
+    assert_empty QboEstimateLineNote.for_estimate(saved.id)
+  end
+
+  def test_duplicate_copies_sourcing_notes
+    QboEstimateLineNote.delete_all
+    login_with(:write_estimates)
+    @fake.add(estimate_doc)
+    QboEstimateLineNote.create!(estimate_id: 598, line_id: '2', note: 'Sublet to Shop C')
+    get '/qbo_estimates/new', params: { duplicate: 598 }
+    assert_select 'textarea.qbo-line-source-input', text: 'Sublet to Shop C'
+  end
+
+  # Linked estimates are locked, but parts are sourced once the work starts: the notes box under the editor
+  def test_locked_estimate_sourcing_notes_box
+    QboEstimateLineNote.delete_all
+    login_with(:write_estimates)
+    @fake.add(estimate_doc)
+    Issue.find(1).update_column(:estimate_id, 598)
+    get '/qbo_estimates/598/edit'
+    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '.qbo-source-notes-box form[action=?]', '/qbo_estimates/598/source_notes' do
+      assert_select 'textarea[name=?]', 'source_notes[2]'
+    end
+
+    patch '/qbo_estimates/598/source_notes', params: { source_notes: { '2' => 'Vendor A' } }
+    assert_redirected_to '/qbo_estimates/598/edit'
+    assert_equal({ '2' => 'Vendor A' }, QboEstimateLineNote.for_estimate(598))
+    assert_empty @fake.updated
+
+    # The work order shows them to those who may write estimates only
+    get '/issues/1'
+    assert_select '.qbo-issue-source-notes li', text: /Vendor A/
+    Role.find(1).remove_permission!(:write_estimates)
+    get '/issues/1'
+    assert_select '.qbo-issue-source-notes', 0
+  end
+
+  def test_sourcing_notes_need_write_estimates
+    login_with(:view_customers)
+    @fake.add(estimate_doc)
+    patch '/qbo_estimates/598/source_notes', params: { source_notes: { '2' => 'Vendor A' } }
+    assert_response :forbidden
+  end
+
   # ---- duplicates, drafts, emails ----
 
   def test_duplicate

@@ -219,7 +219,7 @@ class EstimateWriterTest < ActiveSupport::TestCase
 
     update = @fake.updated.first
     assert_equal '598', update.id
-    assert_equal ['2', nil, nil], update.line_items.map(&:id)
+    assert_equal ['2', nil, nil], @fake.sent_line_ids.first
     assert_equal BigDecimal('360'), update.line_items.first.amount
     assert_equal '86', update.line_items.last.discount_line_detail.discount_account_ref.value
     fields = update.custom_fields.to_h { |f| [f.id, f.string_value] }

@@ -1,0 +1,29 @@
+<%# A locked estimate's sourcing notes (linked to an issue, billed or with bundles): the editor's line notes can't
+    be changed then, but parts are often sourced after the work starts, so they're edited here. Redmine only. %>
+<% lines = form.lines.each_with_index.reject { |line, _| line.subtotal? || line.blank? } %>
+<% if lines.any? %>
+  <div class="box qbo-source-notes-box">
+    <h3><%= sprite_icon('lock', l(:label_source_notes)) %></h3>
+    <p><em class="info"><%= l(:text_source_notes_locked) %></em></p>
+    <%= form_tag source_notes_qbo_estimate_path(form.id), method: :patch do %>
+      <table class="list">
+        <tbody>
+          <% lines.each do |line, index| %>
+            <tr>
+              <td class="qbo-source-notes-number"><%= index + 1 %></td>
+              <td class="qbo-source-notes-line">
+                <strong><%= line.item_name.to_s.split(':').last %></strong>
+                <%= truncate(line.description.to_s.squish, length: 120) %>
+              </td>
+              <td>
+                <%= text_area_tag "source_notes[#{line.id}]", line.source_note, id: nil, rows: 1, maxlength: 2000,
+                                  placeholder: l(:text_source_note_placeholder), aria: { label: l(:label_source_note) } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p><%= submit_tag l(:button_save_source_notes) %></p>
+    <% end %>
+  </div>
+<% end %>

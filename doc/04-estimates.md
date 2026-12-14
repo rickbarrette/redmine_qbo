@@ -29,6 +29,16 @@ To open an estimate later, click its number on the customer page, the work order
 > [!TIP]
 > Put a subtotal at the end of **each job**: it prints where you placed it, and subtotals also split the estimate into jobs when [work orders are created from it](05-issues-from-estimates.md).
 
+### Sourcing notes
+
+Each line can carry a **sourcing note**: where the part comes from, such as the vendor, part number, cost or ETA. Point at a line and click **Source** under its description. The note box is pale yellow so you can tell it apart from the description.
+
+* Sourcing notes stay in Redmine. They never go to QuickBooks, so they're never printed or emailed to the customer.
+* Only people who can write estimates see them.
+* They show on the [work orders created from the estimate](05-issues-from-estimates.md). A work order made from a labor line shows the notes for that job's lines, and a work order linked to the whole estimate shows all of them.
+* Duplicating an estimate or saving it as a draft keeps its notes. Templates and invoices don't carry them.
+* Once an estimate is locked, it's still possible to add and change its sourcing notes in the **Sourcing notes** box under the estimate.
+
 ### Typing fast
 
 | Do this | What happens |
@@ -49,7 +59,7 @@ Templates save the lines of a common job.
 
 ## Duplicating
 
-**Duplicate** starts a new estimate with the same customer, lines and messages, dated today, with you as the sales person.
+**Duplicate** starts a new estimate with the same customer, lines, messages and sourcing notes, dated today, with you as the sales person.
 
 ## Drafts
 

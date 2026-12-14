@@ -22,6 +22,7 @@ module RedmineQboBilling
     # invoice line stays linked to it and QuickBooks marks the time as billed. Likewise a row taken from an
     # estimate keeps the estimate's id and line id (estimate_id, estimate_line_id) so the invoice line stays
     # linked to the estimate line; estimate_number is only shown (the E1234 badge).
+    # On estimates, source_note is the line's sourcing note, kept in Redmine only (QboEstimateLineNote).
     class Line
       include ActiveModel::Model
 
@@ -29,10 +30,10 @@ module RedmineQboBilling
 
       # The fields each row posts (the controller permits exactly these)
       PARAMS = %i[id kind item_id item_name description quantity rate taxable time_activity_id
-                  estimate_id estimate_line_id estimate_number].freeze
+                  estimate_id estimate_line_id estimate_number source_note].freeze
 
       attr_accessor :id, :kind, :item_id, :item_name, :description, :quantity, :rate, :taxable, :time_activity_id,
-                    :estimate_id, :estimate_line_id, :estimate_number
+                    :estimate_id, :estimate_line_id, :estimate_number, :source_note
 
       def self.from_params(hash)
         hash = hash.to_h.stringify_keys
@@ -48,7 +49,8 @@ module RedmineQboBilling
           time_activity_id: hash['time_activity_id'].presence,
           estimate_id: hash['estimate_id'].presence,
           estimate_line_id: hash['estimate_line_id'].presence,
-          estimate_number: hash['estimate_number'].presence
+          estimate_number: hash['estimate_number'].presence,
+          source_note: hash['source_note'].to_s.strip.presence
         )
       end
 

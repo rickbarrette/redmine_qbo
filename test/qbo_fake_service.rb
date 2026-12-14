@@ -55,6 +55,7 @@ module QboFakeServiceHelper
         raise error
       end
       doc.id ||= (5000 + created.size).to_s
+      number_lines(doc)
       doc.sync_token = 0
       doc.doc_number ||= "N#{doc.id}" if doc.respond_to?(:doc_number=)
       created << doc
@@ -77,9 +78,25 @@ module QboFakeServiceHelper
     end
 
     def update(doc, sparse: false)
+      number_lines(doc)
       doc.sync_token = doc.sync_token.to_i + 1
       updated << doc
       add(doc)
+    end
+
+    # The line ids each create/update was sent with, before new lines were numbered
+    def sent_line_ids
+      @sent_line_ids ||= []
+    end
+
+    # Like QuickBooks, new lines get the next free line id (the discount line too)
+    def number_lines(doc)
+      return unless doc.respond_to?(:line_items)
+
+      lines = Array(doc.line_items)
+      sent_line_ids << lines.map(&:id)
+      last = lines.map { |line| line.id.to_i }.max.to_i
+      lines.each { |line| line.id = (last += 1).to_s if line.id.blank? }
     end
 
     def send_document(id, email)

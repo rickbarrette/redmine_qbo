@@ -1,4 +1,5 @@
-<%# One row of the line table. key is the row's params key; rows are posted in table order. %>
+<%# One row of the line table. key is the row's params key; rows are posted in table order.
+    source_notes: estimates show the line's sourcing note (QboEstimateLineNote, Redmine only, never printed) %>
 <% name = "estimate[lines][#{key}]" %>
 <tr class="qbo-line<%= ' qbo-line-unmatched' if line.unmatched_item? %><%= ' qbo-line-time' if line.time_activity_id.present? %><%= ' qbo-line-estimate' if line.from_estimate? %>">
   <td class="qbo-line-handle" title="<%= l(:label_drag_to_reorder) %>"><%= sprite_icon('reorder') %></td>
@@ -22,6 +23,16 @@
     </span>
     <%= text_area_tag "#{name}[description]", line.description, id: nil, rows: 1, class: 'qbo-line-description-input',
                       aria: { label: l(:field_description) } %>
+    <% if local_assigns[:source_notes] %>
+      <div class="qbo-line-source<%= ' qbo-line-source-open' if line.source_note.present? %>">
+        <button type="button" class="qbo-line-source-toggle" tabindex="-1" title="<%= l(:text_source_note_hint) %>">
+          <%= sprite_icon('lock', l(:label_source_note)) %>
+        </button>
+        <%= text_area_tag "#{name}[source_note]", line.source_note, id: nil, rows: 1, maxlength: 2000,
+                          class: 'qbo-line-source-input', placeholder: l(:text_source_note_placeholder),
+                          aria: { label: l(:label_source_note) } %>
+      </div>
+    <% end %>
   </td>
   <td class="qbo-line-qty" data-label="<%= l(:label_qty) %>">
     <%= text_field_tag "#{name}[quantity]", line.quantity, id: nil, class: 'qbo-line-qty-input', inputmode: 'decimal',

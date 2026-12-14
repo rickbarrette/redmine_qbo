@@ -26,3 +26,4 @@
 
 <%= render partial: 'qbo_estimates/header', locals: { form: @form } %>
 <%= render partial: 'qbo_estimates/form', locals: { form: @form } %>
+<%= render partial: 'qbo_estimates/source_notes', locals: { form: @form } if @form.locked %>

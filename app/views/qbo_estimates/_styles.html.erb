@@ -87,6 +87,31 @@
   .qbo-line-time .qbo-line-time-badge { display: block; text-transform: uppercase; background: #e8eefa; color: #0d47a1; }
   .qbo-line-estimate .qbo-line-estimate-badge { display: block; background: #e7f4e4; color: #1b5e20; }
 
+  /* Sourcing notes (estimates): Redmine only, never printed. Closed, just a small link under the description. */
+  .qbo-line-source { margin-top: 2px; }
+  .qbo-line-source-toggle { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; font-size: .75em;
+    color: var(--qbo-muted, #6b6c72); display: inline-flex; align-items: center; gap: 3px; }
+  .qbo-line-source-toggle .icon-svg { width: 12px; height: 12px; }
+  .qbo-line-source-toggle:hover { color: #b08a1e; }
+  .qbo-line-source-input { display: none; width: 100%; box-sizing: border-box; font-size: .9em; }
+  /* Always pale yellow and dashed, so it reads as internal next to the customer's description */
+  .qbo-estimate-lines tr.qbo-line textarea.qbo-line-source-input,
+  .qbo-estimate-lines tr.qbo-line:hover textarea.qbo-line-source-input,
+  .qbo-estimate-lines tr.qbo-line:focus-within textarea.qbo-line-source-input,
+  .qbo-source-notes-box textarea {
+    /* A see-through amber tint, so the text keeps the theme's color in light and dark mode */
+    background: rgba(216, 184, 74, .14); border: 1px dashed rgba(200, 160, 40, .75); color: inherit; }
+  .qbo-line-source-open .qbo-line-source-toggle { color: #b08a1e; cursor: default; }
+  .qbo-line-source-open .qbo-line-source-input { display: block; }
+  .qbo-estimate-lines tr.qbo-line:not(:hover):not(:focus-within) .qbo-line-source:not(.qbo-line-source-open) .qbo-line-source-toggle { visibility: hidden; }
+  @media (hover: none) {
+    .qbo-estimate-lines tr.qbo-line .qbo-line-source .qbo-line-source-toggle { visibility: visible; }
+  }
+  .qbo-source-notes-box textarea { width: 100%; box-sizing: border-box; }
+  .qbo-source-notes-box td { vertical-align: top; padding: 4px 6px; }
+  .qbo-source-notes-box td.qbo-source-notes-number { width: 2em; color: var(--qbo-muted, #6b6c72); }
+  .qbo-source-notes-box td.qbo-source-notes-line { width: 40%; }
+
   /* Invoice import panel */
   .qbo-import-panel { border: 1px solid #d4d7dc; border-radius: 4px; background: #f8f9fa; padding: 12px 16px; margin: 0 0 20px; }
   .qbo-import-panel[hidden] { display: none; }

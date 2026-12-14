@@ -50,6 +50,7 @@ class QboEstimatesController < ApplicationController
     return show_invalid(:new) unless @form.valid?
 
     saved = RedmineQboBilling::EstimateWriter.save(@form, user: User.current)
+    store_source_notes(saved)
     discard_draft
     finish_save(saved, l(:notice_estimate_saved_in_quickbooks, number: saved.doc_number))
   rescue *QBO_ERRORS => e
@@ -73,12 +74,26 @@ class QboEstimatesController < ApplicationController
     return show_invalid(:edit) unless @form.valid?
 
     saved = RedmineQboBilling::EstimateWriter.save(@form, user: User.current, unlock: unlock?)
+    store_source_notes(saved)
     finish_save(saved, l(:notice_estimate_saved_in_quickbooks, number: saved.doc_number))
   rescue RedmineQboBilling::EstimateWriter::Conflict => e
     @conflict = true
     show_error(e, :edit)
   rescue *QBO_ERRORS => e
     show_error(e, :edit)
+  end
+
+  # Saves only the lines' sourcing notes (Redmine only, nothing goes to QuickBooks), so they can still be written
+  # once the estimate is locked: linked to an issue, billed or with bundles (the sourcing notes box under the
+  # locked editor)
+  def source_notes
+    notes = params[:source_notes].respond_to?(:to_unsafe_h) ? params[:source_notes].to_unsafe_h : {}
+    RedmineQboBilling::EstimateWriter.save_source_notes(params[:id], notes.transform_values(&:to_s), user: User.current)
+    flash[:notice] = l(:notice_source_notes_saved)
+    redirect_to edit_qbo_estimate_path(params[:id])
+  rescue *QBO_ERRORS => e
+    flash[:error] = qbo_message(e)
+    redirect_to edit_qbo_estimate_path(params[:id])
   end
 
   # Emails an estimate that's already saved (e.g. resending it)
@@ -301,6 +316,14 @@ class QboEstimatesController < ApplicationController
     @form.private_note = template.private_note if template.private_note.present?
     missing = template.missing_items
     flash.now[:warning] = l(:text_qbo_template_missing_items, items: missing.join(', ')) if missing.any?
+  end
+
+  # The estimate is in QuickBooks either way, so a note that can't be kept only logs
+  def store_source_notes(saved)
+    QboEstimateLineNote.store(@form, saved, user: User.current)
+  rescue StandardError => e
+    Rails.logger.error "[RedmineQboBilling] Estimate #{saved.id}: sourcing notes not saved: #{e.message}"
+    flash[:warning] = l(:error_source_notes_not_saved)
   end
 
   def unlock?

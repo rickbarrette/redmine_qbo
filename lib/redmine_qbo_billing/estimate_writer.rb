@@ -74,7 +74,7 @@ module RedmineQboBilling
     end
 
     # A new estimate copied from an existing one: same customer, lines, discount, custom fields and messages, dated
-    # today, with a new number and the current user as sales person (bundles aren't copied)
+    # today, with a new number and the current user as sales person (bundles aren't copied); sourcing notes come along
     def duplicate_form(id, user: User.current)
       source = load(id)
       today = user.today
@@ -94,7 +94,7 @@ module RedmineQboBilling
         lines: source.lines.map do |line|
           EstimateForm::Line.new(kind: line.kind, item_id: line.item_id, item_name: line.item_name,
                                  description: line.description, quantity: line.quantity, rate: line.rate,
-                                 taxable: line.taxable)
+                                 taxable: line.taxable, source_note: line.source_note)
         end
       ).tap { |form| form.duplicated_from = source.doc_number }
     end
@@ -127,11 +127,22 @@ module RedmineQboBilling
       raise Error, I18n.t(:error_estimate_linked_not_allowed) unless RedmineQboBilling.linked_estimate_editor?(user)
     end
 
-    # Loads the estimate from QuickBooks for editing
+    # Loads the estimate from QuickBooks for editing, with its lines' sourcing notes (QboEstimateLineNote)
     def load(id)
       remote = QboEstimateService.with_service { |service| service.fetch_by_id(id) }
       raise Error, I18n.t(:notice_estimate_not_found) unless remote
-      form_from_remote(remote)
+      form = form_from_remote(remote)
+      notes = QboEstimateLineNote.for_estimate(form.id)
+      form.lines.each { |line| line.source_note = notes[line.id.to_s] } if notes.any?
+      form
+    end
+
+    # Sets the estimate's sourcing notes ({ line id => text }) without changing it in QuickBooks, so they can be
+    # written while it's locked (QboEstimateLineNote; the estimate is read for each line's job and label)
+    def save_source_notes(id, notes, user: User.current)
+      remote = QboEstimateService.with_service { |service| service.fetch_by_id(id) }
+      raise Error, I18n.t(:notice_estimate_not_found) unless remote
+      QboEstimateLineNote.replace(remote, notes, user: user)
     end
 
     # Creates or updates the estimate in QuickBooks and returns the saved QuickBooks estimate.

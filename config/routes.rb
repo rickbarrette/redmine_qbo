@@ -48,6 +48,7 @@ end
 resources :qbo_estimates, only: [:new, :create, :edit, :update] do
   member do
     post :send_email
+    patch :source_notes
     get :issues_preview
     post :create_issues
   end

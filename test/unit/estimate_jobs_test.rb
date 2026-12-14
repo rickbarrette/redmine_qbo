@@ -93,4 +93,17 @@ class EstimateJobsTest < ActiveSupport::TestCase
     jobs = jobs_for([labor(1, 'Install'), part(2, 'Sales', 'Bolts', 6), part(3, 'Sales', 'Wire', 2.5)])
     assert_equal %w[6 2.5], jobs.job('1').parts.map(&:quantity)
   end
+
+  # Sourcing notes on parts show on the work order of the labor line they belong to
+  def test_job_line_id_for_each_line
+    jobs = jobs_for([qbo_note_line(1, 'Customer reports clunk'), part(2, 'Sales', 'Coilovers'), labor(3, 'Install coilovers'),
+                     part(4, 'Sales', 'Bump stops'), subtotal, part(6, 'Tires', 'Tires'), subtotal,
+                     labor(8, 'Alignment')])
+    assert_nil jobs.job_line_id_for('1')
+    assert_equal '3', jobs.job_line_id_for('2')
+    assert_equal '3', jobs.job_line_id_for('3')
+    assert_equal '3', jobs.job_line_id_for('4')
+    assert_nil jobs.job_line_id_for('6')
+    assert_equal '8', jobs.job_line_id_for('8')
+  end
 end

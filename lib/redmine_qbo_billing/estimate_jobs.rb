@@ -40,12 +40,19 @@ module RedmineQboBilling
       @labor = labor
       @jobs = {}
       @notes = []
+      @owners = {}
       @ambiguous = false
       group(Array(line_items))
     end
 
     def job(line_id)
       @jobs[line_id.to_s]
+    end
+
+    # The labor line (job) a part or note line belongs to, by line key; a labor line is its own job. nil for
+    # lines in no job (the estimate's own notes, parts in a job without a labor line).
+    def job_line_id_for(line_id)
+      @owners[line_id.to_s]
     end
 
     def ambiguous?
@@ -66,13 +73,13 @@ module RedmineQboBilling
           text = line.description.to_s.strip
           next if text.empty?
 
-          started ? add(:notes, text) : @notes << text
+          started ? add(:notes, text, self.class.line_key(line, index)) : @notes << text
         when :labor
           started = true
           labor_line(self.class.line_key(line, index))
         when :part
           started = true
-          add(:parts, part(line))
+          add(:parts, part(line), self.class.line_key(line, index))
         end
       end
     end
@@ -92,15 +99,17 @@ module RedmineQboBilling
     def reset_job
       @current = nil
       @labor_count = 0
-      @pending = { parts: [], notes: [] }
+      @pending = { parts: [], notes: [], keys: [] }
     end
 
     def labor_line(line_id)
       job = Job.new(line_id: line_id, parts: [], notes: [])
       @labor_count += 1
+      @owners[line_id] = line_id
       if @current.nil?
         job.parts.concat(@pending[:parts])
         job.notes.concat(@pending[:notes])
+        @pending[:keys].each { |key| @owners[key] = line_id }
       elsif @pending[:parts].any?
         # Parts came first, then a second labor line with no subtotal in between
         @ambiguous = true
@@ -109,11 +118,13 @@ module RedmineQboBilling
       @jobs[line_id] = job
     end
 
-    def add(kind, item)
+    def add(kind, item, key)
       if @current
         @current.send(kind) << item
+        @owners[key] = @current.line_id
       else
         @pending[kind] << item
+        @pending[:keys] << key
       end
     end
 
