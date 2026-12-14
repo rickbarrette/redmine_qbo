@@ -86,6 +86,7 @@
           <%= l(label) %>
         </label>
       <% end %>
+      <em class="info"><%= l(:text_refund_email_deposit_info) %></em>
       <% if @customer.email.blank? %><em class="info"><%= l(:text_refund_no_email) %></em><% end %>
     </p>
   </div>

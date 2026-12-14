@@ -25,7 +25,7 @@ module QboRefundTestHelper
 
   # Stands in for QuickBooks: the customer's payments, and what the refund made
   class FakeGateway
-    attr_reader :payments, :invoices, :purchases, :applied, :rejected, :receipts
+    attr_reader :payments, :invoices, :purchases, :applied, :rejected, :receipts, :sent
     attr_accessor :auto_apply, :fail_on, :estimate_record, :balance
 
     def initialize(payments: [], estimate: nil)
@@ -36,6 +36,7 @@ module QboRefundTestHelper
       @applied = []
       @rejected = []
       @receipts = []
+      @sent = []
       @auto_apply = false
       @balance = BigDecimal('0')
     end
@@ -107,6 +108,22 @@ module QboRefundTestHelper
       receipt
     end
 
+    # QuickBooks emailing a document: [type, id, address]. fail_on :send = QuickBooks didn't send it
+    def send_refund_receipt(id, email)
+      send_document('RefundReceipt', id, email)
+    end
+
+    def send_invoice(id, email)
+      send_document('Invoice', id, email)
+    end
+
+    def send_document(type, id, email)
+      return nil if fail_on == :send
+
+      sent << [type, id.to_s, email]
+      true
+    end
+
     def payment_method_id(kind)
       { check: '2', card: '3' }[kind]
     end
@@ -128,29 +145,12 @@ module QboRefundTestHelper
     def sync_estimate(_id); end
   end
 
-  class FakeMailer
-    Delivery = Struct.new(:refund, :email) do
-      def deliver_now
-        FakeMailer.sent << [refund.id, email]
-      end
-    end
-
-    def self.sent
-      @sent ||= []
-    end
-
-    def self.refund_summary(refund, email)
-      Delivery.new(refund, email)
-    end
-  end
-
   def self.included(base)
     base.fixtures :projects, :users, :email_addresses, :members, :member_roles, :roles, :issues, :trackers,
                   :projects_trackers, :issue_statuses, :enabled_modules, :enumerations, :workflows
     base.setup do
       QboRefund.delete_all
       Customer.where(id: CUSTOMER_ID).delete_all
-      FakeMailer.sent.clear
     end
   end
 

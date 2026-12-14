@@ -23,7 +23,7 @@ class RefundWriterTest < ActiveSupport::TestCase
   end
 
   def refund(form = refund_form, gateway: @gateway)
-    Writer.refund!(form, user: User.find(1), gateway: gateway, mailer: FakeMailer)
+    Writer.refund!(form, user: User.find(1), gateway: gateway)
   end
 
   def test_fee
@@ -82,7 +82,9 @@ class RefundWriterTest < ActiveSupport::TestCase
     assert_equal BigDecimal('0'), record.balance_after
     assert_equal ['598'], @gateway.rejected
     assert record.estimate_closed?
-    assert_equal [[record.id, 'jane@example.com']], FakeMailer.sent
+    # QuickBooks emails the fee invoice, which explains the refund
+    assert_equal [['Invoice', invoice.id, 'jane@example.com']], @gateway.sent
+    assert_match(/Restocking fee for E1068, taken from your deposit\. The rest, \$515\.59, is being refunded/, invoice.customer_memo)
     assert_equal 'jane@example.com', record.emailed_to
   end
 
@@ -133,7 +135,7 @@ class RefundWriterTest < ActiveSupport::TestCase
     assert_equal 1, @gateway.invoices.size
     assert record.fee_invoice_id.present?
     assert_nil record.purchase_id
-    assert_empty FakeMailer.sent
+    assert_empty @gateway.sent
     assert_empty @gateway.rejected
   end
 
@@ -159,19 +161,19 @@ class RefundWriterTest < ActiveSupport::TestCase
     assert_match(/canceled status/i, record.message)
   end
 
-  def test_the_email
+  def test_no_fee_leaves_nothing_quickbooks_can_email
+    record = refund(refund_form(parts_amount: '0'))
+    assert record.done?, record.message
+    assert_empty @gateway.sent
+    assert_nil record.emailed_to
+    assert_match(/can't email/, record.message)
+  end
+
+  def test_quickbooks_not_sending_is_a_warning
+    @gateway.fail_on = :send
     record = refund
-    ActionMailer::Base.deliveries.clear
-    message = QboRefundMailer.refund_summary(record, 'jane@example.com')
-    message.deliver_now
-    assert_equal ['jane@example.com'], message.to
-    assert_match(/Your refund from .*: \$515\.59/, message.subject)
-    body = message.body.to_s
-    assert_includes body, 'Hello Jane Customer,'
-    assert_includes body, "We've processed the refund for E1068."
-    assert_includes body, 'Parts: $307.99'
-    assert_includes body, 'Restocking fee (30% of parts): $92.40'
-    assert_includes body, 'Refund: $515.59'
-    assert_includes body, 'company check (no. 5001)'
+    assert record.done?
+    assert_nil record.emailed_to
+    assert_match(/wasn't emailed: QuickBooks didn't send it/, record.message)
   end
 end

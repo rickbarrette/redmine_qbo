@@ -43,6 +43,12 @@ class QboRefund < ApplicationRecord
     method == 'check'
   end
 
+  # QuickBooks can email it: an invoice refund's Refund Receipt, or a deposit refund's restocking fee invoice.
+  # A deposit refund with no fee is only a check or expense, which QuickBooks can't email.
+  def emailable?
+    invoice? ? purchase_id.present? : fee_invoice_id.present?
+  end
+
   def method_name
     I18n.t("label_refund_method_#{method}")
   end

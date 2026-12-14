@@ -64,6 +64,16 @@ module RedmineQboBilling
       with_service('RefundReceipt') { |service| service.create(receipt) }
     end
 
+    # QuickBooks emails the customer a refund's document with its own template, like estimates and invoices.
+    # Returns the sent document, or nil.
+    def send_refund_receipt(id, email)
+      QboRefundReceiptService.with_service { |service| service.send_receipt(id, email) }
+    end
+
+    def send_invoice(id, email)
+      QboInvoiceService.with_service { |service| service.send_invoice(id, email) }
+    end
+
     PAYMENT_METHOD_NAMES = { check: /\b(check|cheque)\b/i, card: /card|visa|mastercard|amex|discover/i }.freeze
 
     # QuickBooks' payment method for a refund by :check or :card (the first whose name fits), or nil

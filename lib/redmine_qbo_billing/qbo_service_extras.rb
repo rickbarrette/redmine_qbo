@@ -17,6 +17,8 @@ module RedmineQboBilling
     MINOR_VERSION = 75
     ENHANCED_CUSTOM_FIELDS = 'enhancedAllCustomFields'.freeze
 
+    include QboSendDocument
+
     def self.included(base)
       base.extend(ClassMethods)
     end
@@ -29,17 +31,6 @@ module RedmineQboBilling
           yield new(company_id: qbo.realm_id, access_token: access_token)
         end
       end
-    end
-
-    # Emails the document to the customer (to email_address, or the document's billing email when blank).
-    # QuickBooks uses its own email template, marks the document as sent and returns it.
-    def send_document(id, email_address = nil)
-      query = email_address.present? ? "?sendTo=#{CGI.escape(email_address.to_s.strip)}" : ""
-      url = "#{url_for_resource(model::REST_RESOURCE)}/#{id}/send#{query}"
-      response = do_http_post(url, "", {}, { 'Content-Type' => 'application/octet-stream' })
-      return nil unless response.code.to_i == 200
-
-      model.from_xml(parse_singular_entity_response(model, response.plain_body))
     end
 
     private

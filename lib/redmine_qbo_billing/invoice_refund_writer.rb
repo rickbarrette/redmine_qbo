@@ -207,7 +207,7 @@ module RedmineQboBilling
 
     # Makes the refund receipt; returns the QboRefund (done, or incomplete with why in its message). Raises
     # Error, before anything is made in QuickBooks, when the refund can't be made as asked.
-    def refund!(form, user: User.current, gateway: RefundGateway.new, mailer: QboRefundMailer)
+    def refund!(form, user: User.current, gateway: RefundGateway.new)
       customer = Customer.find_by(id: form.customer_id)
       raise Error, I18n.t(:error_estimate_needs_customer) unless customer
 
@@ -249,7 +249,7 @@ module RedmineQboBilling
 
       warnings = []
       warnings << note_issues(record, user) if form.note_issues?
-      warnings << RefundWriter.email_customer(record, customer, mailer) if form.email_customer?
+      warnings << RefundWriter.email_customer(record, customer, gateway) if form.email_customer?
       record.update!(status: 'done', message: warnings.compact.join("\n").presence)
       record
     end
@@ -271,7 +271,9 @@ module RedmineQboBilling
       receipt.payment_method_ref = Quickbooks::Model::BaseReference.new(method_id) if method_id
       receipt.payment_ref_number = record.check_number if form.check?
       receipt.bill_email = remote.bill_email if remote.bill_email&.address.present?
-      receipt.customer_memo = I18n.t(:text_refund_receipt_memo, number: record.invoice_number)
+      memo = [I18n.t(:text_refund_receipt_memo, number: record.invoice_number)]
+      memo << I18n.t(:text_refund_email_terms_invoice) if plan.fee.positive?
+      receipt.customer_memo = memo.join("\n")
       receipt.private_note = I18n.t(:text_refund_invoice_private_note, number: record.invoice_number, reason: record.reason)
       receipt.apply_tax_after_discount = true if plan.discount.positive?
 

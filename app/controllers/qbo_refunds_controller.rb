@@ -94,12 +94,12 @@ class QboRefundsController < ApplicationController
     send_data document.render, type: 'application/pdf', disposition: 'inline', filename: document.filename
   end
 
-  # Emails the customer the refund's summary (again, or after fixing their email in QuickBooks)
+  # QuickBooks emails the customer the refund's document (again, or after fixing their email in QuickBooks)
   def email
     refund = QboRefund.find_by(id: params[:id])
-    return render_404 unless refund&.done?
+    return render_404 unless refund&.done? && refund.emailable?
 
-    warning = RedmineQboBilling::RefundWriter.email_customer(refund, refund.customer, QboRefundMailer)
+    warning = RedmineQboBilling::RefundWriter.email_customer(refund, refund.customer)
     if warning
       flash[:error] = warning
     else

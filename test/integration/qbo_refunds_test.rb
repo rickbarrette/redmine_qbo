@@ -20,7 +20,6 @@ class QboRefundsTest < Redmine::IntegrationTest
     @gateway = FakeGateway.new(payments: [deposit(50, 500)], estimate: estimate)
     RedmineQboBilling::RefundGateway.stubs(:new).returns(@gateway)
     RedmineQboBilling::RefundWriter.stubs(:estimate_choices).returns([['E1068 · 2026-10-06', '598']])
-    QboRefundMailer.stubs(:refund_summary).returns(stub(deliver_now: true))
   end
 
   def test_needs_the_permission
@@ -77,10 +76,25 @@ class QboRefundsTest < Redmine::IntegrationTest
   def test_email_again
     log_user('admin', 'admin')
     refund = QboRefund.create!(customer_id: CUSTOMER_ID, method: 'check', check_number: '5001', status: 'done',
-                               refund_amount: 100, txn_date: Date.new(2026, 11, 16))
+                               refund_amount: 100, txn_date: Date.new(2026, 11, 16), fee_invoice_id: '700')
+    get "/qbo_refunds/#{refund.id}"
+    assert_select "a[href='/qbo_refunds/#{refund.id}/email']"
     post "/qbo_refunds/#{refund.id}/email"
     assert_redirected_to "/qbo_refunds/#{refund.id}"
     assert_equal 'jane@example.com', refund.reload.emailed_to
+    assert_equal [['Invoice', '700', 'jane@example.com']], @gateway.sent
+  end
+
+  # A deposit refund with no fee is a check or expense only: nothing QuickBooks can email
+  def test_no_email_without_a_quickbooks_document
+    log_user('admin', 'admin')
+    refund = QboRefund.create!(customer_id: CUSTOMER_ID, method: 'check', check_number: '5001', status: 'done',
+                               refund_amount: 100, txn_date: Date.new(2026, 11, 16))
+    get "/qbo_refunds/#{refund.id}"
+    assert_select "a[href='/qbo_refunds/#{refund.id}/email']", 0
+    post "/qbo_refunds/#{refund.id}/email"
+    assert_response :not_found
+    assert_empty @gateway.sent
   end
 
   def test_pdf

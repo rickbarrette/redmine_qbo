@@ -26,7 +26,7 @@ class InvoiceRefundWriterTest < ActiveSupport::TestCase
   end
 
   def refund(form = invoice_refund_form, gateway: @gateway)
-    Writer.refund!(form, user: User.find(1), gateway: gateway, mailer: FakeMailer)
+    Writer.refund!(form, user: User.find(1), gateway: gateway)
   end
 
   def receipt
@@ -91,7 +91,8 @@ class InvoiceRefundWriterTest < ActiveSupport::TestCase
     assert_equal '55', fee.sales_item_line_detail.item_ref.value
     assert_equal 'NON', fee.sales_item_line_detail.tax_code_ref.value
     assert_equal 'Restocking fee: 30% × $200.00 parts on Invoice #1234 = $60.00', fee.description
-    assert_equal [[record.id, 'jane@example.com']], FakeMailer.sent
+    assert_equal [['RefundReceipt', record.purchase_id, 'jane@example.com']], @gateway.sent
+    assert_equal "Refund for invoice #1234\nAs in our posted terms, returned parts carry a restocking fee.", receipt.customer_memo
   end
 
   def test_fee_is_optional
@@ -183,7 +184,7 @@ class InvoiceRefundWriterTest < ActiveSupport::TestCase
     assert_not record.done?
     assert_match(/refund receipt couldn't be recorded/i, record.message)
     assert_nil record.purchase_id
-    assert_empty FakeMailer.sent
+    assert_empty @gateway.sent
     # A refund that made nothing doesn't use up the lines
     assert_equal BigDecimal('120'), Writer.lines(paid_invoice)[1].remaining_amount
   end
@@ -205,18 +206,12 @@ class InvoiceRefundWriterTest < ActiveSupport::TestCase
     Invoice.where(id: 950).delete_all
   end
 
-  def test_the_email
-    record = refund
-    message = QboRefundMailer.refund_summary(record, 'jane@example.com')
-    body = message.body.to_s
-    assert_includes body, "We've processed the refund for Invoice #1234."
-    assert_includes body, 'Brake Pads · Ceramic pads: $120.00'
-    assert_includes body, 'Lines refunded: $200.00'
-    assert_includes body, 'Sales tax: $14.00'
-    assert_includes body, 'Restocking fee (30% of parts): $60.00'
-    assert_includes body, 'Refund: $154.00'
-    assert_includes body, 'returned parts carry a restocking fee'
-    assert_not_includes body, "Labor that wasn't done"
+  # The receipt QuickBooks emails names the invoice, and the restocking fee terms only when a fee was charged
+  def test_receipt_message_without_a_fee
+    record = refund(invoice_refund_form(charge_fee: '0'))
+    assert record.done?, record.message
+    assert_equal 'Refund for invoice #1234', receipt.customer_memo
+    assert_equal [['RefundReceipt', record.purchase_id, 'jane@example.com']], @gateway.sent
   end
 
   def test_the_pdf

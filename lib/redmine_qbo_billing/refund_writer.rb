@@ -122,7 +122,7 @@ module RedmineQboBilling
 
     # Makes the refund; returns the QboRefund (done, or incomplete with the step that failed in its message).
     # Raises Error, before anything is made in QuickBooks, when the refund can't be made as asked.
-    def refund!(form, user: User.current, gateway: RefundGateway.new, mailer: QboRefundMailer)
+    def refund!(form, user: User.current, gateway: RefundGateway.new)
       customer = Customer.find_by(id: form.customer_id)
       raise Error, I18n.t(:error_estimate_needs_customer) unless customer
 
@@ -164,7 +164,7 @@ module RedmineQboBilling
       end
       warnings << close_estimate(record, estimate, gateway) if form.close_estimate? && estimate
       warnings << cancel_issues(record, estimate, form, user) if form.cancel_issues? && estimate
-      warnings << email_customer(record, customer, mailer) if form.email_customer?
+      warnings << email_customer(record, customer, gateway) if form.email_customer?
       record.update!(status: 'done', message: warnings.compact.join("\n").presence)
       record
     end
@@ -197,6 +197,9 @@ module RedmineQboBilling
       invoice.customer_id = customer.id
       invoice.txn_date = record.txn_date
       invoice.private_note = I18n.t(:text_refund_private_note, reason: record.reason)
+      # Shown on the invoice QuickBooks emails the customer (email_customer)
+      invoice.customer_memo = I18n.t(:text_refund_fee_invoice_memo, order: record.document_label || I18n.t(:label_refund_your_order),
+                                                                    refund: money(record.credit_amount - record.fee_amount))
       line = Quickbooks::Model::InvoiceLineItem.new
       line.amount = record.fee_amount
       line.description = fee_description(record.parts_amount, record.fee_rate, record.fee_amount, record.estimate_number)
@@ -304,12 +307,21 @@ module RedmineQboBilling
         IssueStatus.where(is_closed: true).detect { |s| CANCELED_STATUS_NAMES.include?(s.name.to_s.strip) }
     end
 
-    # Emails the customer a summary; returns a warning, or nil
-    def email_customer(record, customer, mailer)
-      email = customer.email.to_s.strip
+    # QuickBooks emails the customer the refund's document, as it does estimates and invoices: an invoice
+    # refund's Refund Receipt, or a deposit refund's restocking fee invoice. QuickBooks can't email the check
+    # or expense a deposit refund is, so one with no fee has nothing to send. Returns a warning, or nil.
+    def email_customer(record, customer, gateway = RefundGateway.new)
+      email = customer&.email.to_s.strip
       return I18n.t(:text_refund_no_email) if email.blank?
+      return I18n.t(:text_refund_nothing_to_email) unless record.emailable?
 
-      mailer.refund_summary(record, email).deliver_now
+      sent = if record.invoice?
+               gateway.send_refund_receipt(record.purchase_id, email)
+             else
+               gateway.send_invoice(record.fee_invoice_id, email)
+             end
+      return I18n.t(:text_refund_email_failed, error: I18n.t(:text_refund_email_not_sent)) unless sent
+
       record.update!(emailed_to: email)
       nil
     rescue StandardError => e
