@@ -80,7 +80,8 @@ The plugin provides basic Customer management:
 
 *   On the customer page, ticking an estimate (or a redmine_qbo_vehicles vehicle) adds it to the **New issue** link and to redmine_qbo_calendar's **Add appointment** link, one of each at a time
 
-*   The customer page's everyday actions (New issue, other plugins' links, Create Estimate, Create invoice, Receive payment) stay in its action row; less-used ones (**Payments**, **Refund**, **Edit**, **Open in QuickBooks**) are in the menu at the end of the row, each shown to users with its permission
+*   The customer page's everyday actions (New issue, other plugins' links, Create Estimate, Create invoice, Receive payment) stay in its action row; less-used ones (**Payments**, **Refund**, **Edit**, **Open in QuickBooks**) are in the "..." menu at the end of the row, each shown to users with its permission
+*   Estimate and invoice pages work the same way, with their actions on a line under the title: the estimate keeps **Create issues**, **Create invoice**, **PDF** and **Email** in view, and the invoice **Receive payment** or **Refund**, **PDF** and **Email**. The rest are in the "..." menu: other plugins' actions (the `:view_qbo_estimate_contextual` and `:view_qbo_invoice_contextual` hooks, e.g. Add appointment and Print label), **Parts sheet**, **Duplicate**, **Open in QuickBooks** and **Void**
     
 
 Customers are synchronized with QuickBooks.

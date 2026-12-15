@@ -61,7 +61,7 @@ To knock off what's left, for example when a customer paying cash is short a few
 
 ## Voiding
 
-**Void** on the invoice page voids it in QuickBooks after you confirm. The estimates it was made from open up again, so they can be billed on a new invoice.
+**Void**, in the invoice page's **Actions** menu (the **⋯** under the title), voids it in QuickBooks after you confirm. The estimates it was made from open up again, so they can be billed on a new invoice.
 
 > [!NOTE]
 > An invoice with a payment on it can't be voided: take the payment off in QuickBooks first.

@@ -28,7 +28,7 @@ The buttons under the name are the everyday ones:
 * **Create invoice** starts a blank [invoice](06-invoices.md).
 * **Receive payment** opens the [payment page](07-payments.md).
 
-Less common actions are in the **Actions** menu (the icon at the end of that row): **Payments**, **Refund**, **Edit** and **Open in QuickBooks**.
+Less common actions are in the **Actions** menu (the **⋯** at the end of that row): **Payments**, **Refund**, **Edit** and **Open in QuickBooks**.
 
 ### Starting a work order from an estimate
 

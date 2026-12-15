@@ -41,7 +41,7 @@ Each line can carry a **sourcing note**: where the part comes from, such as the 
 
 ### Parts sheet
 
-**Parts sheet** (at the top of a saved estimate) prints the estimate's parts for ordering. Labor lines and note lines are left out, and so are prices.
+**Parts sheet** (in a saved estimate's **Actions** menu, the **⋯** under the title) prints the estimate's parts for ordering. Labor lines and note lines are left out, and so are prices.
 
 * Each part shows its quantity, name, description and SKU, with its sourcing note. A part without a note gets a blank line to write the source in.
 * Tick **Ordered** when you place the order and **Received** when the part arrives. The boxes are on paper only and aren't saved in Redmine.
@@ -68,7 +68,7 @@ Templates save the lines of a common job.
 
 ## Duplicating
 
-**Duplicate** starts a new estimate with the same customer, lines, messages and sourcing notes, dated today, with you as the sales person.
+**Duplicate** (in the estimate's **Actions** menu) starts a new estimate with the same customer, lines, messages and sourcing notes, dated today, with you as the sales person.
 
 ## Drafts
 
