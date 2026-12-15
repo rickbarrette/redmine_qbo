@@ -24,10 +24,11 @@
   <% if RedmineQboBilling.payment_receiver? %>
     <%= link_to sprite_icon('add', l(:button_receive_payment)), new_qbo_payment_path(customer_id: @customer.id), class: 'icon icon-add' %>
   <% end %>
-  <%# Less-used actions, in a menu (Redmine's actions dropdown, with a menu icon) %>
+  <%# Less-used actions, in Redmine's "..." actions menu (as on the estimate and invoice pages); built by hand rather
+      than with actions_dropdown so it keeps the qbo-more-actions class (it opens to the left on narrow screens) %>
   <span class="drdn qbo-more-actions">
     <span class="drdn-trigger">
-      <span class="icon-only icon-actions" title="<%= l(:button_actions) %>"><%= sprite_icon('qbo-menu', l(:button_actions), plugin: 'redmine_qbo') %></span>
+      <span class="icon-only icon-actions" title="<%= l(:button_actions) %>"><%= sprite_icon('3-bullets', l(:button_actions)) %></span>
     </span>
     <div class="drdn-content">
       <div class="drdn-items">

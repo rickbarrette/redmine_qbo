@@ -96,6 +96,18 @@ class QboEstimatesController < ApplicationController
     redirect_to edit_qbo_estimate_path(params[:id])
   end
 
+  # The estimate's parts order sheet (PDF): its parts with their sourcing notes and Ordered / Received boxes, and a QR
+  # code that opens the estimate
+  def parts_sheet
+    form = RedmineQboBilling::EstimateWriter.load(params[:id])
+    work_orders = RedmineQboBilling::EstimateWriter.linked_issues(form.id).visible.order(:id).to_a
+    sheet = RedmineQboBilling::PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: work_orders)
+    send_data sheet.render, filename: sheet.filename, type: 'application/pdf', disposition: :inline
+  rescue *QBO_ERRORS => e
+    flash[:error] = qbo_message(e)
+    redirect_back_or_default home_path
+  end
+
   # Emails an estimate that's already saved (e.g. resending it)
   def send_email
     sent = RedmineQboBilling::EstimateWriter.send_email(params[:id], params[:email])

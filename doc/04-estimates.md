@@ -39,6 +39,15 @@ Each line can carry a **sourcing note**: where the part comes from, such as the 
 * Duplicating an estimate or saving it as a draft keeps its notes. Templates and invoices don't carry them.
 * Once an estimate is locked, it's still possible to add and change its sourcing notes in the **Sourcing notes** box under the estimate.
 
+### Parts sheet
+
+**Parts sheet** (at the top of a saved estimate) prints the estimate's parts for ordering. Labor lines and note lines are left out, and so are prices.
+
+* Each part shows its quantity, name, description and SKU, with its sourcing note. A part without a note gets a blank line to write the source in.
+* Tick **Ordered** when you place the order and **Received** when the part arrives. The boxes are on paper only and aren't saved in Redmine.
+* The QR code opens the estimate, so you can update a sourcing note from your phone.
+* The sheet lists the estimate's work orders at the top.
+
 ### Typing fast
 
 | Do this | What happens |

@@ -211,6 +211,24 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_select '.qbo-issue-source-notes', 0
   end
 
+  def test_parts_sheet
+    login_with(:write_estimates)
+    @fake.add(estimate_doc)
+    get '/qbo_estimates/598/edit'
+    assert_select 'a[href=?]', '/qbo_estimates/598/parts_sheet'
+    get '/qbo_estimates/598/parts_sheet'
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    assert response.body.start_with?('%PDF')
+  end
+
+  def test_parts_sheet_needs_write_estimates
+    login_with(:view_customers)
+    @fake.add(estimate_doc)
+    get '/qbo_estimates/598/parts_sheet'
+    assert_response :forbidden
+  end
+
   def test_sourcing_notes_need_write_estimates
     login_with(:view_customers)
     @fake.add(estimate_doc)

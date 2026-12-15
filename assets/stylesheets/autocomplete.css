@@ -1,4 +1,4 @@
-/* Contextual links on their own line under the page title (customer and vehicle pages), where a long title and
+/* Contextual links on their own line under the page title (customer, vehicle, estimate and invoice pages), where a long title and
    many links would otherwise crowd each other */
 #content .contextual.qbo-under-title {
   float: none;
@@ -8,10 +8,11 @@
   padding-left: 0;
 }
 
-/* The customer page's menu of less-used actions is the last link in the row, so on narrow screens it opens to the
-   left (Redmine opens contextual menus to the right there, from the start of the row) */
+/* The "..." menu of less-used actions is the last link in the row under the title (customer, estimate and invoice
+   pages), so on narrow screens it opens to the left (Redmine opens contextual menus to the right there, from the
+   start of the row) */
 @media screen and (max-width: 899px) {
-  #content > .contextual .qbo-more-actions .drdn-content {
+  #content > .contextual.qbo-under-title .drdn .drdn-content {
     inset-inline-start: auto;
     inset-inline-end: 0;
   }
