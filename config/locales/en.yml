@@ -275,6 +275,7 @@ en:
   label_default_account: "Default Item Income Account"
   label_description: "Description"
   label_edit_item: "Edit Item"
+  label_item: "Item"
   label_item_new: "New Item"
   label_items: "Items"
   label_management_and_sync: "Synchronization"

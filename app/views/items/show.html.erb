@@ -3,7 +3,7 @@
   <%= link_to l(:button_back), items_path, class: 'icon icon-list' %>
 </div>
 
-<h2><%= t(:item) %># <%= @item.id %> <%= @item.name %></h2>
+<h2><%= t(:label_item) %># <%= @item.id %> <%= @item.name %></h2>
 
 <div class="issue details"> <div class="attributes">
     <div class="splitcontent">
@@ -18,17 +18,17 @@
         <p>
           <strong><%=t(:field_taxable)%>:</strong> 
           <% if @item.taxable %>
-            <span class="icon icon-ok" style="color: green;"><%=t(:yes)%></span>
+            <span class="icon icon-ok" style="color: green;"><%= l(:general_text_Yes) %></span>
           <% else %>
-            <span class="icon icon-not-ok" style="color: #999;"><%=t(:no)%></span>
+            <span class="icon icon-not-ok" style="color: #999;"><%= l(:general_text_No) %></span>
           <% end %>
         </p>
         <p>
           <strong><%=t(:label_active)%>:</strong> 
           <% if @item.active %>
-            <span class="icon icon-ok" style="color: green;"><%=t(:yes)%></span>
+            <span class="icon icon-ok" style="color: green;"><%= l(:general_text_Yes) %></span>
           <% else %>
-            <span class="icon icon-not-ok" style="color: #999;"><%=t(:no)%></span>
+            <span class="icon icon-not-ok" style="color: #999;"><%= l(:general_text_No) %></span>
           <% end %>
         </p>
       </div>

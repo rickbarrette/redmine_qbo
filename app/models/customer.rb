@@ -77,8 +77,9 @@ class Customer < QboBaseModel
     return details&.mobile_phone&.free_form_number
   end
   
-  # Updates the custome's mobile phone number
+  # Updates the customer's mobile phone number, here and in QuickBooks
   def mobile_phone=(n)
+    self.mobile_phone_number = n.presence
     pn = Quickbooks::Model::TelephoneNumber.new
     pn.free_form_number = n
     details.mobile_phone = pn
@@ -108,8 +109,9 @@ class Customer < QboBaseModel
     return details&.primary_phone&.free_form_number
   end
   
-  # Updates the customer's primary phone number
+  # Updates the customer's primary phone number, here (the list, the page, search) and in QuickBooks
   def primary_phone=(n)
+    self.phone_number = n.presence
     pn = Quickbooks::Model::TelephoneNumber.new
     pn.free_form_number = n
     details.primary_phone = pn

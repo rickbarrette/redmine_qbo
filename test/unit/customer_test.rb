@@ -111,6 +111,18 @@ class CustomerTest < ActiveSupport::TestCase
     assert_nil record.project
   end
 
+  # The page, list and search read the local columns: a phone typed in shows at once, not after the next sync
+  def test_phone_setters_update_the_local_columns
+    record = Customer.new(id: 9201, name: 'Jane')
+    record.primary_phone = '(401) 555-0101'
+    record.mobile_phone = '401.555.0102'
+    record.send(:normalize_phone_numbers)
+    assert_equal '4015550101', record.phone_number
+    assert_equal '4015550102', record.mobile_phone_number
+    record.mobile_phone = ''
+    assert_nil record.mobile_phone_number
+  end
+
   def test_saving_pushes_to_quickbooks_unless_skipped
     CustomerService.any_instance.expects(:push).once.returns(true)
     Customer.create!(id: 9201, name: 'Jane')
