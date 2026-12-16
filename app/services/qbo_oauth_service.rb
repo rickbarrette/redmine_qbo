@@ -33,13 +33,15 @@ class QboOauthService
   end
 
   # The callback's realmId is only a URL parameter. Reading that company's CompanyInfo with the new tokens
-  # proves they belong to it: QuickBooks refuses tokens for any other company.
+  # proves they belong to it: the request is made under that company, and QuickBooks refuses (401/403)
+  # tokens for any other. The answer's own Id doesn't help: QuickBooks numbers the CompanyInfo record 1
+  # in every company, so it is never the realm id.
   def self.verify_company!(access_token, realm_id)
     raise ArgumentError, "QuickBooks sent no valid company id (#{realm_id.inspect})" unless realm_id.to_s.match?(/\A\d+\z/)
 
     info = Quickbooks::Service::CompanyInfo.new(company_id: realm_id.to_s, access_token: access_token)
                                            .fetch_by_id(realm_id.to_s)
-    raise "QuickBooks didn't confirm company #{realm_id}" unless info&.id.to_s == realm_id.to_s
+    raise "QuickBooks didn't confirm company #{realm_id}" unless info.is_a?(Quickbooks::Model::CompanyInfo)
   end
 
   # Constructs and returns an OAuth2 client instance configured with the application's credentials and settings.

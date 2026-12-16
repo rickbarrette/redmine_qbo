@@ -31,9 +31,10 @@ class QboOauthExchangeTest < ActiveSupport::TestCase
     saved.each { |k, v| ENV[k] = v }
   end
 
+  # QuickBooks answers with the company's CompanyInfo, whose own Id is always 1
   def company(id)
     Quickbooks::Service::CompanyInfo.any_instance.stubs(:fetch_by_id).with(id.to_s)
-                                    .returns(Quickbooks::Model::CompanyInfo.new(id: id.to_s))
+                                    .returns(Quickbooks::Model::CompanyInfo.new(id: '1'))
   end
 
   def exchange(realm = '123')
@@ -58,9 +59,8 @@ class QboOauthExchangeTest < ActiveSupport::TestCase
     end
   end
 
-  def test_a_different_company_in_the_answer_is_refused
-    Quickbooks::Service::CompanyInfo.any_instance.stubs(:fetch_by_id)
-                                    .returns(Quickbooks::Model::CompanyInfo.new(id: '999'))
+  def test_no_company_in_the_answer_is_refused
+    Quickbooks::Service::CompanyInfo.any_instance.stubs(:fetch_by_id).returns(nil)
     QboConnectionService.expects(:replace!).never
     with_env('QBO_OAUTH_CALLBACK_URL' => nil) do
       assert_raises(RuntimeError) { exchange }
