@@ -13,6 +13,33 @@ $(function () {
     $rows.find('.qbo-part-badge-received').attr('title', state.received_title || '');
   }
 
+  // The editor's boxes sit under the product/service but level with the sourcing note in the next cell (its box
+  // once it's open, else its Source link): lined up again whenever the description or the note changes size
+  function align(row) {
+    var checks = row.querySelector('.qbo-line-item .qbo-part-status');
+    var source = row.querySelector('.qbo-line-source');
+    if (!checks || !source) return;
+    var target = source.classList.contains('qbo-line-source-open')
+      ? source.querySelector('.qbo-line-source-input') : source.querySelector('.qbo-line-source-toggle');
+    if (!target) return;
+    checks.style.marginTop = '';
+    var t = target.getBoundingClientRect(), c = checks.getBoundingClientRect();
+    // The middle of the box's first line (a long note grows downward)
+    var shift = (t.top + Math.min(t.height, 32) / 2) - (c.top + c.height / 2);
+    if (shift > 0) checks.style.marginTop = (parseFloat(getComputedStyle(checks).marginTop) + shift) + 'px';
+  }
+  var rows = document.querySelectorAll('.qbo-estimate-lines tr[data-part-line]');
+  if (rows.length && window.ResizeObserver) {
+    var observer = new ResizeObserver(function (entries) {
+      entries.forEach(function (entry) { var row = entry.target.closest('tr'); if (row) align(row); });
+    });
+    rows.forEach(function (row) {
+      row.querySelectorAll('.qbo-line-description-input, .qbo-line-source').forEach(function (el) { observer.observe(el); });
+      align(row);
+    });
+    window.addEventListener('resize', function () { rows.forEach(align); });
+  }
+
   $(document).on('change', '.qbo-part-check', function (event) {
     event.stopPropagation();
     var box = this, $group = $(box).closest('.qbo-part-status');

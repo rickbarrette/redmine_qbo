@@ -92,11 +92,7 @@
   .qbo-line-estimate .qbo-line-estimate-badge { display: block; background: #e7f4e4; color: #1b5e20; }
 
   /* Sourcing notes (estimates): Redmine only, never printed. Closed, just a small link under the description. */
-  /* One row: a part's Ordered / Received, then the note (lined up with its box once it's open). An open note
-     goes under the boxes when the column leaves it too little room. */
-  .qbo-line-source { margin-top: 2px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 12px; }
-  .qbo-line-source-note { flex: 1 1 auto; min-width: 0; }
-  .qbo-line-source-open .qbo-line-source-note { flex-basis: 180px; }
+  .qbo-line-source { margin-top: 2px; }
   .qbo-line-source-toggle { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; font-size: .75em;
     color: var(--qbo-muted, #6b6c72); display: inline-flex; align-items: center; gap: 3px; }
   .qbo-line-source-toggle .icon-svg { width: 12px; height: 12px; }
@@ -117,11 +113,10 @@
 
   /* Ordered / Received on a saved estimate's part lines (Redmine only, saved as they're ticked): amber once
      ordered, green once received, with a badge. They stay usable on a locked estimate. */
-  .qbo-part-status { display: inline-flex; gap: 10px; flex: none; font-size: .78em; color: var(--qbo-muted, #6b6c72); vertical-align: middle; }
+  .qbo-part-status { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 4px 0 0 7px; font-size: .78em; color: var(--qbo-muted, #6b6c72); vertical-align: middle; }
   .qbo-part-status label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
   .qbo-part-status input { margin: 0; }
   .qbo-part-status.qbo-part-saving { opacity: .5; }
-  .qbo-line-source-open .qbo-part-status { padding-bottom: 7px; }
   tr.qbo-part-ordered > td { background: #fff6dc; }
   tr.qbo-part-received > td { background: #e6f4e3; }
   .qbo-estimate-lines tr.qbo-part-ordered:hover > td, .qbo-estimate-lines tr.qbo-part-ordered:focus-within > td { background: #fff1c7; }

@@ -21,6 +21,8 @@
     <%= hidden_field_tag "#{name}[estimate_number]", line.estimate_number, id: nil, class: 'qbo-line-estimate-number' %>
     <%= text_field_tag "#{name}[item_name]", line.item_name, id: nil, class: 'qbo-line-item-name', disabled: locked,
                        autocomplete: 'off', aria: { label: l(:label_product_service) } %>
+    <%# Part lines: Ordered / Received under the product/service, level with the sourcing note %>
+    <%= render partial: 'qbo_estimates/part_status_checks', locals: { record: part_record, line_id: line.id, estimate_id: form_id } if part_line %>
   </td>
   <td class="qbo-line-description" data-label="<%= l(:field_description) %>">
     <span class="qbo-line-badges">
@@ -32,17 +34,13 @@
                       disabled: locked, aria: { label: l(:field_description) } %>
     <% if local_assigns[:source_notes] %>
       <%# Still usable on a locked document: saved with Save sourcing notes (QboEstimatesController#source_notes) %>
-      <%# Part lines: Ordered / Received on the left, the sourcing note beside them %>
       <div class="qbo-line-source<%= ' qbo-line-source-open' if line.source_note.present? %>">
-        <%= render partial: 'qbo_estimates/part_status_checks', locals: { record: part_record, line_id: line.id, estimate_id: form_id } if part_line %>
-        <div class="qbo-line-source-note">
-          <button type="button" class="qbo-line-source-toggle" tabindex="-1" title="<%= l(:text_source_note_hint) %>">
-            <%= sprite_icon('lock', l(:label_source_note)) %>
-          </button>
-          <%= text_area_tag "#{name}[source_note]", line.source_note, id: nil, rows: 1, maxlength: 2000,
-                            class: 'qbo-line-source-input', placeholder: l(:text_source_note_placeholder),
-                            aria: { label: l(:label_source_note) } %>
-        </div>
+        <button type="button" class="qbo-line-source-toggle" tabindex="-1" title="<%= l(:text_source_note_hint) %>">
+          <%= sprite_icon('lock', l(:label_source_note)) %>
+        </button>
+        <%= text_area_tag "#{name}[source_note]", line.source_note, id: nil, rows: 1, maxlength: 2000,
+                          class: 'qbo-line-source-input', placeholder: l(:text_source_note_placeholder),
+                          aria: { label: l(:label_source_note) } %>
       </div>
     <% end %>
   </td>
