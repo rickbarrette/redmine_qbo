@@ -82,7 +82,7 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     @fake.add(estimate_doc)
     get '/qbo_estimates/598/edit'
     assert_response :success
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]', 0
+    assert_select '.qbo-estimate-sheet.qbo-locked', 0
 
     patch '/qbo_estimates/598', params: { estimate: estimate_params(sync_token: '3', lines: line_params(rate: '150')) }
     assert_redirected_to '/qbo_estimates/598/edit'
@@ -111,11 +111,11 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     @fake.add(estimate_doc)
     Issue.find(1).update_column(:estimate_id, 598)
     get '/qbo_estimates/598/edit'
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '.qbo-estimate-sheet.qbo-locked'
     assert_select '#qbo-unlock-estimate', 0
     # Asking to unlock without the permission changes nothing
     get '/qbo_estimates/598/edit', params: { unlock: 1 }
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '.qbo-estimate-sheet.qbo-locked'
     patch '/qbo_estimates/598', params: { estimate: estimate_params(sync_token: '3'), unlock: '1' }
     assert_response :unprocessable_entity
     assert_empty @fake.updated
@@ -130,7 +130,7 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
                   I18n.t(:text_unlock_estimate_confirmation)
 
     get '/qbo_estimates/598/edit', params: { unlock: 1 }
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]', 0
+    assert_select '.qbo-estimate-sheet.qbo-locked', 0
     assert_select 'input[type=hidden][name=unlock][value="1"]'
     assert_select '.qbo-estimate-notice', text: /#{Regexp.escape(I18n.t(:text_estimate_unlocked))}/
 
@@ -145,7 +145,7 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     @fake.add(estimate_doc(status: 'Closed'))
     Issue.find(1).update_column(:estimate_id, 598)
     get '/qbo_estimates/598/edit', params: { unlock: 1 }
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '.qbo-estimate-sheet.qbo-locked'
     patch '/qbo_estimates/598', params: { estimate: estimate_params(sync_token: '3'), unlock: '1' }
     assert_response :unprocessable_entity
     assert_empty @fake.updated
@@ -186,29 +186,42 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_select 'textarea.qbo-line-source-input', text: 'Sublet to Shop C'
   end
 
-  # Linked estimates are locked, but parts are sourced once the work starts: the notes box under the editor
-  def test_locked_estimate_sourcing_notes_box
+  # Linked estimates are locked, but parts are sourced once the work starts: the lines' sourcing notes stay usable
+  # on the locked editor, and Save sourcing notes saves only them
+  def test_locked_estimate_sourcing_notes
     QboEstimateLineNote.delete_all
     login_with(:write_estimates)
     @fake.add(estimate_doc)
     Issue.find(1).update_column(:estimate_id, 598)
     get '/qbo_estimates/598/edit'
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
-    assert_select '.qbo-source-notes-box form[action=?]', '/qbo_estimates/598/source_notes' do
-      assert_select 'textarea[name=?]', 'source_notes[2]'
+    assert_select '.qbo-estimate-sheet.qbo-locked' do
+      assert_select 'fieldset.qbo-lock[disabled]', 2
+      assert_select 'tr.qbo-line textarea.qbo-line-description-input[disabled]'
+      assert_select 'tr.qbo-line input.qbo-line-rate-input[disabled]'
+      assert_select 'tr.qbo-line textarea.qbo-line-source-input:not([disabled])[name=?]', 'estimate[lines][0][source_note]'
+      assert_select 'tr.qbo-line input[type=hidden]:not([disabled])[name=?][value="2"]', 'estimate[lines][0][id]'
     end
+    assert_select 'input[type=submit][name=save]', 0
+    assert_select 'input#qbo-save-source-notes[formaction=?]', '/qbo_estimates/598/source_notes'
+    assert_select '.qbo-source-notes-box', 0
 
-    patch '/qbo_estimates/598/source_notes', params: { source_notes: { '2' => 'Vendor A' } }
+    # As the locked editor posts it: only the ids and notes (the rest is disabled)
+    patch '/qbo_estimates/598/source_notes', params: { estimate: { lines: { '0' => { id: '2', source_note: 'Vendor A' } } },
+                                                       save_source_notes: 'Save sourcing notes' }
     assert_redirected_to '/qbo_estimates/598/edit'
     assert_equal({ '2' => 'Vendor A' }, QboEstimateLineNote.for_estimate(598))
     assert_empty @fake.updated
 
-    # The work order shows them to those who may write estimates only
+    get '/qbo_estimates/598/edit'
+    assert_select '.qbo-line-source-open textarea.qbo-line-source-input', text: 'Vendor A'
+    # Cleared: gone
+    patch '/qbo_estimates/598/source_notes', params: { estimate: { lines: { '0' => { id: '2', source_note: '' } } } }
+    assert_empty QboEstimateLineNote.for_estimate(598)
+
+    # Not on the work order: the estimate's parts may not all be for its job
     get '/issues/1'
-    assert_select '.qbo-issue-source-notes li', text: /Vendor A/
-    Role.find(1).remove_permission!(:write_estimates)
-    get '/issues/1'
-    assert_select '.qbo-issue-source-notes', 0
+    assert_response :success
+    assert_select 'body', text: /Vendor A/, count: 0
   end
 
   def test_parts_sheet
@@ -232,7 +245,7 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
   def test_sourcing_notes_need_write_estimates
     login_with(:view_customers)
     @fake.add(estimate_doc)
-    patch '/qbo_estimates/598/source_notes', params: { source_notes: { '2' => 'Vendor A' } }
+    patch '/qbo_estimates/598/source_notes', params: { estimate: { lines: { '0' => { id: '2', source_note: 'Vendor A' } } } }
     assert_response :forbidden
   end
 
@@ -277,21 +290,19 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_equal 0, QboEstimateLineNote.count
   end
 
-  def test_locked_estimate_boxes_and_work_order_badges
+  def test_locked_estimate_boxes
     QboEstimateLineNote.delete_all
     login_with(:write_estimates)
     @fake.add(parts_estimate_doc)
     Issue.find(1).update_column(:estimate_id, 598)
     get '/qbo_estimates/598/edit'
-    assert_select '.qbo-source-notes-box tr[data-part-line="3"] .qbo-part-check', 2
-    assert_select '.qbo-source-notes-box tr[data-part-line="2"]', 0
+    assert_select '.qbo-locked tr[data-part-line="3"] .qbo-part-check:not([disabled])', 2
+    assert_select 'tr[data-part-line="2"]', 0
 
     tick('3', 'ordered', '1')
     assert_response :success
     get '/issues/1'
-    assert_select '.qbo-issue-source-notes li.qbo-part-ordered', text: /Lift Kit/ do
-      assert_select '.qbo-part-badge-ordered[title^=?]', 'Ordered by John Smith'
-    end
+    assert_select '.qbo-part-badge', 0
   ensure
     Issue.where(id: 1).update_all(estimate_id: nil)
   end
@@ -312,6 +323,65 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     @fake.add(parts_estimate_doc)
     tick('3', 'ordered', '1')
     assert_response :forbidden
+  end
+
+  # ---- Update estimate sourcing notes, without Write estimates ----
+
+  def test_source_notes_editor_gets_a_read_only_editor
+    QboEstimateLineNote.delete_all
+    login_with(:update_source_notes)
+    @fake.add(parts_estimate_doc)
+    get '/qbo_estimates/598/edit'
+    assert_response :success
+    assert_select '.qbo-estimate-sheet.qbo-locked'
+    assert_select 'p.warning', text: /can't change this estimate/
+
+    # Linked to an issue: still only the read-only notice (no Duplicate it, no Unlock)
+    Issue.find(2).update_column(:estimate_id, 598)
+    get '/qbo_estimates/598/edit'
+    assert_select '.qbo-estimate-notice', 0
+    assert_select 'p.warning', text: /can't change this estimate/
+    Issue.find(2).update_column(:estimate_id, nil)
+    assert_select 'input[type=submit][name=save]', 0
+    assert_select 'a[href=?]', '/qbo_estimates/new?duplicate=598', 0
+    assert_select 'a[href=?]', '/qbo_estimates/598/parts_sheet'
+    assert_select '.qbo-locked tr[data-part-line="3"] .qbo-part-check', 2
+    assert_select 'input#qbo-save-source-notes'
+
+    patch '/qbo_estimates/598/source_notes', params: { estimate: { lines: { '0' => { id: '2' }, '1' => { id: '3', source_note: 'Vendor A' } } } }
+    assert_redirected_to '/qbo_estimates/598/edit'
+    tick('3', 'ordered', '1')
+    assert_response :success
+    assert_equal({ '3' => 'Vendor A' }, QboEstimateLineNote.for_estimate(598))
+    get '/qbo_estimates/598/parts_sheet'
+    assert_response :success
+
+    # The estimate itself stays out of reach
+    patch '/qbo_estimates/598', params: { estimate: estimate_params(sync_token: '3') }
+    assert_response :forbidden
+    get '/qbo_estimates/new'
+    assert_response :forbidden
+    assert_empty @fake.updated
+  end
+
+  # Their estimate links open the editor
+  def test_source_notes_editor_links
+    QboEstimateLineNote.delete_all
+    login_with(:update_source_notes, :view_issues)
+    @fake.add(parts_estimate_doc)
+    local_customer
+    Estimate.where(id: 598).delete_all
+    Estimate.create!(id: 598, doc_number: '1068', customer_id: 9101)
+    Issue.find(1).update_column(:estimate_id, 598)
+    QboEstimateLineNote.create!(estimate_id: 598, line_id: '3', note: 'Vendor A')
+    get '/issues/1'
+    assert_select 'a.qbo-estimate-open-link[href=?]', '/qbo_estimates/598/edit'
+
+    Role.find(1).remove_permission!(:update_source_notes)
+    get '/issues/1'
+    assert_select 'a.qbo-estimate-open-link', 0
+  ensure
+    Issue.where(id: 1).update_all(estimate_id: nil)
   end
 
   # ---- duplicates, drafts, emails ----

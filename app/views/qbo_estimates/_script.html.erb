@@ -46,7 +46,8 @@ $(function () {
   var documentRate = null;
   var $discountValue = $('#qbo_estimate_discount_value');
   var $discountType = $('#qbo_estimate_discount_type');
-  var locked = $form.find('.qbo-estimate-sheet').prop('disabled');
+  // Locked: read-only but for the lines' sourcing notes and Ordered / Received (qbo_estimates/_form)
+  var locked = $form.find('.qbo-estimate-sheet').hasClass('qbo-locked');
   // Row keys must be digits: Rails' strong parameters only keep a hash of rows when every key is a number
   var nextKey = Date.now();
   var dirty = false;
@@ -1115,8 +1116,10 @@ $(function () {
   learnDocumentRate();
 
   // Locked documents (billed, paid, bundles) are shown read-only, but each description still grows to show every line
+  // (and each sourcing note, which can still be written)
   if (locked) {
     $tbody.find('.qbo-line-description-input').each(function () { autoGrow(this); });
+    $tbody.find('.qbo-line-source-open .qbo-line-source-input').each(function () { autoGrow(this); });
     recalc();
     return;
   }

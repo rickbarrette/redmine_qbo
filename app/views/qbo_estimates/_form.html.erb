@@ -90,7 +90,11 @@
     </span>
   <% end %>
 
-  <fieldset class="qbo-estimate-sheet"<%= ' disabled'.html_safe if form.locked %>>
+  <%# A locked document is read-only, but its lines' sourcing notes and Ordered / Received stay usable (they're
+      Redmine only): the parts around the lines are disabled fieldsets, and each line disables its own boxes %>
+  <% lock = (' disabled'.html_safe if form.locked) %>
+  <div class="qbo-estimate-sheet<%= ' qbo-locked' if form.locked %>">
+  <fieldset class="qbo-lock"<%= lock %>>
 
     <% if edit_template %>
       <%# The template's name (changing it renames the template) and the big amount %>
@@ -208,6 +212,8 @@
 
     <% end %>
 
+  </fieldset>
+
     <%# Product/service lines %>
     <div class="qbo-estimate-lines-wrap">
     <table class="qbo-estimate-lines" id="qbo-estimate-lines">
@@ -228,11 +234,13 @@
         <% form.lines.each_with_index do |line, index| %>
           <%= render partial: (line.subtotal? ? 'qbo_estimates/subtotal_line' : 'qbo_estimates/line'),
                      locals: { line: line, key: index, number: index + 1, source_notes: source_notes,
-                               part_statuses: part_statuses, form_id: form.id } %>
+                               part_statuses: part_statuses, form_id: form.id, locked: form.locked.present? } %>
         <% end %>
       </tbody>
     </table>
     </div>
+
+  <fieldset class="qbo-lock"<%= lock %>>
 
     <template id="qbo-estimate-line-template">
       <%= render partial: 'qbo_estimates/line', locals: { line: RedmineQboBilling::EstimateForm::Line.new(taxable: true), key: '__KEY__', number: '', source_notes: source_notes } %>
@@ -375,10 +383,20 @@
       </table>
     </div>
   </fieldset>
+  </div>
 
   <%# Action bar, like the bar along the bottom of QuickBooks' estimate screen %>
   <div class="qbo-estimate-actions" data-saving-text="<%= l(:text_qbo_saving) %>">
     <%= link_to l(:button_cancel), cancel_path, class: 'qbo-button qbo-button-dark', id: 'qbo-estimate-cancel' %>
+    <% if form.locked && source_notes && form.persisted? && RedmineQboBilling.source_notes_editor? %>
+      <%# Locked: only the lines' sourcing notes are saved (Redmine only, nothing goes to QuickBooks) %>
+      <span class="qbo-estimate-actions-save">
+        <span class="qbo-saving-status" role="status" aria-live="polite" hidden></span>
+        <%= submit_tag l(:button_save_source_notes), name: 'save_source_notes', class: 'qbo-button qbo-button-primary',
+                       id: 'qbo-save-source-notes', formaction: source_notes_qbo_estimate_path(form.id),
+                       data: { saving_text: l(:text_saving_source_notes) } %>
+      </span>
+    <% end %>
     <% unless form.locked %>
       <span class="qbo-estimate-actions-save">
         <%# Shown while a save is on its way to QuickBooks (qbo_estimates/_script) %>

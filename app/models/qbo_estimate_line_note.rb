@@ -112,19 +112,6 @@ class QboEstimateLineNote < ActiveRecord::Base
     note.blank? && !ordered? && !received?
   end
 
-  # The notes a work order shows: an issue made from a labor line gets that line's job (the labor line and its
-  # parts and notes); another issue on the estimate (e.g. the parent work order) gets all of them
-  def self.for_issue(issue)
-    link = QboEstimateLineIssue.find_by(issue_id: issue.id)
-    if link
-      where(estimate_id: link.estimate_id).where('job_line_id = :id OR line_id = :id', id: link.line_id.to_s).ordered
-    elsif issue.estimate_id.present?
-      where(estimate_id: issue.estimate_id).ordered
-    else
-      none
-    end
-  end
-
   # After the editor saved the estimate: the form's lines were sent in order (see EstimateWriter.build_lines),
   # so they line up with the saved estimate's lines once QuickBooks' own subtotal and the discount are left
   # out. That gives new lines their QuickBooks ids. If they don't line up, lines that already had an id keep

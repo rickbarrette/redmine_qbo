@@ -138,6 +138,8 @@ module RedmineQboBilling
                   # Invoices: a paid invoice opened for editing anyway (Unlock), and the amount paid on it.
                   # Estimates: an estimate linked to an issue opened for editing anyway (Unlock).
                   :unlocked, :amount_paid,
+                  # Estimates: opened by someone who may only update its sourcing notes (Update estimate sourcing notes)
+                  :read_only,
                   # Estimates: the invoices it's billed on ([[id, number], ...])
                   :invoiced_on,
                   # nil, :bundles (has bundle lines), :linked (an issue is linked to the estimate),

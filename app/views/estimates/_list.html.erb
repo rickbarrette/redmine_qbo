@@ -10,7 +10,7 @@
       <%# The number opens the estimate in Redmine for those who may write estimates (the PDF beside it);
           everyone else gets the PDF %>
       <b class="qbo-list-number">
-        <% if RedmineQboBilling.writer? %>
+        <% if RedmineQboBilling.estimate_editor_link? %>
           <%= link_to "##{estimate.doc_number}", edit_qbo_estimate_path(estimate.id), class: 'qbo-estimate-open-link' %>
         <% else %>
           <%= link_to "##{estimate.doc_number}", estimate_path(estimate), target: :_blank %>
@@ -25,7 +25,7 @@
       </span>
       <span class="qbo-list-actions">
         <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), estimate_path(estimate), target: :_blank,
-                    class: 'icon-only icon-pdf qbo-document-pdf-link', title: l(:label_estimate_pdf) if RedmineQboBilling.writer? %>
+                    class: 'icon-only icon-pdf qbo-document-pdf-link', title: l(:label_estimate_pdf) if RedmineQboBilling.estimate_editor_link? %>
       </span>
     </div>
   <% end %>

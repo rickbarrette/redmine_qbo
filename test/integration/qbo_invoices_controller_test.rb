@@ -79,7 +79,7 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     login_with(:write_invoices)
     @fake.add(invoice_doc(balance: '0'))
     get '/qbo_invoices/601/edit'
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '.qbo-estimate-sheet.qbo-locked'
     assert_select '#qbo-unlock-invoice', 0
     patch '/qbo_invoices/601', params: { estimate: invoice_params(sync_token: '3'), unlock: '1' }
     assert_response :unprocessable_entity
@@ -92,7 +92,7 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     get '/qbo_invoices/601/edit'
     assert_select 'a#qbo-unlock-invoice[href=?]', '/qbo_invoices/601/edit?unlock=1'
     get '/qbo_invoices/601/edit', params: { unlock: 1 }
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]', 0
+    assert_select '.qbo-estimate-sheet.qbo-locked', 0
     patch '/qbo_invoices/601', params: { estimate: invoice_params(sync_token: '3', balance: '0'), unlock: '1' }
     assert_redirected_to '/qbo_invoices/601/edit'
   end
@@ -194,7 +194,7 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
 
     # Now locked, with no Void button
     get '/qbo_invoices/601/edit'
-    assert_select 'fieldset.qbo-estimate-sheet[disabled]'
+    assert_select '.qbo-estimate-sheet.qbo-locked'
     assert_select '#qbo-void-invoice', 0
     assert_select 'p.warning', text: I18n.t(:text_invoice_voided)
     assert_select 'a.icon-email', 0

@@ -18,7 +18,6 @@ To create the work orders as **subtasks** of one that's already open (for exampl
 * **Subject**: the labor line's description. For a named labor service such as *Standard Alignment*, the service's name.
 * **Estimated time**: the line's quantity.
 * **Description**: the template's text, then *From the estimate*: the notes and the job's parts.
-* **Sourcing notes**: the job's lines' [sourcing notes](04-estimates.md#sourcing-notes) show on the work order for people who can write estimates. They aren't copied into the description, so changes made on the estimate show up right away. Parts marked [Ordered or Received](04-estimates.md#ordered-and-received) show their badge and color there too.
 * The work orders from one estimate are related to each other.
 
 ## How lines are grouped into jobs

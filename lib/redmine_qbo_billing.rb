@@ -84,6 +84,18 @@ module RedmineQboBilling
     user.allowed_to?(:write_estimates, nil, global: true)
   end
 
+  # True when the user may update estimates' sourcing notes and their parts' Ordered / Received (and print the
+  # parts sheet): Write estimates, or "Update estimate sourcing notes" alone, which opens the editor read-only
+  def self.source_notes_editor?(user = User.current)
+    writer?(user) || user.allowed_to?(:update_source_notes, nil, global: true)
+  end
+
+  # True when estimate links open the estimate editor rather than the PDF: for those who may write estimates or
+  # update their sourcing notes
+  def self.estimate_editor_link?(user = User.current)
+    source_notes_editor?(user)
+  end
+
   # True when the user may email estimates to customers
   def self.sender?(user = User.current)
     user.allowed_to?(:send_estimates, nil, global: true)
@@ -110,10 +122,11 @@ module RedmineQboBilling
     writer?(user) && user.allowed_to?(:edit_linked_estimates, nil, global: true)
   end
 
-  # True when the user may open any estimate's PDF: View customers or Write estimates. Others open only the
-  # estimates attached to issues they can see (see estimate_pdf_allowed?).
+  # True when the user may open any estimate's PDF: View customers, or Write estimates or Update estimate sourcing
+  # notes (the editor shows them the whole estimate). Others open only the estimates attached to issues they can
+  # see (see estimate_pdf_allowed?).
   def self.estimate_viewer?(user = User.current)
-    user.allowed_to?(:view_customers, nil, global: true) || writer?(user)
+    user.allowed_to?(:view_customers, nil, global: true) || source_notes_editor?(user)
   end
 
   # True when a logged-in user may open this estimate's PDF: estimate_viewer?, or it's attached to an issue they

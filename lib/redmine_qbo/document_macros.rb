@@ -46,7 +46,7 @@ module RedmineQbo
 
       label = estimate.doc_number.presence || number
       path =
-        if RedmineQboBilling.writer?
+        if RedmineQboBilling.estimate_editor_link?
           view.edit_qbo_estimate_path(estimate.id)
         elsif pdf_allowed?(view, estimate) { |issue| issue.estimate_id == estimate.id }
           view.estimate_path(estimate.id)

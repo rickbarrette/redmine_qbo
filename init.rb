@@ -44,6 +44,9 @@ Redmine::Plugin.register :redmine_qbo do
   permission :write_estimates, { qbo_estimates: [:new, :create, :edit, :update, :source_notes, :part_status, :parts_sheet, :customer_info, :items],
                                  qbo_drafts: [:index, :destroy],
                                  qbo_estimate_templates: [:index, :show, :create, :edit, :update, :destroy] }, global: true
+  # Sourcing notes and Ordered / Received on estimates, and the parts sheet, without writing estimates: the editor
+  # opens read-only (see RedmineQboBilling.source_notes_editor?)
+  permission :update_source_notes, { qbo_estimates: [:edit, :source_notes, :part_status, :parts_sheet] }, global: true
   # Unlocking an estimate linked to an issue (on top of Write estimates); see RedmineQboBilling.linked_estimate_editor?
   permission :edit_linked_estimates, {}, global: true
   permission :send_estimates, { qbo_estimates: [:send_email] }, global: true

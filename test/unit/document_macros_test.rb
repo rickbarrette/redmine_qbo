@@ -33,7 +33,7 @@ class DocumentMacrosTest < Redmine::HelperTest
     Invoice.where(id: INVOICE_IDS).delete_all
     Invoice.create!(id: INVOICE_IDS[0], doc_number: '1234', txn_date: Date.new(2026, 12, 1), customer_id: CUSTOMER_ID)
     Invoice.create!(id: INVOICE_IDS[1], doc_number: '1235', txn_date: Date.new(2026, 12, 2), customer_id: CUSTOMER_ID)
-    RedmineQboBilling.stubs(:writer?).returns(false)
+    RedmineQboBilling.stubs(:estimate_editor_link?).returns(false)
     RedmineQboBilling.stubs(:invoice_writer?).returns(false)
   end
 
@@ -43,8 +43,9 @@ class DocumentMacrosTest < Redmine::HelperTest
     assert_includes html, '>1068</a>'
   end
 
-  def test_estimate_writers_go_to_the_editor
-    RedmineQboBilling.stubs(:writer?).returns(true)
+  # Those who may write estimates or update their sourcing notes
+  def test_estimate_editors_go_to_the_editor
+    RedmineQboBilling.stubs(:estimate_editor_link?).returns(true)
     assert_includes textilizable('{{estimate(1068)}}'), %(href="/qbo_estimates/#{ESTIMATE_ID}/edit")
   end
 

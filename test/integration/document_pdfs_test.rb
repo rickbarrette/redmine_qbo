@@ -134,6 +134,16 @@ class DocumentPdfsTest < Redmine::IntegrationTest
     assert_select '#estimate-search-form'
   end
 
+  # "Update estimate sourcing notes": any estimate's PDF (the editor shows them the whole estimate), and the
+  # search opens the editor, as for those who write estimates
+  def test_source_notes_editors_open_the_editor
+    login(:update_source_notes)
+    get '/estimates/599'
+    assert_response :success
+    get '/estimates/doc', params: { search: '1068' }
+    assert_redirected_to '/qbo_estimates/598/edit'
+  end
+
   def test_anonymous_visitors_must_log_in
     get '/estimates/598'
     assert_redirected_to %r{/login}

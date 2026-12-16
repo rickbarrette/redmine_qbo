@@ -12,7 +12,7 @@ Estimates are written in Redmine and saved straight to QuickBooks. The editor lo
 
 While you work, the sales tax shown is an estimate, marked **≈**. QuickBooks works out the exact tax and the estimate number when it's saved. A customer QuickBooks has as tax exempt shows no tax, with a **Tax exempt** badge beside **Customer**.
 
-To open an estimate later, click its number on the customer page, the work order or the **Activity** page. The PDF icon beside the number opens its PDF. Without permission to write estimates, the number opens the PDF.
+To open an estimate later, click its number on the customer page, the work order or the **Activity** page. The PDF icon beside the number opens its PDF. Without permission to write estimates or update sourcing notes, the number opens the PDF.
 
 ### Lines
 
@@ -34,10 +34,11 @@ To open an estimate later, click its number on the customer page, the work order
 Each line can carry a **sourcing note**: where the part comes from, such as the vendor, part number, cost or ETA. Point at a line and click **Source** under its description. The note box is pale yellow so you can tell it apart from the description.
 
 * Sourcing notes stay in Redmine. They never go to QuickBooks, so they're never printed or emailed to the customer.
-* Only people who can write estimates see them.
-* They show on the [work orders created from the estimate](05-issues-from-estimates.md). A work order made from a labor line shows the notes for that job's lines, and a work order linked to the whole estimate shows all of them.
+* Only people who can write estimates or update sourcing notes see them.
+* People with **Update estimate sourcing notes** but not **Write estimates** open the estimate read-only. They can change its sourcing notes, mark parts [ordered and received](#ordered-and-received) and print the [parts sheet](#parts-sheet), but they can't change the estimate itself.
+* They don't show on work orders: an estimate's parts aren't always for every job on it.
 * Duplicating an estimate or saving it as a draft keeps its notes. Templates and invoices don't carry them.
-* Once an estimate is locked, it's still possible to add and change its sourcing notes in the **Sourcing notes** box under the estimate.
+* Once an estimate is locked, its sourcing notes can still be added and changed in the same place, under each line's description. Click **Save sourcing notes** at the bottom to save them. Nothing else on the estimate changes.
 
 ### Ordered and Received
 
@@ -46,8 +47,7 @@ Once an estimate is saved, each part line has **Ordered** and **Received** boxes
 * Each box saves as soon as you tick it. You don't need to save the estimate, and nothing goes to QuickBooks.
 * An ordered part's line turns amber with an **Ordered** badge. A received part's line turns green with a **Received** badge. Point at a badge to see who ticked it and when.
 * Ticking **Received** ticks **Ordered** too. Unticking **Ordered** unticks **Received**.
-* When an estimate is locked, tick the boxes in the **Sourcing notes** box under it.
-* The badges and colors also show on the estimate's work orders, so techs can see whether their parts are in.
+* The boxes still work when an estimate is locked.
 * A duplicated estimate starts with nothing ordered.
 
 ### Parts sheet

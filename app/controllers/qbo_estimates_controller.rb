@@ -62,6 +62,11 @@ class QboEstimatesController < ApplicationController
     @form = RedmineQboBilling::EstimateWriter.load(params[:id])
     @linked_issues = RedmineQboBilling::EstimateWriter.linked_issues(@form.id).visible.to_a
     unlock_form if unlock?
+    # "Update estimate sourcing notes" without Write estimates: read-only, with the sourcing notes box under it
+    unless RedmineQboBilling.writer?
+      @form.read_only = true
+      @form.locked ||= :read_only
+    end
   rescue *QBO_ERRORS => e
     flash[:error] = qbo_message(e)
     redirect_back_or_default home_path
@@ -84,11 +89,15 @@ class QboEstimatesController < ApplicationController
   end
 
   # Saves only the lines' sourcing notes (Redmine only, nothing goes to QuickBooks), so they can still be written
-  # once the estimate is locked: linked to an issue, billed or with bundles (the sourcing notes box under the
-  # locked editor)
+  # once the estimate is locked: linked to an issue, billed or with bundles, or opened by someone who may only update
+  # its sourcing notes. The locked editor posts its lines (estimate[lines]: each line's id and source_note; the
+  # rest of the line is disabled there and isn't sent).
   def source_notes
-    notes = params[:source_notes].respond_to?(:to_unsafe_h) ? params[:source_notes].to_unsafe_h : {}
-    RedmineQboBilling::EstimateWriter.save_source_notes(params[:id], notes.transform_values(&:to_s), user: User.current)
+    lines = params.dig(:estimate, :lines)
+    lines = lines.respond_to?(:to_unsafe_h) ? lines.to_unsafe_h.values : []
+    notes = lines.select { |line| line.is_a?(Hash) && line['id'].present? }
+                 .to_h { |line| [line['id'].to_s, line['source_note'].to_s] }
+    RedmineQboBilling::EstimateWriter.save_source_notes(params[:id], notes, user: User.current)
     flash[:notice] = l(:notice_source_notes_saved)
     redirect_to edit_qbo_estimate_path(params[:id])
   rescue *QBO_ERRORS => e

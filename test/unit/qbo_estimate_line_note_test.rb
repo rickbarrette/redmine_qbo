@@ -116,18 +116,4 @@ class QboEstimateLineNoteTest < ActiveSupport::TestCase
     QboEstimateLineNote.replace(qbo_estimate(lines: [labor(1, 'Install lift')]), {})
     assert_equal 0, QboEstimateLineNote.count
   end
-
-  def test_for_issue
-    QboEstimateLineNote.replace(estimate, { '2' => 'Vendor B', '4' => 'Sublet' })
-    job_issue = Issue.find(2)
-    QboEstimateLineIssue.create!(estimate_id: 598, line_id: '1', issue: job_issue)
-    assert_equal ['Vendor B'], QboEstimateLineNote.for_issue(job_issue).map(&:note)
-
-    parent = Issue.find(1)
-    parent.update_column(:estimate_id, 598)
-    assert_equal ['Vendor B', 'Sublet'], QboEstimateLineNote.for_issue(parent).map(&:note)
-    assert_empty QboEstimateLineNote.for_issue(Issue.find(3))
-  ensure
-    Issue.where(id: 1).update_all(estimate_id: nil)
-  end
 end

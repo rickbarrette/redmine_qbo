@@ -50,7 +50,10 @@
   <div class="flash notice"><%= l(:text_invoice_from_estimate, number: form.converted_from) %></div>
 <% end %>
 
-<% if form.locked == :billed %>
+<%# Those who may only update sourcing notes: why it can't be changed is not theirs to act on %>
+<% if form.read_only %>
+  <p class="warning"><%= l(:text_estimate_read_only) %></p>
+<% elsif form.locked == :billed %>
   <div class="warning qbo-estimate-notice">
     <%= l(:error_estimate_billed) %>
     <% if Array(form.invoiced_on).any? %>

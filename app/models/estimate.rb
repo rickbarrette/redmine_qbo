@@ -18,11 +18,11 @@ class Estimate < QboBaseModel
   qbo_sync push: false, label: :label_estimates, sync_path: :estimates_sync_path, position: 30
 
   include QboActivity
-  qbo_activity 'qbo_estimates', icon: 'qbo-estimate', permissions: %i[view_customers write_estimates],
+  qbo_activity 'qbo_estimates', icon: 'qbo-estimate', permissions: %i[view_customers write_estimates update_source_notes],
                title: ->(e) { I18n.t(:label_activity_estimate, number: e.doc_number, customer: e.activity_customer) },
                description: ->(e) { [e.activity_money(e[:total_amount]), e[:txn_status]].compact.join(' · ') },
-               # The estimate editor for those who may write estimates, else its PDF
-               url: ->(e) { RedmineQboBilling.writer? ? { controller: 'qbo_estimates', action: 'edit', id: e.id } : { controller: 'estimates', action: 'show', id: e.id } }
+               # The estimate editor for those who may open it (estimate_editor_link?), else its PDF
+               url: ->(e) { RedmineQboBilling.estimate_editor_link? ? { controller: 'qbo_estimates', action: 'edit', id: e.id } : { controller: 'estimates', action: 'show', id: e.id } }
 
   def name
     to_s

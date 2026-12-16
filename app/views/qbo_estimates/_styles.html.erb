@@ -2,14 +2,18 @@
 <style>
   .qbo-estimate { --qbo-border: #babec5; --qbo-muted: #6b6c72; --qbo-green: #2ca01c; --qbo-green-dark: #108000; --qbo-bar: #393a3d; --qbo-yellow: #f5c518; --qbo-yellow-dark: #ddb00a; }
   .qbo-estimate-sheet { border: 1px solid #e3e5e8; border-radius: 4px; background: #fff; padding: 20px 24px 24px; margin: 0 0 0; min-width: 0; }
-  .qbo-estimate-sheet[disabled] { opacity: .85; }
+  /* The parts of the sheet a locked document disables (see qbo_estimates/_form): no fieldset look of their own */
+  .qbo-lock { border: 0; margin: 0; padding: 0; min-width: 0; }
   /* A locked document is still read here: browsers grey out disabled boxes' text (Safari nearly to nothing,
      through -webkit-text-fill-color), so it's drawn in the normal text color */
-  .qbo-estimate-sheet[disabled] :is(input, textarea, select) { color: #393a3d; -webkit-text-fill-color: #393a3d; opacity: 1; }
+  .qbo-locked :is(input, textarea, select):disabled { color: #393a3d; -webkit-text-fill-color: #393a3d; opacity: .9; }
   /* ...but not hints in empty boxes, which would read as if they were filled in */
-  .qbo-estimate-sheet[disabled] :is(input, textarea)::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
-  .qbo-estimate-sheet[disabled] .qbo-estimate-line-buttons, .qbo-estimate-sheet[disabled] .qbo-line-handle svg,
-  .qbo-estimate-sheet[disabled] .qbo-line-remove-button { display: none; }
+  .qbo-locked :is(input, textarea):disabled::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+  .qbo-locked .qbo-estimate-line-buttons, .qbo-locked .qbo-line-handle svg, .qbo-locked .qbo-line-remove-button { display: none; }
+  .qbo-locked .qbo-estimate-lines-wrap { margin-bottom: 16px; }
+  /* A locked line's boxes don't light up on hover; only its sourcing note does */
+  .qbo-locked .qbo-estimate-lines tr:hover :is(input[type=text], textarea):disabled,
+  .qbo-locked .qbo-estimate-lines tr:focus-within :is(input[type=text], textarea):disabled { border-color: transparent; background: transparent; }
   .qbo-estimate-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
   .qbo-estimate-row { display: flex; flex-wrap: wrap; gap: 16px 20px; align-items: flex-start; margin-bottom: 16px; }
   .qbo-field { display: flex; flex-direction: column; gap: 4px; }
@@ -88,7 +92,11 @@
   .qbo-line-estimate .qbo-line-estimate-badge { display: block; background: #e7f4e4; color: #1b5e20; }
 
   /* Sourcing notes (estimates): Redmine only, never printed. Closed, just a small link under the description. */
-  .qbo-line-source { margin-top: 2px; }
+  /* One row: a part's Ordered / Received, then the note (lined up with its box once it's open). An open note
+     goes under the boxes when the column leaves it too little room. */
+  .qbo-line-source { margin-top: 2px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 12px; }
+  .qbo-line-source-note { flex: 1 1 auto; min-width: 0; }
+  .qbo-line-source-open .qbo-line-source-note { flex-basis: 180px; }
   .qbo-line-source-toggle { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; font-size: .75em;
     color: var(--qbo-muted, #6b6c72); display: inline-flex; align-items: center; gap: 3px; }
   .qbo-line-source-toggle .icon-svg { width: 12px; height: 12px; }
@@ -97,8 +105,7 @@
   /* Always pale yellow and dashed, so it reads as internal next to the customer's description */
   .qbo-estimate-lines tr.qbo-line textarea.qbo-line-source-input,
   .qbo-estimate-lines tr.qbo-line:hover textarea.qbo-line-source-input,
-  .qbo-estimate-lines tr.qbo-line:focus-within textarea.qbo-line-source-input,
-  .qbo-source-notes-box textarea {
+  .qbo-estimate-lines tr.qbo-line:focus-within textarea.qbo-line-source-input {
     /* A see-through amber tint, so the text keeps the theme's color in light and dark mode */
     background: rgba(216, 184, 74, .14); border: 1px dashed rgba(200, 160, 40, .75); color: inherit; }
   .qbo-line-source-open .qbo-line-source-toggle { color: #b08a1e; cursor: default; }
@@ -107,21 +114,14 @@
   @media (hover: none) {
     .qbo-estimate-lines tr.qbo-line .qbo-line-source .qbo-line-source-toggle { visibility: visible; }
   }
-  .qbo-source-notes-box textarea { width: 100%; box-sizing: border-box; }
-  .qbo-source-notes-box td { vertical-align: top; padding: 4px 6px; }
-  .qbo-source-notes-box td.qbo-source-notes-number { width: 2em; color: var(--qbo-muted, #6b6c72); }
-  .qbo-source-notes-box td.qbo-source-notes-line { width: 40%; }
-  .qbo-source-notes-box td.qbo-source-notes-status { width: 1%; white-space: nowrap; }
 
   /* Ordered / Received on a saved estimate's part lines (Redmine only, saved as they're ticked): amber once
-     ordered, green once received, with a badge. A locked editor's boxes are ticked in the box under it. */
-  .qbo-part-status { display: inline-flex; gap: 10px; margin-left: 10px; font-size: .78em; color: var(--qbo-muted, #6b6c72); vertical-align: middle; }
+     ordered, green once received, with a badge. They stay usable on a locked estimate. */
+  .qbo-part-status { display: inline-flex; gap: 10px; flex: none; font-size: .78em; color: var(--qbo-muted, #6b6c72); vertical-align: middle; }
   .qbo-part-status label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
   .qbo-part-status input { margin: 0; }
   .qbo-part-status.qbo-part-saving { opacity: .5; }
-  .qbo-estimate-sheet[disabled] .qbo-part-status { display: none; }
-  .qbo-line-source .qbo-part-status { margin-left: 8px; }
-  .qbo-line-source-open .qbo-part-status { margin: 3px 0 0; }
+  .qbo-line-source-open .qbo-part-status { padding-bottom: 7px; }
   tr.qbo-part-ordered > td { background: #fff6dc; }
   tr.qbo-part-received > td { background: #e6f4e3; }
   .qbo-estimate-lines tr.qbo-part-ordered:hover > td, .qbo-estimate-lines tr.qbo-part-ordered:focus-within > td { background: #fff1c7; }
@@ -130,7 +130,6 @@
     border-radius: 8px; padding: 0 6px; pointer-events: auto; cursor: help; }
   .qbo-part-ordered .qbo-part-badge-ordered { display: inline-block; background: #ffe7a3; color: #7a5600; }
   .qbo-part-received .qbo-part-badge-received { display: inline-block; background: #c8e6c0; color: #1b5e20; }
-  .qbo-source-notes-box .qbo-part-badge { margin: 0 4px; vertical-align: middle; }
 
   /* Invoice import panel */
   .qbo-import-panel { border: 1px solid #d4d7dc; border-radius: 4px; background: #f8f9fa; padding: 12px 16px; margin: 0 0 20px; }

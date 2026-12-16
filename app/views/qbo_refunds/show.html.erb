@@ -54,7 +54,7 @@
     <% end %>
     <p><label><%= l(:label_refund_tax) %></label> <%= money.(@refund.tax_amount) %></p>
   <% else %>
-    <p><label><%= l(:label_refund_estimate) %></label> <%= @refund.estimate_id.present? ? link_to("E#{@refund.estimate_number}", RedmineQboBilling.writer? ? edit_qbo_estimate_path(@refund.estimate_id) : estimate_path(@refund.estimate_id)) : l(:label_refund_no_estimate) %></p>
+    <p><label><%= l(:label_refund_estimate) %></label> <%= @refund.estimate_id.present? ? link_to("E#{@refund.estimate_number}", RedmineQboBilling.estimate_editor_link? ? edit_qbo_estimate_path(@refund.estimate_id) : estimate_path(@refund.estimate_id)) : l(:label_refund_no_estimate) %></p>
     <p><label><%= l(:label_refund_reason) %></label> <%= @refund.reason %></p>
     <p><label><%= l(:label_refund_credit) %></label> <%= money.(@refund.credit_amount) %></p>
   <% end %>

@@ -97,7 +97,7 @@
                       <% if refund.invoice? %>
                         <%= link_to refund.document_label, RedmineQboBilling.invoice_writer? ? edit_qbo_invoice_path(refund.invoice_id) : invoice_path(refund.invoice_id) %>
                       <% elsif refund.estimate_id.present? %>
-                        <%= link_to("E#{refund.estimate_number}", RedmineQboBilling.writer? ? edit_qbo_estimate_path(refund.estimate_id) : estimate_path(refund.estimate_id)) %>
+                        <%= link_to("E#{refund.estimate_number}", RedmineQboBilling.estimate_editor_link? ? edit_qbo_estimate_path(refund.estimate_id) : estimate_path(refund.estimate_id)) %>
                       <% end %>
                     </td>
                     <td><%= refund.method_name %></td>

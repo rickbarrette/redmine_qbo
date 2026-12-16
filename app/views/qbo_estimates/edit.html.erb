@@ -24,7 +24,7 @@
     <%# Internal: the parts with their sourcing notes, to order from (RedmineQboBilling::PartsSheetPdf) %>
     <%= link_to sprite_icon('list', l(:button_parts_sheet)), parts_sheet_qbo_estimate_path(@form.id), class: 'icon icon-list',
                 target: :_blank, title: l(:text_parts_sheet_hint) %>
-    <%= link_to sprite_icon('copy', l(:button_duplicate)), new_qbo_estimate_path(duplicate: @form.id), class: 'icon icon-copy' %>
+    <%= link_to sprite_icon('copy', l(:button_duplicate)), new_qbo_estimate_path(duplicate: @form.id), class: 'icon icon-copy' if RedmineQboBilling.writer? %>
     <%= link_to sprite_icon('link', l(:button_open_in_quickbooks)),
                 "https://#{RedmineQbo.sandbox_mode? ? 'sandbox' : 'app'}.qbo.intuit.com/app/estimate?txnId=#{@form.id}",
                 class: 'icon icon-link', target: :_blank, rel: 'noopener' %>
@@ -34,5 +34,4 @@
 
 <%= render partial: 'qbo_estimates/header', locals: { form: @form, actions: actions } %>
 <%= render partial: 'qbo_estimates/form', locals: { form: @form } %>
-<%= render partial: 'qbo_estimates/source_notes', locals: { form: @form } if @form.locked %>
 <%= render partial: 'qbo_estimates/part_status_script' %>

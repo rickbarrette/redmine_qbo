@@ -11,6 +11,6 @@
   <td class="qbo-line-amount qbo-line-subtotal-amount"></td>
   <td class="qbo-line-tax"></td>
   <td class="qbo-line-remove">
-    <button type="button" class="qbo-line-remove-button" title="<%= l(:button_delete) %>"><%= sprite_icon('del') %></button>
+    <button type="button" class="qbo-line-remove-button" title="<%= l(:button_delete) %>"<%= ' disabled'.html_safe if local_assigns[:locked] %>><%= sprite_icon('del') %></button>
   </td>
 </tr>
