@@ -18,8 +18,23 @@ module RedmineQbo
         safe_join([
           javascript_include_tag( 'autocomplete.js', plugin: :redmine_qbo),
           javascript_include_tag( 'checkbox_controller.js', plugin: :redmine_qbo),
-          stylesheet_link_tag( 'autocomplete', plugin: :redmine_qbo)
+          stylesheet_link_tag( 'autocomplete', plugin: :redmine_qbo),
+          stylesheet_link_tag( 'connect_banner', plugin: :redmine_qbo)
         ])
+      end
+
+      # While QuickBooks isn't connected, a bar across the top of every page says so (none of the QuickBooks
+      # features work without it), with the Connect button for admins. Not on the plugin's own settings page,
+      # which has its own connect controls, nor on the connect pages themselves.
+      def view_layouts_base_body_top(context = {})
+        return '' unless User.current.logged?
+
+        controller = context[:controller]
+        return '' if controller.is_a?(QboController)
+        return '' if controller.is_a?(SettingsController) && controller.params[:id] == 'redmine_qbo'
+        return '' if Qbo.exists?
+
+        context[:hook_caller].send(:render, partial: 'qbo/connect_banner')
       end
 
       render_on :view_layouts_base_sidebar, partial: "qbo/sidebar"

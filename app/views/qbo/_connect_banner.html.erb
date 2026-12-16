@@ -1,0 +1,10 @@
+<%# Across the top of every page while QuickBooks isn't connected: customers, estimates, invoices and
+    billing all need it. Admins get the Connect button; everyone else is told who can connect it. %>
+<div id="qbo-connect-banner" role="status">
+  <span><%= l(:text_qbo_not_connected) %></span>
+  <% if User.current.admin? %>
+    <%= link_to l(:button_qbo_connect), qbo_authenticate_path, class: 'qbo-connect-banner-button' %>
+  <% else %>
+    <span><%= l(:text_qbo_not_connected_ask_admin) %></span>
+  <% end %>
+</div>

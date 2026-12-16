@@ -1,5 +1,9 @@
 # Troubleshooting
 
+## "QuickBooks isn't connected"
+
+A yellow bar across the top of every page means Redmine has no QuickBooks connection, so customers, estimates, invoices and billing don't work. An administrator clicks **Connect to QuickBooks** in the bar and signs in to QuickBooks. Everyone else, ask an administrator.
+
 ## "QuickBooks is busy"
 
 QuickBooks sometimes takes too long or gets too many requests at once.
