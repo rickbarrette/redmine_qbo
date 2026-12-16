@@ -1,7 +1,11 @@
 <%# One row of the line table. key is the row's params key; rows are posted in table order.
-    source_notes: estimates show the line's sourcing note (QboEstimateLineNote, Redmine only, never printed) %>
+    source_notes: estimates show the line's sourcing note (QboEstimateLineNote, Redmine only, never printed)
+    part_statuses: a saved estimate's Ordered / Received by line id (EstimateForm#part_statuses); its saved part
+    lines get the boxes, a badge and a highlight %>
 <% name = "estimate[lines][#{key}]" %>
-<tr class="qbo-line<%= ' qbo-line-unmatched' if line.unmatched_item? %><%= ' qbo-line-time' if line.time_activity_id.present? %><%= ' qbo-line-estimate' if line.from_estimate? %>">
+<% part_line = local_assigns[:part_statuses] && line.id.present? && line.part? %>
+<% part_record = part_statuses[line.id.to_s] if part_line %>
+<tr<%= %( data-part-line="#{h line.id}").html_safe if part_line %> class="qbo-line<%= " qbo-part-#{part_record.status}" if part_record&.status %><%= ' qbo-line-unmatched' if line.unmatched_item? %><%= ' qbo-line-time' if line.time_activity_id.present? %><%= ' qbo-line-estimate' if line.from_estimate? %>">
   <td class="qbo-line-handle" title="<%= l(:label_drag_to_reorder) %>"><%= sprite_icon('reorder') %></td>
   <td class="qbo-line-number"><%= number %></td>
   <td class="qbo-line-item" data-label="<%= l(:label_product_service) %>">
@@ -20,6 +24,7 @@
     <span class="qbo-line-badges">
       <span class="qbo-line-time-badge" title="<%= l(:text_line_bills_time) %>"><%= l(:label_time_badge) %></span>
       <span class="qbo-line-estimate-badge" title="<%= l(:text_line_from_estimate) %>"><%= "E#{line.estimate_number.presence || line.estimate_id}" if line.from_estimate? %></span>
+      <%= render partial: 'qbo_estimates/part_status_badges', locals: { record: part_record } if part_line %>
     </span>
     <%= text_area_tag "#{name}[description]", line.description, id: nil, rows: 1, class: 'qbo-line-description-input',
                       aria: { label: l(:field_description) } %>
@@ -31,6 +36,7 @@
         <%= text_area_tag "#{name}[source_note]", line.source_note, id: nil, rows: 1, maxlength: 2000,
                           class: 'qbo-line-source-input', placeholder: l(:text_source_note_placeholder),
                           aria: { label: l(:label_source_note) } %>
+        <%= render partial: 'qbo_estimates/part_status_checks', locals: { record: part_record, line_id: line.id, estimate_id: form_id } if part_line %>
       </div>
     <% end %>
   </td>

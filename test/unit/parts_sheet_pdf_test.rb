@@ -39,6 +39,35 @@ class PartsSheetPdfTest < ActiveSupport::TestCase
                  parts.map { |p| [p.quantity, p.name, p.note] }
   end
 
+  def test_parts_carry_their_ordered_and_received
+    QboEstimateLineNote.delete_all
+    sheet_form = form
+    sheet_form.lines[1].id = '2'
+    sheet_form.lines[4].id = '5'
+    ordered = Time.utc(2026, 12, 14, 15)
+    QboEstimateLineNote.create!(estimate_id: 598, line_id: '2', ordered_at: ordered, received_at: ordered + 1.day)
+    parts = Sheet.parts(sheet_form)
+    assert_equal [[ordered, ordered + 1.day], [nil, nil]], parts.map { |p| [p.ordered_at, p.received_at] }
+
+    pdf = Sheet.new(sheet_form, url: 'http://example.net/qbo_estimates/598/edit', user: User.find(2),
+                    stamps: ['SCHEDULED Thu Dec 18, 8:00 AM']).render
+    assert pdf.start_with?('%PDF')
+  ensure
+    QboEstimateLineNote.delete_all
+  end
+
+  def test_hook_stamps
+    listener = Class.new(Redmine::Hook::Listener) do
+      def qbo_parts_sheet_stamps(context)
+        context[:estimate_id] == '598' ? ['  SCHEDULED  Thu  ', nil, ''] : nil
+      end
+    end
+    assert_equal ['SCHEDULED Thu'], Sheet.hook_stamps(form)
+  ensure
+    Redmine::Hook.listeners.delete(listener)
+    Redmine::Hook.clear_listeners_instances
+  end
+
   def test_renders_a_pdf
     sheet = Sheet.new(form, url: 'http://example.net/qbo_estimates/598/edit', user: User.find(2))
     pdf = sheet.render

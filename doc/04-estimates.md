@@ -39,12 +39,25 @@ Each line can carry a **sourcing note**: where the part comes from, such as the 
 * Duplicating an estimate or saving it as a draft keeps its notes. Templates and invoices don't carry them.
 * Once an estimate is locked, it's still possible to add and change its sourcing notes in the **Sourcing notes** box under the estimate.
 
+### Ordered and Received
+
+Once an estimate is saved, each part line has **Ordered** and **Received** boxes next to **Source**. (Labor and note lines don't.)
+
+* Each box saves as soon as you tick it. You don't need to save the estimate, and nothing goes to QuickBooks.
+* An ordered part's line turns amber with an **Ordered** badge. A received part's line turns green with a **Received** badge. Point at a badge to see who ticked it and when.
+* Ticking **Received** ticks **Ordered** too. Unticking **Ordered** unticks **Received**.
+* When an estimate is locked, tick the boxes in the **Sourcing notes** box under it.
+* The badges and colors also show on the estimate's work orders, so techs can see whether their parts are in.
+* A duplicated estimate starts with nothing ordered.
+
 ### Parts sheet
 
 **Parts sheet** (in a saved estimate's **Actions** menu, the **⋯** under the title) prints the estimate's parts for ordering. Labor lines and note lines are left out, and so are prices.
 
 * Each part shows its quantity, name, description and SKU, with its sourcing note. A part without a note gets a blank line to write the source in.
-* Tick **Ordered** when you place the order and **Received** when the part arrives. The boxes are on paper only and aren't saved in Redmine.
+* Parts already marked [Ordered or Received](#ordered-and-received) on the estimate print ticked, with the date under the tick. The other boxes print empty, so you can tick them on paper. Mark them on the estimate afterward so everyone else can see.
+* If any part is ordered, the header shows how many are received and ordered.
+* If the estimate has an upcoming appointment, the header shows **SCHEDULED** with its date and time. An appointment that is still in progress today counts.
 * The QR code opens the estimate, so you can update a sourcing note from your phone.
 * The sheet lists the estimate's work orders at the top.
 

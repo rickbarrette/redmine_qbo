@@ -96,12 +96,31 @@ class QboEstimatesController < ApplicationController
     redirect_to edit_qbo_estimate_path(params[:id])
   end
 
+  # Ticks or clears Ordered or Received on one of the estimate's part lines (Redmine only, saved as it's ticked,
+  # also while the estimate is locked): params line_id, status (ordered|received), value (1|0). Answers the
+  # line's status for its row and badges.
+  def part_status
+    status = params[:status].to_s
+    return head(:unprocessable_entity) unless QboEstimateLineNote::STATUSES.include?(status)
+
+    record = RedmineQboBilling::EstimateWriter.set_part_status(params[:id], params[:line_id], status, params[:value].to_s == '1',
+                                                               user: User.current)
+    return render(json: { error: l(:notice_estimate_not_found) }, status: :not_found) unless record
+
+    format = helpers.method(:format_time)
+    render json: { line_id: record.line_id, status: record.status, ordered: record.ordered?, received: record.received?,
+                   ordered_title: record.status_title('ordered', format), received_title: record.status_title('received', format) }
+  rescue *QBO_ERRORS => e
+    render json: { error: qbo_message(e) }, status: :unprocessable_entity
+  end
+
   # The estimate's parts order sheet (PDF): its parts with their sourcing notes and Ordered / Received boxes, and a QR
   # code that opens the estimate
   def parts_sheet
     form = RedmineQboBilling::EstimateWriter.load(params[:id])
     work_orders = RedmineQboBilling::EstimateWriter.linked_issues(form.id).visible.order(:id).to_a
-    sheet = RedmineQboBilling::PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: work_orders)
+    sheet = RedmineQboBilling::PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: work_orders,
+                                                 stamps: RedmineQboBilling::PartsSheetPdf.hook_stamps(form))
     send_data sheet.render, filename: sheet.filename, type: 'application/pdf', disposition: :inline
   rescue *QBO_ERRORS => e
     flash[:error] = qbo_message(e)

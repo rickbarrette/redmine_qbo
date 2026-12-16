@@ -22,6 +22,8 @@
   templates = !invoice && !form.locked && RedmineQboBilling.writer?
   # Sourcing notes on estimate lines (Redmine only); templates don't keep them
   source_notes = !invoice && !local_assigns[:edit_template]
+  # A saved estimate's part lines can be marked Ordered and Received (not templates, invoices or new estimates)
+  part_statuses = (form.part_statuses if source_notes && form.id.present?)
   estimate_templates = templates ? QboEstimateTemplate.sorted.pluck(:name, :id) : []
   # Editing an estimate template (QboEstimateTemplate): its name instead of the customer, dates and fields, and
   # only Save template
@@ -225,7 +227,8 @@
       <tbody>
         <% form.lines.each_with_index do |line, index| %>
           <%= render partial: (line.subtotal? ? 'qbo_estimates/subtotal_line' : 'qbo_estimates/line'),
-                     locals: { line: line, key: index, number: index + 1, source_notes: source_notes } %>
+                     locals: { line: line, key: index, number: index + 1, source_notes: source_notes,
+                               part_statuses: part_statuses, form_id: form.id } %>
         <% end %>
       </tbody>
     </table>

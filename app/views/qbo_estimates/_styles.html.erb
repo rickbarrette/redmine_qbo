@@ -111,6 +111,26 @@
   .qbo-source-notes-box td { vertical-align: top; padding: 4px 6px; }
   .qbo-source-notes-box td.qbo-source-notes-number { width: 2em; color: var(--qbo-muted, #6b6c72); }
   .qbo-source-notes-box td.qbo-source-notes-line { width: 40%; }
+  .qbo-source-notes-box td.qbo-source-notes-status { width: 1%; white-space: nowrap; }
+
+  /* Ordered / Received on a saved estimate's part lines (Redmine only, saved as they're ticked): amber once
+     ordered, green once received, with a badge. A locked editor's boxes are ticked in the box under it. */
+  .qbo-part-status { display: inline-flex; gap: 10px; margin-left: 10px; font-size: .78em; color: var(--qbo-muted, #6b6c72); vertical-align: middle; }
+  .qbo-part-status label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+  .qbo-part-status input { margin: 0; }
+  .qbo-part-status.qbo-part-saving { opacity: .5; }
+  .qbo-estimate-sheet[disabled] .qbo-part-status { display: none; }
+  .qbo-line-source .qbo-part-status { margin-left: 8px; }
+  .qbo-line-source-open .qbo-part-status { margin: 3px 0 0; }
+  tr.qbo-part-ordered > td { background: #fff6dc; }
+  tr.qbo-part-received > td { background: #e6f4e3; }
+  .qbo-estimate-lines tr.qbo-part-ordered:hover > td, .qbo-estimate-lines tr.qbo-part-ordered:focus-within > td { background: #fff1c7; }
+  .qbo-estimate-lines tr.qbo-part-received:hover > td, .qbo-estimate-lines tr.qbo-part-received:focus-within > td { background: #d9efd5; }
+  .qbo-part-badge { display: none; font-size: .65em; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+    border-radius: 8px; padding: 0 6px; pointer-events: auto; cursor: help; }
+  .qbo-part-ordered .qbo-part-badge-ordered { display: inline-block; background: #ffe7a3; color: #7a5600; }
+  .qbo-part-received .qbo-part-badge-received { display: inline-block; background: #c8e6c0; color: #1b5e20; }
+  .qbo-source-notes-box .qbo-part-badge { margin: 0 4px; vertical-align: middle; }
 
   /* Invoice import panel */
   .qbo-import-panel { border: 1px solid #d4d7dc; border-radius: 4px; background: #f8f9fa; padding: 12px 16px; margin: 0 0 20px; }

@@ -145,6 +145,14 @@ module RedmineQboBilling
       QboEstimateLineNote.replace(remote, notes, user: user)
     end
 
+    # Ticks or clears Ordered or Received on one of the estimate's lines (QboEstimateLineNote.set_status), without
+    # changing it in QuickBooks. The estimate is read only for a line that has no record yet.
+    def set_part_status(id, line_id, status, value, user: User.current)
+      QboEstimateLineNote.set_status(id, line_id, status, value, user: user) do
+        QboEstimateService.with_service { |service| service.fetch_by_id(id) }
+      end
+    end
+
     # Creates or updates the estimate in QuickBooks and returns the saved QuickBooks estimate.
     # The sales person is the user who creates the estimate; editing keeps the original one.
     # unlock: an estimate linked to an issue may be changed (the user unlocked it, see

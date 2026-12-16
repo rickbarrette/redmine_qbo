@@ -51,17 +51,29 @@
   </div>
 </div>
 
-<%# Sourcing notes from the estimate's lines (QboEstimateLineNote): for those who may write estimates only %>
+<%# Sourcing notes from the estimate's lines (QboEstimateLineNote), with their Ordered / Received: for those who may
+    write estimates only %>
 <% if RedmineQboBilling.writer? && (source_notes = QboEstimateLineNote.for_issue(issue).to_a).any? %>
   <div class="qbo-issue-source-notes">
     <p><strong><%= sprite_icon('lock', l(:label_source_notes)) %></strong></p>
     <ul>
       <% source_notes.each do |source_note| %>
-        <li>
-          <% if source_note.label.present? %><span class="qbo-issue-source-line"><%= source_note.label %>:</span><% end %>
+        <li<%= %( class="qbo-part-#{source_note.status}").html_safe if source_note.status %>>
+          <%= render partial: 'qbo_estimates/part_status_badges', locals: { record: source_note } %>
+          <% if source_note.label.present? %><span class="qbo-issue-source-line"><%= source_note.label %><%= ':' if source_note.note.present? %></span><% end %>
           <%= source_note.note %>
         </li>
       <% end %>
     </ul>
   </div>
+  <%# Ordered / Received on the estimate's parts (QboEstimateLineNote), as on the estimate %>
+  <style>
+    .qbo-issue-source-notes li { padding: 1px 4px; border-radius: 3px; }
+    .qbo-issue-source-notes li.qbo-part-ordered { background: #fff6dc; }
+    .qbo-issue-source-notes li.qbo-part-received { background: #e6f4e3; }
+    .qbo-issue-source-notes .qbo-part-badge { display: none; font-size: .7em; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+      border-radius: 8px; padding: 0 6px; margin-right: 4px; cursor: help; }
+    .qbo-issue-source-notes .qbo-part-ordered .qbo-part-badge-ordered { display: inline-block; background: #ffe7a3; color: #7a5600; }
+    .qbo-issue-source-notes .qbo-part-received .qbo-part-badge-received { display: inline-block; background: #c8e6c0; color: #1b5e20; }
+  </style>
 <% end %>

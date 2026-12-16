@@ -13,18 +13,103 @@
 # Estimates only: notes aren't carried onto invoices or estimate templates.
 class QboEstimateLineNote < ActiveRecord::Base
   belongs_to :updated_by, class_name: 'User', optional: true
+  # Ordered and Received on a part line (ticked on the editor, the locked estimate's box or the parts sheet's
+  # estimate page); a line can be ordered without a note
+  belongs_to :ordered_by, class_name: 'User', optional: true
+  belongs_to :received_by, class_name: 'User', optional: true
 
-  validates :estimate_id, :line_id, :note, presence: true
+  validates :estimate_id, :line_id, presence: true
   validates :line_id, uniqueness: { scope: :estimate_id }
 
   scope :ordered, -> { order(:position, :id) }
 
   LABEL_LENGTH = 80
 
+  STATUSES = %w[ordered received].freeze
+
   # The estimate's notes by QuickBooks line id: { "3" => "Vendor A, #12345, ETA Thu" }
   def self.for_estimate(estimate_id)
     return {} if estimate_id.blank?
-    where(estimate_id: estimate_id.to_s).pluck(:line_id, :note).to_h
+    where(estimate_id: estimate_id.to_s).where.not(note: [nil, '']).pluck(:line_id, :note).to_h
+  end
+
+  # The estimate's records by QuickBooks line id, for the lines' Ordered and Received
+  def self.statuses_for(estimate_id)
+    return {} if estimate_id.blank?
+    where(estimate_id: estimate_id.to_s).includes(:ordered_by, :received_by).index_by(&:line_id)
+  end
+
+  # Ticks (value true) or clears Ordered or Received on one of the estimate's lines. Received implies ordered, and
+  # clearing Ordered clears Received. remote (the QuickBooks estimate) is read only for a line without a record yet,
+  # for its job, label and position; it can be a block, so it's only fetched when needed. Returns the record, or nil
+  # when the line isn't on the estimate.
+  def self.set_status(estimate_id, line_id, status, value, user: User.current, &remote)
+    status = status.to_s
+    raise ArgumentError, "unknown status #{status}" unless STATUSES.include?(status)
+
+    record = find_by(estimate_id: estimate_id.to_s, line_id: line_id.to_s)
+    unless record
+      return nil unless value
+
+      estimate = remote&.call
+      lines = Array(estimate&.line_items)
+      index = lines.index { |line| line.id.to_s == line_id.to_s }
+      return nil unless index
+
+      jobs = RedmineQboBilling::EstimateJobs.new(lines)
+      record = new(estimate_id: estimate_id.to_s, line_id: line_id.to_s, position: index, label: label_for(lines[index]),
+                   job_line_id: jobs.job_line_id_for(RedmineQboBilling::EstimateJobs.line_key(lines[index], index)))
+    end
+
+    now = Time.current
+    if value
+      record.ordered_at ||= now
+      record.ordered_by ||= user
+      if status == 'received'
+        record.received_at ||= now
+        record.received_by ||= user
+      end
+    else
+      record.assign_attributes(received_at: nil, received_by: nil)
+      record.assign_attributes(ordered_at: nil, ordered_by: nil) if status == 'ordered'
+    end
+
+    if record.blank_record?
+      record.destroy if record.persisted?
+    else
+      record.save!
+    end
+    record
+  end
+
+  def ordered?
+    ordered_at.present?
+  end
+
+  def received?
+    received_at.present?
+  end
+
+  # 'received', 'ordered' or nil: what the line's row is highlighted as
+  def status
+    if received? then 'received'
+    elsif ordered? then 'ordered'
+    end
+  end
+
+  # "Ordered by Jane Smith, 12/16/2026 10:15 AM" for a badge's tooltip; nil when not set. format turns the
+  # time into text (the view's format_time).
+  def status_title(status, format)
+    at = public_send("#{status}_at")
+    return nil unless at
+
+    by = public_send("#{status}_by")
+    I18n.t(:"text_part_#{status}_by", user: by&.name || I18n.t(:label_user_anonymous), time: format.call(at))
+  end
+
+  # Nothing left to keep: no note and neither box ticked
+  def blank_record?
+    note.blank? && !ordered? && !received?
   end
 
   # The notes a work order shows: an issue made from a labor line gets that line's job (the labor line and its
@@ -60,7 +145,8 @@ class QboEstimateLineNote < ActiveRecord::Base
   end
 
   # Sets the estimate's notes to notes ({ line id => text }): blank notes and lines no longer on the estimate
-  # lose theirs. remote is the QuickBooks estimate as saved, for each line's job, label and position.
+  # lose theirs. A line that's ordered or received keeps its record (and its boxes) with no note. remote is the
+  # QuickBooks estimate as saved, for each line's job, label and position.
   def self.replace(remote, notes, user: User.current)
     lines = Array(remote.line_items)
     jobs = RedmineQboBilling::EstimateJobs.new(lines)
@@ -69,11 +155,13 @@ class QboEstimateLineNote < ActiveRecord::Base
     transaction do
       lines.each_with_index do |line, index|
         line_id = line.id.to_s
-        text = notes[line_id].to_s.strip
-        next if line_id.blank? || text.empty?
+        next if line_id.blank?
 
+        text = notes[line_id].to_s.strip
         record = find_or_initialize_by(estimate_id: remote.id.to_s, line_id: line_id)
-        record.assign_attributes(note: text, position: index,
+        next if text.empty? && !record.ordered? && !record.received?
+
+        record.assign_attributes(note: text.presence, position: index,
                                  job_line_id: jobs.job_line_id_for(RedmineQboBilling::EstimateJobs.line_key(line, index)),
                                  label: label_for(line))
         record.updated_by = user if record.note_changed? || record.new_record?

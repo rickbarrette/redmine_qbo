@@ -236,6 +236,84 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_response :forbidden
   end
 
+  # ---- Ordered / Received (Redmine only, saved as ticked) ----
+
+  def parts_estimate_doc
+    estimate_doc(lines: [qbo_sales_line(2, 10, 'Labor', 2, 120, description: 'Install lift kit'),
+                         qbo_sales_line(3, 21, 'Parts:Lift Kit', 1, 900, description: 'RC 2.5in kit')])
+  end
+
+  def tick(line_id, status, value)
+    patch '/qbo_estimates/598/part_status', params: { line_id: line_id, status: status, value: value }, xhr: true, as: :json
+  end
+
+  def test_part_lines_get_ordered_and_received_boxes
+    QboEstimateLineNote.delete_all
+    login_with(:write_estimates)
+    @fake.add(parts_estimate_doc)
+    get '/qbo_estimates/598/edit'
+    assert_select 'tr[data-part-line="3"] .qbo-part-check[data-status=ordered][data-url=?]', '/qbo_estimates/598/part_status'
+    assert_select 'tr[data-part-line="3"] .qbo-part-check[data-status=received]'
+    assert_select 'tr[data-part-line="3"] .qbo-part-check[name]', 0
+    # Not labor, not the new-line template
+    assert_select 'tr[data-part-line="2"]', 0
+    assert_select '#qbo-estimate-line-template', text: /qbo-part-check/, count: 0
+
+    tick('3', 'received', '1')
+    assert_response :success
+    json = response.parsed_body
+    assert_equal ['3', 'received', true, true], json.values_at('line_id', 'status', 'ordered', 'received')
+    assert_match(/\AReceived by John Smith/, json['received_title'])
+    assert_empty @fake.updated
+
+    get '/qbo_estimates/598/edit'
+    assert_select 'tr.qbo-part-received[data-part-line="3"]' do
+      assert_select '.qbo-part-check[data-status=received][checked]'
+      assert_select '.qbo-part-badge-received[title^=?]', 'Received by John Smith'
+    end
+
+    tick('3', 'ordered', '0')
+    assert_equal [nil, false, false], response.parsed_body.values_at('status', 'ordered', 'received')
+    assert_equal 0, QboEstimateLineNote.count
+  end
+
+  def test_locked_estimate_boxes_and_work_order_badges
+    QboEstimateLineNote.delete_all
+    login_with(:write_estimates)
+    @fake.add(parts_estimate_doc)
+    Issue.find(1).update_column(:estimate_id, 598)
+    get '/qbo_estimates/598/edit'
+    assert_select '.qbo-source-notes-box tr[data-part-line="3"] .qbo-part-check', 2
+    assert_select '.qbo-source-notes-box tr[data-part-line="2"]', 0
+
+    tick('3', 'ordered', '1')
+    assert_response :success
+    get '/issues/1'
+    assert_select '.qbo-issue-source-notes li.qbo-part-ordered', text: /Lift Kit/ do
+      assert_select '.qbo-part-badge-ordered[title^=?]', 'Ordered by John Smith'
+    end
+  ensure
+    Issue.where(id: 1).update_all(estimate_id: nil)
+  end
+
+  def test_part_status_errors
+    QboEstimateLineNote.delete_all
+    login_with(:write_estimates)
+    @fake.add(parts_estimate_doc)
+    tick('3', 'shipped', '1')
+    assert_response :unprocessable_entity
+    tick('42', 'ordered', '1')
+    assert_response :not_found
+    assert_equal 0, QboEstimateLineNote.count
+  end
+
+  def test_part_status_needs_write_estimates
+    login_with(:view_customers)
+    @fake.add(parts_estimate_doc)
+    tick('3', 'ordered', '1')
+    assert_response :forbidden
+  end
+
   # ---- duplicates, drafts, emails ----
 
   def test_duplicate

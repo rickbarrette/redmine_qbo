@@ -59,6 +59,64 @@ class QboEstimateLineNoteTest < ActiveSupport::TestCase
     assert_equal({ '2' => 'Vendor B', '4' => 'Sublet to Shop C' }, QboEstimateLineNote.for_estimate(598))
   end
 
+  # ---- Ordered / Received ----
+
+  def test_set_status_creates_the_line_record_from_the_estimate
+    user = User.find(2)
+    fetched = 0
+    record = QboEstimateLineNote.set_status(598, '2', 'ordered', true, user: user) { fetched += 1; estimate }
+    assert_equal 1, fetched
+    assert record.persisted?
+    assert_nil record.note
+    assert_equal ['ordered', '1', 'Lift Kit — RC 2.5in kit', 1, user], [record.status, record.job_line_id, record.label, record.position, record.ordered_by]
+    assert_match(/\AOrdered by #{user.name}, /, record.status_title('ordered', ->(t) { t.to_s }))
+    assert_nil record.status_title('received', ->(t) { t.to_s })
+
+    # The record exists now: QuickBooks isn't read again
+    record = QboEstimateLineNote.set_status(598, '2', 'received', true, user: User.find(3)) { fetched += 1; estimate }
+    assert_equal 1, fetched
+    assert_equal ['received', user, User.find(3)], [record.status, record.ordered_by, record.received_by]
+  end
+
+  def test_received_implies_ordered_and_clearing_ordered_clears_both
+    record = QboEstimateLineNote.set_status(598, '2', 'received', true) { estimate }
+    assert record.ordered? && record.received?
+
+    record = QboEstimateLineNote.set_status(598, '2', 'received', false)
+    assert_equal 'ordered', record.status
+
+    QboEstimateLineNote.set_status(598, '2', 'received', true)
+    QboEstimateLineNote.set_status(598, '2', 'ordered', false)
+    # No note and nothing ticked: nothing to keep
+    assert_not QboEstimateLineNote.exists?(estimate_id: 598, line_id: '2')
+  end
+
+  def test_clearing_status_keeps_the_note
+    QboEstimateLineNote.replace(estimate, { '2' => 'Vendor A' })
+    QboEstimateLineNote.set_status(598, '2', 'ordered', true)
+    QboEstimateLineNote.set_status(598, '2', 'ordered', false)
+    assert_equal({ '2' => 'Vendor A' }, QboEstimateLineNote.for_estimate(598))
+  end
+
+  def test_set_status_on_a_line_not_on_the_estimate
+    assert_nil QboEstimateLineNote.set_status(598, '99', 'ordered', true) { estimate }
+    assert_nil QboEstimateLineNote.set_status(598, '2', 'ordered', false) { flunk 'not read to clear' }
+    assert_raises(ArgumentError) { QboEstimateLineNote.set_status(598, '2', 'shipped', true) }
+    assert_equal 0, QboEstimateLineNote.count
+  end
+
+  # Saving the estimate with the note cleared keeps the ordered part; a line taken off the estimate loses it
+  def test_replace_keeps_ordered_lines_without_a_note
+    QboEstimateLineNote.set_status(598, '2', 'ordered', true) { estimate }
+    QboEstimateLineNote.replace(estimate, { '2' => '' })
+    record = QboEstimateLineNote.find_by(estimate_id: 598, line_id: '2')
+    assert record.ordered?
+    assert_empty QboEstimateLineNote.for_estimate(598)
+
+    QboEstimateLineNote.replace(qbo_estimate(lines: [labor(1, 'Install lift')]), {})
+    assert_equal 0, QboEstimateLineNote.count
+  end
+
   def test_for_issue
     QboEstimateLineNote.replace(estimate, { '2' => 'Vendor B', '4' => 'Sublet' })
     job_issue = Issue.find(2)

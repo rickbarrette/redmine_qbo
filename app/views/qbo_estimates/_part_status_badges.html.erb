@@ -1,0 +1,5 @@
+<%# The Ordered / Received badge of an estimate part line (record: its QboEstimateLineNote, or nil). The editor's
+    script updates it when a box is ticked. %>
+<% record = local_assigns[:record] %>
+<span class="qbo-part-badge qbo-part-badge-ordered" title="<%= record&.status_title('ordered', method(:format_time)) %>"><%= l(:label_parts_ordered) %></span>
+<span class="qbo-part-badge qbo-part-badge-received" title="<%= record&.status_title('received', method(:format_time)) %>"><%= l(:label_parts_received) %></span>

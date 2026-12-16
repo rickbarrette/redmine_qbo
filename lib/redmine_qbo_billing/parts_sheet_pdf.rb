@@ -12,10 +12,13 @@ require 'rqrcode'
 module RedmineQboBilling
   # A printable parts order sheet for one estimate: its parts (lines with a product/service that isn't labor, see
   # LaborItems) in estimate order, each with its quantity, its sourcing note (QboEstimateLineNote) or a line to
-  # write one in, and Ordered and Received boxes to tick on paper. The QR code opens the estimate. Internal: no
-  # prices, and only for users who may write estimates.
+  # write one in, and Ordered and Received boxes: ticked, with the date, once marked on the estimate
+  # (QboEstimateLineNote), else empty to tick on paper. The QR code opens the estimate. Plugins print stamps in the
+  # header (e.g. redmine_qbo_calendar: SCHEDULED and the next appointment), see .hook_stamps. Internal: no prices,
+  # and only for users who may write estimates.
   #
-  #   PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: issues).render
+  #   PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: issues,
+  #                     stamps: PartsSheetPdf.hook_stamps(form)).render
   class PartsSheetPdf
     MARGIN = 12.0      # mm
     QR_SIZE = 26.0
@@ -27,24 +30,34 @@ module RedmineQboBilling
     # Column widths in mm; the source takes the rest
     COLUMNS = { ordered: 17.0, received: 17.0, qty: 12.0, part: 72.0 }.freeze
 
-    Part = Struct.new(:quantity, :name, :description, :sku, :note, keyword_init: true)
-    Ref = Struct.new(:value, :name)
+    # ordered_at / received_at: when the part was marked on the estimate, else nil
+    Part = Struct.new(:quantity, :name, :description, :sku, :note, :ordered_at, :received_at, keyword_init: true)
 
     # The estimate's parts, in order
     def self.parts(form)
-      lines = form.lines.select { |line| line.item? && !LaborItems.match?(Ref.new(line.item_id.to_s, line.item_name.to_s)) }
+      lines = form.lines.select(&:part?)
       skus = Item.where(id: lines.map(&:item_id)).pluck(:id, :sku).to_h.transform_keys(&:to_s)
+      statuses = form.part_statuses
       lines.map do |line|
+        status = statuses[line.id.to_s] if line.id.present?
         Part.new(quantity: line.quantity.presence || '1', name: line.item_name.to_s.split(':').last.to_s.strip,
                  description: line.description.to_s.strip, sku: skus[line.item_id.to_s].presence,
-                 note: line.source_note.to_s.strip.presence)
+                 note: line.source_note.to_s.strip.presence, ordered_at: status&.ordered_at, received_at: status&.received_at)
       end
     end
 
-    def initialize(form, url:, work_orders: [], user: User.current)
+    # What other plugins stamp on the sheet's header (:qbo_parts_sheet_stamps): each listener returns a string or
+    # a list of them, e.g. "SCHEDULED Thu Dec 18, 8:00 AM"
+    def self.hook_stamps(form)
+      Redmine::Hook.call_hook(:qbo_parts_sheet_stamps, { estimate_id: form.id, customer_id: form.customer_id })
+                   .flatten.compact.map { |stamp| stamp.to_s.squish }.reject(&:empty?)
+    end
+
+    def initialize(form, url:, work_orders: [], stamps: [], user: User.current)
       @form = form
       @url = url
       @work_orders = work_orders
+      @stamps = Array(stamps)
       @user = user
       @parts = self.class.parts(form)
     end
@@ -109,13 +122,21 @@ module RedmineQboBilling
         orders = @work_orders.map { |issue| "##{issue.id} #{issue.subject}" }.join(', ')
         text(left, "#{I18n.t(:label_parts_sheet_work_orders)}: #{orders}", gray: true)
       end
+      ordered = @parts.count(&:ordered_at)
+      if ordered.positive?
+        text(left, I18n.t(:text_parts_sheet_status, received: @parts.count(&:received_at), count: @parts.size, ordered: ordered),
+             gray: true)
+      end
+      stamps(left)
+      # Where the left column ends (the QR code's caption moves the cursor back up)
+      bottom = @pdf.get_y
 
       draw_qr(@url, MARGIN + width - QR_SIZE, MARGIN, QR_SIZE)
       @pdf.SetFontStyle('', 7)
       @pdf.set_xy(MARGIN + width - QR_SIZE, MARGIN + QR_SIZE)
       @pdf.RDMCell(QR_SIZE, 3, I18n.t(:text_parts_sheet_scan), 0, 0, 'C')
 
-      @y = [@pdf.get_y, MARGIN + QR_SIZE + 3].max + 4
+      @y = [bottom, MARGIN + QR_SIZE + 3].max + 4
     end
 
     def text(w, value, gray: false, height: 5.6)
@@ -178,13 +199,20 @@ module RedmineQboBilling
         x += w
       end
 
-      # Ordered and received boxes, level with the first line
+      # Ordered and received boxes, level with the first line: ticked, with the date, when marked on the estimate
       x = MARGIN
       [:ordered, :received].each do |key|
+        box_x = x + ((COLUMNS[key] - BOX) / 2)
         @pdf.set_draw_color(0, 0, 0)
         @pdf.set_line_width(0.35)
-        @pdf.rect(x + ((COLUMNS[key] - BOX) / 2), @y + PAD, BOX, BOX, 'D')
+        @pdf.rect(box_x, @y + PAD, BOX, BOX, 'D')
         @pdf.set_line_width(0.2)
+        if (at = part.public_send("#{key}_at"))
+          tick(box_x, @y + PAD)
+          @pdf.SetFontStyle('', 7)
+          @pdf.set_xy(x, @y + PAD + BOX + 0.6)
+          @pdf.RDMCell(COLUMNS[key], 3, short_date(at), 0, 0, 'C')
+        end
         x += COLUMNS[key]
       end
 
@@ -220,6 +248,44 @@ module RedmineQboBilling
 
     def format_date(date)
       ::I18n.l(date)
+    end
+
+    # When a part was marked, short (12/16), in the user's time zone
+    def short_date(time)
+      zone = @user.respond_to?(:time_zone) && @user.time_zone
+      (zone ? time.in_time_zone(zone) : time.localtime).strftime('%-m/%-d')
+    end
+
+    # Plugins' stamps (see .hook_stamps): bold, in a heavy box, one after another
+    def stamps(w)
+      return if @stamps.empty?
+
+      @pdf.SetFontStyle('B', 13)
+      x = MARGIN
+      y = @pdf.get_y + 1.5
+      @stamps.each do |stamp|
+        stamp_w = [@pdf.get_string_width(stamp) + 6, w].min
+        if x > MARGIN && x + stamp_w > MARGIN + w
+          x = MARGIN
+          y += 10
+        end
+        @pdf.set_line_width(0.7)
+        @pdf.set_draw_color(0, 0, 0)
+        @pdf.rect(x, y, stamp_w, 8, 'D')
+        @pdf.set_xy(x, y)
+        @pdf.RDMCell(stamp_w, 8, stamp, 0, 0, 'C')
+        x += stamp_w + 3
+      end
+      @pdf.set_line_width(0.2)
+      @pdf.set_xy(MARGIN, y + 8)
+    end
+
+    # A tick in a checkbox at (x, y)
+    def tick(x, y)
+      @pdf.set_line_width(0.6)
+      @pdf.line(x + 0.9, y + 2.4, x + 1.9, y + 3.6)
+      @pdf.line(x + 1.9, y + 3.6, x + 3.8, y + 0.9)
+      @pdf.set_line_width(0.2)
     end
 
     # The code's dark modules as black boxes, a row's neighbours joined into one box (as redmine_qbo_purchase_requests'

@@ -80,6 +80,14 @@ module RedmineQboBilling
         !subtotal? && item_id.present?
       end
 
+      ItemRef = Struct.new(:value, :name)
+
+      # A line with a product/service that isn't labor (see LaborItems): what the parts sheet lists and what can be
+      # marked Ordered and Received
+      def part?
+        item? && !LaborItems.match?(ItemRef.new(item_id.to_s, item_name.to_s))
+      end
+
       # Taken from an estimate line (both ids are needed to link it)
       def from_estimate?
         estimate_id.present? && estimate_line_id.present?
@@ -167,6 +175,13 @@ module RedmineQboBilling
 
     def document
       @document || 'estimate'
+    end
+
+    # A saved estimate's Ordered and Received by QuickBooks line id (QboEstimateLineNote records); none for invoices
+    # and new estimates
+    def part_statuses
+      return {} if invoice? || id.blank?
+      @part_statuses ||= QboEstimateLineNote.statuses_for(id)
     end
 
     def invoice?

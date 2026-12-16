@@ -1,0 +1,12 @@
+<%# Ordered and Received boxes of an estimate part line, saved as they're ticked (qbo_estimates/_part_status_script).
+    No name: they're never posted with the estimate. record: the line's QboEstimateLineNote, or nil. %>
+<% record = local_assigns[:record] %>
+<span class="qbo-part-status" title="<%= l(:text_part_status_hint) %>">
+  <% QboEstimateLineNote::STATUSES.each do |status| %>
+    <label class="qbo-part-check-<%= status %>">
+      <%= check_box_tag nil, '1', record&.public_send("#{status}?"), id: nil, class: 'qbo-part-check',
+                        data: { status: status, line_id: line_id, url: part_status_qbo_estimate_path(estimate_id) } %>
+      <%= l(:"label_parts_#{status}") %>
+    </label>
+  <% end %>
+</span>

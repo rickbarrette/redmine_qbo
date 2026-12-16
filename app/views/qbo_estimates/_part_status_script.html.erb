@@ -1,0 +1,34 @@
+<%# Ordered / Received on a saved estimate's part lines (qbo_estimates/_part_status_checks): each tick is saved
+    right away (QboEstimatesController#part_status), never with the estimate, so it doesn't make the editor
+    unsaved. Every row of the line (the editor and the locked estimate's box) follows the answer. %>
+<%= javascript_tag do %>
+$(function () {
+  function show(state) {
+    var $rows = $('[data-part-line]').filter(function () { return String($(this).data('partLine')) === String(state.line_id); });
+    $rows.removeClass('qbo-part-ordered qbo-part-received');
+    if (state.status) $rows.addClass('qbo-part-' + state.status);
+    $rows.find('.qbo-part-check[data-status=ordered]').prop('checked', !!state.ordered);
+    $rows.find('.qbo-part-check[data-status=received]').prop('checked', !!state.received);
+    $rows.find('.qbo-part-badge-ordered').attr('title', state.ordered_title || '');
+    $rows.find('.qbo-part-badge-received').attr('title', state.received_title || '');
+  }
+
+  $(document).on('change', '.qbo-part-check', function (event) {
+    event.stopPropagation();
+    var box = this, $group = $(box).closest('.qbo-part-status');
+    var $boxes = $group.find('.qbo-part-check').prop('disabled', true);
+    $group.addClass('qbo-part-saving');
+    $.ajax({ url: $(box).data('url'), method: 'PATCH', dataType: 'json',
+             data: { line_id: $(box).data('lineId'), status: $(box).data('status'), value: box.checked ? '1' : '0' } })
+      .done(show)
+      .fail(function (xhr) {
+        box.checked = !box.checked;
+        alert((xhr.responseJSON && xhr.responseJSON.error) || '<%= j l(:error_part_status_not_saved) %>');
+      })
+      .always(function () {
+        $boxes.prop('disabled', false);
+        $group.removeClass('qbo-part-saving');
+      });
+  });
+});
+<% end %>
