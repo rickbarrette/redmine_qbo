@@ -237,6 +237,28 @@ class QboControllerTest < Redmine::IntegrationTest
     end
   end
 
+  # A self-hosted Redmine (no router, its own app): the whole connect, with only Intuit stubbed.
+  # QuickBooks' CompanyInfo answer has Id 1, never the realm id.
+  def test_connecting_without_the_router_saves_the_company
+    log_user('admin', 'admin')
+    token = OAuth2::AccessToken.new(OAuth2::Client.new('id', 'secret', site: 'https://oauth.example'),
+                                    'new-access', refresh_token: 'new-refresh')
+    QboOauthService.stubs(:client).returns(stub(auth_code: stub(get_token: token)))
+    Quickbooks::Service::CompanyInfo.any_instance.stubs(:fetch_by_id).with('123')
+                                    .returns(Quickbooks::Model::CompanyInfo.new(id: '1'))
+    Qbo.any_instance.stubs(:refresh_token!)
+    QboRouterClient.expects(:link!).never
+    state = nil
+    with_env('QBO_OAUTH_CALLBACK_URL' => nil, 'QBO_ROUTER_URL' => nil) do
+      QboOauthService.stubs(:authorization_url).with { |args| state = args[:state] }.returns('https://intuit.example/')
+      get '/qbo/authenticate'
+      get '/qbo/oauth_callback', params: { code: 'abc', state: state, realmId: '123' }
+    end
+    assert_redirected_to '/qbo/sync'
+    assert_equal I18n.t(:label_connected), flash[:notice]
+    assert_equal '123', Qbo.first&.realm_id.to_s
+  end
+
   def test_a_company_linked_to_another_shop_is_explained
     log_user('admin', 'admin')
     state = nil
