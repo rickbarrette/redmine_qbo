@@ -117,10 +117,11 @@
   .qbo-part-status label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
   .qbo-part-status input { margin: 0; }
   .qbo-part-status.qbo-part-saving { opacity: .5; }
-  tr.qbo-part-ordered > td { background: #fff6dc; }
-  tr.qbo-part-received > td { background: #e6f4e3; }
-  .qbo-estimate-lines tr.qbo-part-ordered:hover > td, .qbo-estimate-lines tr.qbo-part-ordered:focus-within > td { background: #fff1c7; }
-  .qbo-estimate-lines tr.qbo-part-received:hover > td, .qbo-estimate-lines tr.qbo-part-received:focus-within > td { background: #d9efd5; }
+  /* See-through tints, so the text keeps the theme's color in light and dark mode (as the sourcing note's box) */
+  tr.qbo-part-ordered > td { background: rgba(245, 190, 30, .16); }
+  tr.qbo-part-received > td { background: rgba(60, 170, 60, .15); }
+  .qbo-estimate-lines tr.qbo-part-ordered:hover > td, .qbo-estimate-lines tr.qbo-part-ordered:focus-within > td { background: rgba(245, 190, 30, .24); }
+  .qbo-estimate-lines tr.qbo-part-received:hover > td, .qbo-estimate-lines tr.qbo-part-received:focus-within > td { background: rgba(60, 170, 60, .22); }
   .qbo-part-badge { display: none; font-size: .65em; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
     border-radius: 8px; padding: 0 6px; pointer-events: auto; cursor: help; }
   .qbo-part-ordered .qbo-part-badge-ordered { display: inline-block; background: #ffe7a3; color: #7a5600; }
