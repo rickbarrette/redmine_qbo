@@ -898,8 +898,15 @@ $(function () {
 
     $('#qbo-import-show-old').on('change', function () { if (importData) renderImport(); });
 
-    $('#qbo-import-open').on('click', function () {
+    // The button toggles the panel: it stays open after adding, so more can be added, until closed
+    var closeImport = function () {
+      $panel.prop('hidden', true);
+      $('#qbo-import-open').attr('aria-expanded', 'false');
+    };
+    $('#qbo-import-open').attr('aria-expanded', 'false').on('click', function () {
+      if (!$panel.prop('hidden')) { closeImport(); return; }
       $panel.prop('hidden', false);
+      $(this).attr('aria-expanded', 'true');
       importData = null;
       $('#qbo-import-show-old').prop('checked', false);
       $('#qbo-import-older').prop('hidden', true);
@@ -913,7 +920,15 @@ $(function () {
         .fail(function (xhr) { setStatus((xhr.responseJSON && xhr.responseJSON.error) || xhr.statusText); });
     });
 
-    $('#qbo-import-close').on('click', function () { $panel.prop('hidden', true); });
+    $('#qbo-import-close').on('click', closeImport);
+
+    // Brings the open panel up to date with the form: what was added (or undone) drops out (or comes back)
+    var refreshImport = function () {
+      if ($panel.prop('hidden')) return;
+      $panel.find('.qbo-import-all').prop('checked', false);
+      fillReplaceList();
+      if (importData) renderImport();
+    };
 
     $panel.on('change', '.qbo-import-all', function () {
       $('#' + $(this).data('target') + ' .qbo-import-pick').prop('checked', this.checked);
@@ -982,7 +997,7 @@ $(function () {
       estimates.forEach(function (estimate) {
         if (estimate.issue_id && issueIds.indexOf(String(estimate.issue_id)) < 0) issueIds.push(String(estimate.issue_id));
       });
-      $panel.prop('hidden', true);
+      refreshImport();
       // Plugins fill their custom fields from the work orders (e.g. redmine_qbo_vehicles: VIN and mileage)
       $form.trigger('qbo:imported', [{ issue_ids: issueIds, estimates: estimates,
                                        issue_values: (importData && importData.issue_values) || {} }]);
@@ -997,6 +1012,7 @@ $(function () {
       rows().each(function () { setupRow($(this)); });
       renumber();
       changed();
+      refreshImport();
       $(this).prop('hidden', true);
     });
   }
