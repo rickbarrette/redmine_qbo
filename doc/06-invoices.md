@@ -19,13 +19,16 @@ QuickBooks' default message for invoices fills in the message, and your QuickBoo
 
 **Import time & estimates** lists the customer's billable time (sent when their work orders were closed) and their open estimates, such as extra parts added during the job.
 
-1. Tick the time to bill.
-2. Under **Replace these lines**, tick the labor lines that time takes the place of.
-3. Tick any estimates to add.
+Add them one at a time. The list stays open after each one, so you can go straight on to the next.
 
-Each time entry replaces the line named after its work order. Work orders created from an estimate are named after its lines, so the time lands in the right spot. Extra time goes after the last replaced line. The invoice keeps the estimate's order and subtotals.
+* **Time:** tick one time entry. Under **Replace this line**, tick the labor line it takes the place of (e.g. the estimate's *Install Lift Kit* line), then click **Add to invoice**. With no line ticked, the time goes after the last line.
+* **An estimate:** tick one and click **Add to invoice**. Its lines go right after the time for the same work order, so add the time first.
 
-**Undo import** puts the lines back, until the invoice is saved.
+What's been added drops off the list. The invoice keeps the estimate's order and subtotals.
+
+Deleting a time line from the invoice puts that time back on the list, even time that was billed on the invoice before. Once the invoice is saved without it, the time is billable again in QuickBooks.
+
+**Undo import** takes back the last one added, until the invoice is saved.
 
 Time and estimates older than 30 days are hidden. Click **Show older than 30 days** to see them.
 

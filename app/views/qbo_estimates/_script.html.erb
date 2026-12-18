@@ -483,13 +483,18 @@ $(function () {
     recalc();
   });
 
+  // Lines about to come off the form (handlers run before they go): the invoice import puts their time back in
+  // its list (see qbo:lines-removed)
+  var linesRemoved = function ($rows) { $form.trigger('qbo:lines-removed', [$rows]); };
+
   $tbody.on('click', '.qbo-line-remove-button', function () {
     var $row = $(this).closest('tr');
+    linesRemoved($row);
     if (rows().length > 1) {
       $row.remove();
     } else {
-      $row.find('input[type=text], textarea, .qbo-line-item-id').val('');
-      $row.removeClass('qbo-line-unmatched');
+      $row.find('input[type=text], textarea, .qbo-line-item-id, .qbo-line-time-id').val('');
+      $row.removeClass('qbo-line-unmatched qbo-line-time');
     }
     renumber();
     changed();
@@ -511,6 +516,7 @@ $(function () {
 
   $('#qbo-estimate-clear-lines').on('click', function () {
     function clearLines() {
+      linesRemoved(rows());
       rows().remove();
       addRow(); addRow();
       changed();
@@ -735,6 +741,10 @@ $(function () {
   if ($panel.length) {
     var importData = null;
     var undoState = null;
+    // Time taken off the form, by id. Time already on a saved invoice isn't Billable in QuickBooks (it's billed
+    // on this one), so the import wouldn't list it: it's rebuilt from the line. Saving without the line makes
+    // QuickBooks bill it no more, and it's billable again.
+    var removedTimes = {};
     var $status = $('#qbo-import-status');
 
     var setStatus = function (text) { $status.text(text || ''); };
@@ -797,24 +807,6 @@ $(function () {
       return ids;
     };
 
-    // Pairs imported time with the invoice lines ticked under "Replace these lines": first by description,
-    // since issues created from an estimate take the line's description as their subject and the time names
-    // it ("Install #134: Install Lift Kit" <-> "Install Lift Kit"); what's left is paired in order.
-    // Returns { pairs: [{ time, line }], extraTimes: [...], extraLines: [...] }.
-    var pairTimeWithLines = function (times, lines) {
-      var norm = function (text) { return String(text || '').split('\n')[0].toLowerCase().replace(/\s+/g, ' ').trim(); };
-      var subject = function (activity) { return norm(String(activity.description || '').replace(/^[^\n]*?#\d+:\s*/, '')); };
-      var lineText = function (line) { return norm($(line).find('.qbo-line-description-input').val()); };
-      var freeTimes = times.slice(), freeLines = [], pairs = [];
-      lines.forEach(function (line) {
-        var text = lineText(line);
-        var i = text ? freeTimes.findIndex(function (t) { return subject(t) === text; }) : -1;
-        if (i >= 0) { pairs.push({ time: freeTimes[i], line: line }); freeTimes.splice(i, 1); } else { freeLines.push(line); }
-      });
-      while (freeTimes.length && freeLines.length) pairs.push({ time: freeTimes.shift(), line: freeLines.shift() });
-      return { pairs: pairs, extraTimes: freeTimes, extraLines: freeLines };
-    };
-
     // Rows go after the last filled line, above the spare empty rows
     var insertAfterFilled = function ($rows) {
       var $filled = rows().filter(function () { return !rowIsBlank($(this)); });
@@ -852,6 +844,10 @@ $(function () {
     // Old time and estimates (flagged by the server, see the import_days setting) stay hidden until asked for
     var olderLabel = <%= raw l(:label_import_show_older, days: '__DAYS__').to_json %>;
     var renderImport = function () {
+      var listed = importData.time_activities.map(function (activity) { return activity.id; });
+      Object.keys(removedTimes).forEach(function (id) {
+        if (listed.indexOf(id) < 0) importData.time_activities.push(removedTimes[id]);
+      });
       var used = timeIdsInForm();
       var linked = linkedEstimateIds();
       var showOld = $('#qbo-import-show-old').prop('checked');
@@ -896,7 +892,7 @@ $(function () {
       $('#qbo-import-older').prop('hidden', !anyOld);
     };
 
-    $('#qbo-import-show-old').on('change', function () { if (importData) renderImport(); });
+    $('#qbo-import-show-old').on('change', function () { if (importData) { renderImport(); pickChanged(); } });
 
     // The button toggles the panel: it stays open after adding, so more can be added, until closed
     var closeImport = function () {
@@ -912,6 +908,7 @@ $(function () {
       $('#qbo-import-older').prop('hidden', true);
       $('#qbo-import-time tbody, #qbo-import-estimates tbody').empty();
       fillReplaceList();
+      pickChanged();
       var customerId = $('#customer_id').val();
       if (!customerId) { setStatus($panel.data('needCustomerText')); return; }
       setStatus($panel.data('loadingText'));
@@ -922,45 +919,67 @@ $(function () {
 
     $('#qbo-import-close').on('click', closeImport);
 
+    // A time line taken off the form goes back in the import's list (still billable once the invoice is saved)
+    $form.on('qbo:lines-removed', function (event, $rows) {
+      $rows.filter(function () { return $(this).find('.qbo-line-time-id').val(); }).each(function () {
+        var $row = $(this);
+        var id = String($row.find('.qbo-line-time-id').val());
+        var quantity = parseNumber($row.find('.qbo-line-qty-input').val()) || 0;
+        var rate = parseNumber($row.find('.qbo-line-rate-input').val()) || 0;
+        removedTimes[id] = {
+          id: id, date: '', employee: null,
+          item_id: $row.find('.qbo-line-item-id').val() || null, item_name: $row.find('.qbo-line-item-name').val() || '',
+          description: $row.find('.qbo-line-description-input').val() || '',
+          issue_id: issueOf($row.find('.qbo-line-description-input').val()),
+          quantity: plain(quantity, 5), rate: plain(rate, 5), amount: round(quantity * rate, 2).toFixed(2),
+          taxable: $row.find('.qbo-line-taxable').prop('checked'), old: false
+        };
+      });
+      // After the line is gone (this runs just before it's removed)
+      setTimeout(refreshImport, 0);
+    });
+
     // Brings the open panel up to date with the form: what was added (or undone) drops out (or comes back)
     var refreshImport = function () {
       if ($panel.prop('hidden')) return;
-      $panel.find('.qbo-import-all').prop('checked', false);
       fillReplaceList();
       if (importData) renderImport();
+      pickChanged();
     };
 
-    $panel.on('change', '.qbo-import-all', function () {
-      $('#' + $(this).data('target') + ' .qbo-import-pick').prop('checked', this.checked);
+    // One at a time: a single time entry or estimate, and at most one line for the time to replace. Adding
+    // several at once left the replacements to guesswork and jumbled the lines; the panel stays open for the next.
+    // Ticking a box unticks the others (still boxes, not radios, so a tick can be taken back).
+    var pickChanged = function () {
+      var estimate = $('#qbo-import-estimates .qbo-import-pick:checked').length > 0;
+      // Only time replaces a line: an estimate's lines are added
+      $('#qbo-import-replace input').prop('disabled', estimate);
+      if (estimate) $('#qbo-import-replace input').prop('checked', false);
+      $panel.find('.qbo-import-replace').toggleClass('qbo-import-disabled', estimate);
+    };
+    $panel.on('change', '.qbo-import-pick', function () {
+      if (this.checked) $panel.find('.qbo-import-pick').not(this).prop('checked', false);
+      pickChanged();
+    });
+    $panel.on('change', '#qbo-import-replace input', function () {
+      if (this.checked) $('#qbo-import-replace input').not(this).prop('checked', false);
     });
 
     $('#qbo-import-add').on('click', function () {
       if (!importData) return;
-      var times = $('#qbo-import-time .qbo-import-pick:checked').map(function () { return importData.time_activities[this.value]; }).get();
-      var estimates = $('#qbo-import-estimates .qbo-import-pick:checked').map(function () { return importData.estimates[this.value]; }).get();
+      // One of them at most (see pickChanged)
+      var times = $('#qbo-import-time .qbo-import-pick:checked').first().map(function () { return importData.time_activities[this.value]; }).get();
+      var estimates = times.length ? [] : $('#qbo-import-estimates .qbo-import-pick:checked').first().map(function () { return importData.estimates[this.value]; }).get();
       if (!times.length && !estimates.length) return;
 
       // Kept so the import can be undone before saving (clones keep what was typed)
       undoState = { rows: rows().clone(), linked: $('#qbo-linked-estimates').children().clone() };
 
-      // Each time entry replaces one ticked line, in that line's place (see pairTimeWithLines). Time left over
-      // goes after the last replaced line; ticked lines left over are removed (ticked means replace).
+      // The time takes the ticked line's place, or goes after the last filled line when none is ticked
       if (times.length) {
-        var ticked = $('#qbo-import-replace input:checked').map(function () { return $(this).data('row')[0]; }).get();
-        ticked = rows().get().filter(function (row) { return ticked.indexOf(row) >= 0; }); // table order
-        var pairing = pairTimeWithLines(times, ticked);
-        var timeRow = function (activity) { return makeRow($.extend({}, activity, { time_activity_id: activity.id })); };
-        var $last = $();
-        pairing.pairs.forEach(function (pair) {
-          var $row = timeRow(pair.time);
-          $(pair.line).replaceWith($row);
-          if (!$last.length || $row.index() > $last.index()) $last = $row;
-        });
-        pairing.extraLines.forEach(function (line) { $(line).remove(); });
-        if (pairing.extraTimes.length) {
-          var $extra = $(pairing.extraTimes.map(function (activity) { return timeRow(activity)[0]; }));
-          if ($last.length) { $last.after($extra); } else { insertAfterFilled($extra); }
-        }
+        var $row = makeRow($.extend({}, times[0], { time_activity_id: times[0].id }));
+        var $ticked = $('#qbo-import-replace input:checked').first();
+        if ($ticked.length) { $ticked.data('row').replaceWith($row); } else { insertAfterFilled($row); }
       }
 
       // Each estimate's lines go right after the time for the same issue (e.g. lineitems' "Added from:

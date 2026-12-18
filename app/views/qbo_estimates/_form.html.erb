@@ -276,6 +276,7 @@
            data-loading-text="<%= l(:label_loading) %>" data-none-text="<%= l(:label_none) %>"
            data-need-customer-text="<%= l(:error_estimate_needs_customer) %>">
         <%# Shown once the import finds time or estimates older than the import_days setting %>
+        <p><em class="info"><%= l(:text_import_one_at_a_time) %></em></p>
         <p class="qbo-import-older" id="qbo-import-older" hidden>
           <label><input type="checkbox" id="qbo-import-show-old"> <span id="qbo-import-older-text"></span></label>
         </p>
@@ -285,7 +286,7 @@
             <table class="qbo-import-table" id="qbo-import-time">
               <thead>
                 <tr>
-                  <th><input type="checkbox" class="qbo-import-all" data-target="qbo-import-time" aria-label="<%= l(:button_check_all) %>"></th>
+                  <th></th>
                   <th><%= l(:label_date) %></th>
                   <th><%= l(:label_product_service) %></th>
                   <th><%= l(:field_description) %></th>
@@ -307,7 +308,7 @@
           <table class="qbo-import-table" id="qbo-import-estimates">
             <thead>
               <tr>
-                <th><input type="checkbox" class="qbo-import-all" data-target="qbo-import-estimates" aria-label="<%= l(:button_check_all) %>"></th>
+                <th></th>
                 <th><%= l(:label_estimate) %></th>
                 <th><%= l(:label_date) %></th>
                 <th><%= l(:field_description) %></th>

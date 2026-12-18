@@ -359,7 +359,7 @@ en:
   label_message_on_invoice: "Message displayed on invoice"
   label_new_invoice: "New invoice"
   label_open_estimates: "Open estimates"
-  label_replace_lines: "Replace these lines"
+  label_replace_lines: "Replace this line"
   label_time_badge: "Time"
   notice_invoice_saved_and_sent: "Invoice #%{number} saved in QuickBooks and emailed to %{email}"
   notice_invoice_saved_in_quickbooks: "Invoice #%{number} saved in QuickBooks"
@@ -371,7 +371,8 @@ en:
     other: "This customer has %{count} open issues. Make sure their work is finished and billed so none are left open:"
   text_line_bills_time: "Bills a QuickBooks time activity; saving marks the time as billed"
   text_line_from_estimate: "Taken from a QuickBooks estimate; the invoice line stays linked to the estimate line"
-  text_replace_lines: "Tick the lines the time replaces (e.g. the estimate's labor lines). Each time entry takes the place of the line with its issue's description (e.g. Install Lift Kit), then any others in order."
+  text_replace_lines: "Tick the line the time replaces (e.g. the estimate's labor line for that job). Leave it unticked to add the time as a new line."
+  text_import_one_at_a_time: "Add one time entry or estimate at a time. This stays open, so pick the next one after adding."
 
   # Issues from estimates (moved from redmine_qbo_calendar)
   button_create_estimate_issues_submit: "Create issues"
