@@ -1,5 +1,4 @@
 <% html_title l(:label_customers) %>
-<% phone = ->(digits) { digits.present? ? number_to_phone(digits.gsub(/\D/, '').to_i, area_code: true) : '' } %>
 
 <div class="contextual">
   <% if User.current.allowed_to?(:add_customers, nil, global: true) %>
@@ -56,8 +55,8 @@
         <% @customers.each do |customer| %>
           <tr class="<%= cycle('odd', 'even') %>">
             <td class="name"><%= link_to customer.name, customer_path(customer.id) %></td>
-            <td class="phone"><%= phone.call(customer.phone_number) %></td>
-            <td class="phone"><%= phone.call(customer.mobile_phone_number) %></td>
+            <td class="phone"><%= Customer.format_phone(customer.phone_number) %></td>
+            <td class="phone"><%= Customer.format_phone(customer.mobile_phone_number) %></td>
             <%# Blank until the customer syncs with the flag %>
             <td class="taxable">
               <% if customer.taxable == false %>

@@ -34,13 +34,26 @@ class Customer < QboBaseModel
   acts_as_event :title => Proc.new {|o| "#{o}"},
                 :url => Proc.new {|o| { :controller => 'customers', :action => 'show', :id => o.id} },
                 :type => :to_s,
-                :description => Proc.new {|o| "#{I18n.t :label_primary_phone}: #{o.phone_number} #{I18n.t:label_mobile_phone}: #{o.mobile_phone_number}"},
+                :description => Proc.new {|o| "#{I18n.t :label_primary_phone}: #{format_phone(o.phone_number)} #{I18n.t:label_mobile_phone}: #{format_phone(o.mobile_phone_number)}"},
                 :datetime => Proc.new {|o| o.updated_at || o.created_at}
 
   # Contact details are kept by the customer sync (email, billing and shipping address, notes), so pages,
   # reminders and search don't ask QuickBooks. nil until the customer next syncs: read from QuickBooks then.
   # Saving in Redmine writes both the column and the QuickBooks details pushed after the save; while a sync
   # applies QuickBooks' values (skip_qbo_push), only the column changes.
+
+  # A phone number as shown: (401) 555-0100 for 10 digits (or 11 starting with 1), 555-0100 for 7, else as it is
+  # (an extension, a number from abroad). Numbers are kept as digits only (normalize_phone_numbers); QuickBooks
+  # has them as typed.
+  def self.format_phone(number)
+    digits = number.to_s.gsub(/\D/, '')
+    digits = digits[1..] if digits.length == 11 && digits.start_with?('1')
+    case digits.length
+    when 10 then "(#{digits[0, 3]}) #{digits[3, 3]}-#{digits[6, 4]}"
+    when 7 then "#{digits[0, 3]}-#{digits[3, 4]}"
+    else number.to_s
+    end
+  end
 
   # The customer's email address(es), as QuickBooks has them (may be several, comma separated)
   def email
@@ -72,9 +85,10 @@ class Customer < QboBaseModel
     nil
   end
 
-  # returns the customer's mobile phone
+  # The customer's mobile phone, as shown (see format_phone)
   def mobile_phone
-    return details&.mobile_phone&.free_form_number
+    number = details&.mobile_phone&.free_form_number
+    number && self.class.format_phone(number)
   end
   
   # Updates the customer's mobile phone number, here and in QuickBooks
@@ -104,9 +118,10 @@ class Customer < QboBaseModel
     details.notes = s unless skip_qbo_push
   end
 
-  # returns the customer's primary phone
+  # The customer's primary phone, as shown (see format_phone); other plugins' pages show this (e.g. the appointment page)
   def primary_phone
-    return details&.primary_phone&.free_form_number
+    number = details&.primary_phone&.free_form_number
+    number && self.class.format_phone(number)
   end
   
   # Updates the customer's primary phone number, here (the list, the page, search) and in QuickBooks

@@ -34,6 +34,17 @@ class CustomerTest < ActiveSupport::TestCase
     assert_equal '14015550102', record.mobile_phone_number
   end
 
+  def test_phone_numbers_are_shown_with_dashes
+    assert_equal '(401) 555-0101', Customer.format_phone('4015550101')
+    assert_equal '(401) 555-0102', Customer.format_phone('14015550102')
+    assert_equal '(401) 555-0103', Customer.format_phone('401.555.0103')
+    assert_equal '555-0104', Customer.format_phone('5550104')
+    # Anything else as it is (an extension, a number from abroad)
+    assert_equal '40155501051234', Customer.format_phone('40155501051234')
+    assert_equal '+44 20 7946 0958', Customer.format_phone('+44 20 7946 0958')
+    assert_equal '', Customer.format_phone(nil)
+  end
+
   def test_to_s_adds_the_last_four_digits
     assert_equal 'Jane - 0101', customer(9201, 'Jane', phone: '4015550101').to_s
     assert_equal 'Bob', customer(9202, 'Bob').to_s
@@ -104,8 +115,10 @@ class CustomerTest < ActiveSupport::TestCase
     record.mobile_phone = '401-555-0102'
     record.email = 'jane@example.com'
     record.notes = 'Prefers texts'
-    assert_equal '401-555-0101', record.primary_phone
-    assert_equal '401-555-0102', record.mobile_phone
+    # QuickBooks keeps them as typed; they're read back as shown
+    assert_equal '401-555-0101', record.details.primary_phone.free_form_number
+    assert_equal '(401) 555-0101', record.primary_phone
+    assert_equal '(401) 555-0102', record.mobile_phone
     assert_equal 'jane@example.com', record.email
     assert_equal 'Prefers texts', record.details.notes
     assert_nil record.project

@@ -40,7 +40,8 @@ class CustomersController < ApplicationController
     items = CustomerSearchService.call(name: name_query, phone: params[:phone])
 
     render json: items.map { |i|
-      { id: i.id, name: i.name, phone_number: i.phone_number, mobile_phone_number: i.mobile_phone_number }
+      { id: i.id, name: i.name, phone_number: Customer.format_phone(i.phone_number).presence,
+        mobile_phone_number: Customer.format_phone(i.mobile_phone_number).presence }
     }
   end
 

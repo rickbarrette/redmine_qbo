@@ -135,6 +135,8 @@ class CustomersControllerTest < Redmine::IntegrationTest
     assert_equal [9101], JSON.parse(response.body).map { |c| c['id'] }
     get '/customers/autocomplete', params: { phone: '0101' }
     assert_equal ['Jane Customer'], JSON.parse(response.body).map { |c| c['name'] }
+    # Shown with dashes in the suggestions
+    assert_equal '(401) 555-0101', JSON.parse(response.body).first['phone_number']
   end
 
   def test_create_needs_add_customers

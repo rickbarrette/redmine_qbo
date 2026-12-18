@@ -1,5 +1,4 @@
 <%# Phone numbers as (401) 555-0101, left blank when the customer has none %>
-<% phone = ->(number) { digits = number.to_s.gsub(/\D/, ''); digits.present? ? number_to_phone(digits.to_i, area_code: true) : '' } %>
 <table>
   <tbody>
 
@@ -15,12 +14,12 @@
     
     <tr>
       <th><%= t(:label_primary_phone) %></th>
-      <td><%= phone.call(customer.phone_number) %></td>
+      <td><%= Customer.format_phone(customer.phone_number) %></td>
     </tr>
     
     <tr>
       <th><%= t(:label_mobile_phone) %></th>
-      <td><%= phone.call(customer.mobile_phone_number) %></td>
+      <td><%= Customer.format_phone(customer.mobile_phone_number) %></td>
     </tr>
     
     <tr>
