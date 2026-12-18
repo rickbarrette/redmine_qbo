@@ -28,6 +28,8 @@ post 'qbo/webhook', to: 'qbo#webhook'
 # The search (by number) comes first, or estimates/:id would take "doc" as the id
 get 'estimates/doc/', to: 'estimates#doc', as: :estimate_doc
 get 'estimates/:id', to: 'estimates#show', as: :estimate
+# An invoice for whoever opens it: the editor, or the PDF for those who can't write invoices (invoices/doc?id=)
+get 'invoices/doc', to: 'invoices#doc', as: :invoice_doc
 get 'invoices/:id', to: 'invoices#show', as: :invoice
 
 #manual billing

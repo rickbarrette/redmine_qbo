@@ -5,6 +5,7 @@
 <% if draft %>
   <div class="flash notice qbo-draft-notice">
     <%= l(:text_qbo_editing_draft, user: h(draft.user&.name || l(:label_user_anonymous)), age: time_tag(draft.updated_at)).html_safe %>
+    <%= render 'qbo/send_to', document: draft.document, draft: draft, customer: draft.customer_name %>
   </div>
 <% elsif drafts.any? %>
   <div class="warning qbo-estimate-notice qbo-draft-notice">

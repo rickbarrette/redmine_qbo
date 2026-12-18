@@ -12,14 +12,23 @@ class InvoicesController < ApplicationController
 
   # PDFs: logged-in users with a billing permission (RedmineQboBilling.invoice_viewer?), other logged-in users for
   # the invoices on issues they can see, and share-link customers for their issue's invoices.
-  # Redmine's own login check is replaced by require_login_or_customer_token for this action.
-  skip_before_action :check_if_login_required, only: :show
-  before_action :require_login_or_customer_token, only: :show
-  before_action :authorize_customer_invoices, only: :show
-  before_action :authorize_user_invoices, only: :show
+  # Redmine's own login check is replaced by require_login_or_customer_token for these actions.
+  skip_before_action :check_if_login_required, only: [:show, :doc]
+  before_action :require_login_or_customer_token, only: [:show, :doc]
+  before_action :authorize_customer_invoices, only: [:show, :doc]
+  before_action :authorize_user_invoices, only: [:show, :doc]
 
   # Syncing is admin-only
   before_action :require_admin, only: :sync
+
+  # The link sent to someone (?id=): users who may write invoices go to the invoice in Redmine; everyone else gets
+  # the PDF (the checks above have already let them open it). Like EstimatesController#doc.
+  def doc
+    return render_404 unless invoice_ids.one?
+    return redirect_to(edit_qbo_invoice_path(invoice_ids.first)) if User.current.logged? && RedmineQboBilling.invoice_writer?
+
+    show
+  end
 
   # Displays the invoice PDF in the browser or redirects with an error if not found.
   def show

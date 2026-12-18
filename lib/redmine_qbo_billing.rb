@@ -13,6 +13,10 @@
 # RedmineQbo.setup. (It began as the separate redmine_qbo_billing plugin, hence the name; other plugins use
 # its hooks and RedmineQboBilling::EstimateWriter.create_estimate.)
 module RedmineQboBilling
+  # Any one of these opens every estimate or invoice (see estimate_viewer? and invoice_viewer?)
+  ESTIMATE_VIEW_PERMISSIONS = %i[view_customers write_estimates update_source_notes].freeze
+  INVOICE_VIEW_PERMISSIONS = %i[view_customers write_invoices view_payments receive_payments issue_refunds].freeze
+
   def self.setup
     # Invoice lines that bill time activities need a LinkedTxn
     RedmineQboBilling::Patches::InvoiceLineItemLinkedTxn.apply!
@@ -126,7 +130,7 @@ module RedmineQboBilling
   # notes (the editor shows them the whole estimate). Others open only the estimates attached to issues they can
   # see (see estimate_pdf_allowed?).
   def self.estimate_viewer?(user = User.current)
-    user.allowed_to?(:view_customers, nil, global: true) || source_notes_editor?(user)
+    ESTIMATE_VIEW_PERMISSIONS.any? { |permission| user.allowed_to?(permission, nil, global: true) }
   end
 
   # True when a logged-in user may open this estimate's PDF: estimate_viewer?, or it's attached to an issue they
@@ -147,8 +151,7 @@ module RedmineQboBilling
   # True when the user may open any invoice's PDF: View customers, Write invoices, View or Receive payments, or
   # Issue refunds (those pages link to invoices). Others open only the invoices attached to issues they can see.
   def self.invoice_viewer?(user = User.current)
-    user.allowed_to?(:view_customers, nil, global: true) || invoice_writer?(user) || payment_viewer?(user) ||
-      refunder?(user)
+    INVOICE_VIEW_PERMISSIONS.any? { |permission| user.allowed_to?(permission, nil, global: true) }
   end
 
   # True when the user may write invoices

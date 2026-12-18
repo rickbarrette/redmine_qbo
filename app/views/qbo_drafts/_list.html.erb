@@ -28,6 +28,7 @@
           <%= link_to sprite_icon('edit', l(:button_qbo_continue_draft)),
                       draft.invoice? ? new_qbo_invoice_path(draft_id: draft.id) : new_qbo_estimate_path(draft_id: draft.id),
                       class: 'icon icon-edit' %>
+          <%= render 'qbo/send_to', document: draft.document, draft: draft, customer: draft.customer_name %>
           <%= link_to sprite_icon('del', l(:button_delete)), qbo_draft_path(draft, back_url: back_url), method: :delete,
                       data: { confirm: l(:text_are_you_sure) }, class: 'icon icon-del' %>
         </td>

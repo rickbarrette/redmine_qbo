@@ -114,6 +114,31 @@ class DocumentPdfsTest < Redmine::IntegrationTest
     end
   end
 
+  # The link sent to someone: the editor for those who write invoices, the PDF for the rest
+  def test_the_invoice_doc_link_opens_the_editor_or_the_pdf
+    login(:write_invoices)
+    get '/invoices/doc', params: { id: 602 }
+    assert_redirected_to '/qbo_invoices/602/edit'
+    Role.find(1).remove_permission!(:write_invoices)
+    login(:view_customers)
+    get '/invoices/doc', params: { id: 602 }
+    assert_response :success
+    assert_equal 'application/pdf', response.media_type
+    get '/invoices/doc'
+    assert_response :not_found
+
+    Role.find(1).remove_permission!(:view_customers)
+    login
+    get '/invoices/doc', params: { id: 602 }
+    assert_response :forbidden
+    get '/invoices/doc', params: { id: 601 }
+    assert_response :success
+    reset!
+    get '/invoices/doc', params: { id: 601 }
+    assert_response :redirect
+    assert_match %r{/login}, response.location
+  end
+
   def test_other_users_open_only_invoices_on_issues_they_can_see
     login
     get '/invoices/601'

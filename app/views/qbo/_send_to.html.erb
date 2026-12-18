@@ -1,0 +1,17 @@
+<%# Other plugins' ways to send a link to an estimate, invoice or draft to someone (redmine_chat's "Send to…").
+    Estimates and invoices link to their doc address, which opens the editor, or the PDF for those who can't write.
+    locals: document ('estimate' or 'invoice'), customer (name), and id and number, or draft %>
+<%
+  invoice = document.to_s == 'invoice'
+  if (draft = local_assigns[:draft])
+    url = invoice ? new_qbo_invoice_path(draft_id: draft.id) : new_qbo_estimate_path(draft_id: draft.id)
+    title = l(invoice ? :label_qbo_invoice_draft : :label_qbo_estimate_draft)
+    permissions = [invoice ? :write_invoices : :write_estimates]
+  else
+    url = invoice ? invoice_doc_path(id: id) : estimate_doc_path(id: id)
+    title = "#{l(invoice ? :label_invoice : :label_estimate)} ##{number}"
+    permissions = invoice ? RedmineQboBilling::INVOICE_VIEW_PERMISSIONS : RedmineQboBilling::ESTIMATE_VIEW_PERMISSIONS
+  end
+  title = [title, local_assigns[:customer].presence].compact.join(' – ')
+%>
+<%= call_hook(:view_send_to_links, url: url, title: title, permissions: permissions) %>
