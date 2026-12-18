@@ -18,8 +18,8 @@
                 method: :post, class: 'icon icon-email',
                 data: { confirm: l(:text_email_estimate_confirmation, number: @form.doc_number, email: @form.email) } %>
   <% end %>
-  <%= render 'qbo/send_to', document: 'estimate', id: @form.id, number: @form.doc_number, customer: Customer.find_by(id: @form.customer_id)&.name %>
   <%= actions_dropdown do %>
+    <%= render 'qbo/send_to', document: 'estimate', id: @form.id, number: @form.doc_number, customer: Customer.find_by(id: @form.customer_id)&.name %>
     <%# Plugins add estimate actions here (e.g. redmine_qbo_calendar's Add appointment, redmine_qbo_labels' Print label) %>
     <%= call_hook :view_qbo_estimate_contextual, { estimate_id: @form.id, customer_id: @form.customer_id, custom_fields: @form.custom_fields, doc_number: @form.doc_number } %>
     <%# Internal: the parts with their sourcing notes, to order from (RedmineQboBilling::PartsSheetPdf) %>

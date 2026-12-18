@@ -16,8 +16,8 @@
                 method: :post, class: 'icon icon-email',
                 data: { confirm: l(:text_email_invoice_confirmation, number: @form.doc_number, email: @form.email) } %>
   <% end %>
-  <%= render 'qbo/send_to', document: 'invoice', id: @form.id, number: @form.doc_number, customer: Customer.find_by(id: @form.customer_id)&.name %>
   <%= actions_dropdown do %>
+    <%= render 'qbo/send_to', document: 'invoice', id: @form.id, number: @form.doc_number, customer: Customer.find_by(id: @form.customer_id)&.name %>
     <%# Plugins add invoice actions here (e.g. redmine_qbo_labels' Print label) %>
     <%= call_hook :view_qbo_invoice_contextual, { invoice_id: @form.id, customer_id: @form.customer_id, doc_number: @form.doc_number } %>
     <%= link_to sprite_icon('link', l(:button_open_in_quickbooks)),

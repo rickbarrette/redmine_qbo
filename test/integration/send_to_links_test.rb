@@ -42,7 +42,7 @@ class SendToLinksTest < Redmine::IntegrationTest
     login_with(:write_estimates, :write_invoices)
     get '/qbo_estimates/598/edit'
     assert_response :success
-    assert_select '.contextual a.test-send-to[href=?]', '/estimates/doc?id=598', 1
+    assert_select '.contextual .drdn-items a.test-send-to[href=?]', '/estimates/doc?id=598', 1
     get '/qbo_estimates/new', params: { draft_id: estimate.id }
     assert_select '.qbo-draft-notice a.test-send-to[href=?]', "/qbo_estimates/new?draft_id=#{estimate.id}", 1
   end
