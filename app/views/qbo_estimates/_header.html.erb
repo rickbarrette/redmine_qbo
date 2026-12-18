@@ -32,6 +32,10 @@
 </h2>
 <%# The page's actions (estimate and invoice pages), on their own line under the title like the customer page's %>
 <%= local_assigns[:actions] %>
+<%# Plugins say something about the estimate here (e.g. redmine_qbo_calendar: its appointment) %>
+<% if form.persisted? && !invoice %>
+  <%= call_hook :view_qbo_estimate_header, { estimate_id: form.id, customer_id: form.customer_id, doc_number: form.doc_number } %>
+<% end %>
 
 <%= error_messages_for form %>
 

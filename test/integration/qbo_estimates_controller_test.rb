@@ -42,6 +42,32 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_equal BigDecimal('240'), saved.line_items.first.amount
   end
 
+  # Shows something about a saved estimate under its title (:view_qbo_estimate_header, e.g. its appointment)
+  class HeaderListener < Redmine::Hook::ViewListener
+    class << self
+      attr_accessor :on
+    end
+
+    def view_qbo_estimate_header(context = {})
+      self.class.on ? tag.div("#{context[:estimate_id]} #{context[:doc_number]} #{context[:customer_id]}", class: 'test-header') : ''
+    end
+  end
+
+  def test_plugins_can_add_to_the_estimates_header
+    HeaderListener.on = true
+    login_with(:write_estimates, :write_invoices)
+    @fake.add(estimate_doc)
+    get '/qbo_estimates/598/edit'
+    assert_select '.test-header', text: '598 1068 9101'
+    ['/qbo_estimates/new', '/qbo_invoices/new'].each do |path|
+      get path
+      assert_response :success
+      assert_select '.test-header', 0
+    end
+  ensure
+    HeaderListener.on = false
+  end
+
   def test_invalid_form_is_shown_again
     login_with(:write_estimates)
     post '/qbo_estimates', params: { estimate: estimate_params(customer_id: '', lines: {}) }
