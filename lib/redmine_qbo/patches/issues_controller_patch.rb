@@ -16,7 +16,7 @@ module RedmineQbo
         def watcher_link(issue, user)
           links = ''
           
-          # Users with the "Bill issues" permission can bill time (POST, so it can't be triggered by a plain link)
+          # Users with the "Bill issues" permission can bill the issue so far (POST, so it can't be triggered by a plain link)
           if user.allowed_to?(:bill_issues, issue.project)
             links << link_to(I18n.t(:label_bill_time), bill_path(issue.id), method: :post,
                              data: { confirm: I18n.t(:text_are_you_sure) }, class: 'icon icon-email-add')

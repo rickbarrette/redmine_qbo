@@ -27,9 +27,9 @@ When a work order with a customer is closed, its time is sent to QuickBooks as *
 
 The time then waits in QuickBooks, ready to be [imported into an invoice](06-invoices.md#importing-time-and-estimates).
 
-## Bill Time
+## Bill Now
 
-**Bill Time** on a work order sends its unbilled time right away, without closing it. It needs a customer, and the assignee must be linked to a QuickBooks employee.
+**Bill Now** on a work order sends its unbilled time right away, without closing it. It needs a customer, and the assignee must be linked to a QuickBooks employee. What's been sent is marked billed, so closing the work order later only sends the rest.
 
 ## Filling in names automatically
 

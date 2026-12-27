@@ -51,19 +51,28 @@ class QboController < ApplicationController
     redirect_to plugin_settings_path(:redmine_qbo), flash: { error: I18n.t(:label_error) }
   end
 
-  # Manual billing endpoint to trigger the billing process for a specific issue. Validates the issue and its associations, enqueues a job to bill the issue's time entries, and redirects back to the issue with a notice. If validation fails, redirects back with an error message.
+  # Bills what an issue has so far, without closing it: enqueues a job for its unbilled time, and lets other plugins
+  # enqueue theirs (the :qbo_bill_issue hook, e.g. redmine_qbo_lineitems' line items). Only time needs an assignee
+  # linked to a QuickBooks employee, so without one the rest is still billed, with a warning about the time left.
   def bill
     issue = Issue.visible.find_by(id: params[:id])
     return render_404 unless issue
     return deny_access unless User.current.allowed_to?(:bill_issues, issue.project)
 
     raise I18n.t(:notice_billing_error_no_customer) unless issue.customer
-    raise I18n.t(:notice_billing_error_no_employee) unless issue.assigned_to&.employee_id.present?
-    raise I18n.t(:notice_billing_error_no_qbo) unless Qbo.exists?
+    employee = issue.assigned_to&.employee_id.present?
+    raise I18n.t(:notice_billing_error_no_qbo) if employee && !Qbo.exists?
 
-    BillIssueTimeJob.perform_later(issue.id)
+    others_billed = Qbo.exists? && Redmine::Hook.call_hook(:qbo_bill_issue, { issue: issue }).any?
+    raise I18n.t(:notice_billing_error_no_employee) unless employee || others_billed
 
-    redirect_to issue, flash: { notice: "#{I18n.t(:label_billing_enqueued)} #{issue.customer.name}"}
+    BillIssueTimeJob.perform_later(issue.id) if employee
+
+    messages = { notice: "#{I18n.t(:label_billing_enqueued)} #{issue.customer.name}" }
+    if !employee && issue.time_entries.where(billed: [false, nil]).exists?
+      messages[:warning] = I18n.t(:notice_billing_time_left_no_employee)
+    end
+    redirect_to issue, flash: messages
 
   rescue StandardError => e
     redirect_to issue || root_path, flash: { error: e.message }

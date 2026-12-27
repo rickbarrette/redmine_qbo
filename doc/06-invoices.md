@@ -3,7 +3,7 @@
 {{>toc}}
 
 > [!IMPORTANT]
-> Close the customer's work orders first: their time only reaches QuickBooks, ready to import, once they're closed (or billed with **Bill Time**).
+> Close the customer's work orders first: their time only reaches QuickBooks, ready to import, once they're closed (or billed with **Bill Now**).
 
 ## Starting an invoice
 

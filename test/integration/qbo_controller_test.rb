@@ -180,6 +180,28 @@ class QboControllerTest < Redmine::IntegrationTest
     assert_match 'Jane Customer', flash[:notice]
   end
 
+  # Without an employee the time can't be billed, but what other plugins have on the issue can
+  def test_bill_lets_other_plugins_bill_without_an_employee
+    issue = billable_issue
+    User.find(3).update_column(:employee_id, nil)
+    Qbo.new(realm_id: '1').save!(validate: false)
+    Role.find(1).add_permission!(:bill_issues)
+    log_user('jsmith', 'jsmith')
+    Redmine::Hook.stubs(:call_hook).returns('')
+    Redmine::Hook.stubs(:call_hook).with(:qbo_bill_issue, { issue: issue }).returns([true])
+    BillIssueTimeJob.expects(:perform_later).never
+
+    issue.time_entries.update_all(billed: true)
+    post '/bill/1'
+    assert_match 'Jane Customer', flash[:notice]
+    assert_nil flash[:warning]
+
+    issue.time_entries.update_all(billed: false)
+    assert issue.time_entries.exists?
+    post '/bill/1'
+    assert_equal I18n.t(:notice_billing_time_left_no_employee), flash[:warning]
+  end
+
   def test_bill_explains_what_is_missing
     Role.find(1).add_permission!(:bill_issues)
     log_user('jsmith', 'jsmith')
