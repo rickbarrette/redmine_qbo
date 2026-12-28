@@ -93,7 +93,13 @@ class RedminePagesTest < Redmine::IntegrationTest
     assert_select 'a[href=?]', '/customers/share/1', 0
     login(:bill_issues, :share_issues_with_customers)
     get '/issues/1'
-    assert_select 'a[href=?][data-method=post]', '/bill/1'
+    assert_select '.contextual .drdn-items a[href=?][data-method=post]', '/bill/1'
+    # Redmine's own are still there, and issue lists' menu has none of ours
+    assert_select '.contextual .drdn-items a[data-clipboard-text]'
+    get '/issues'
+    assert_response :success
+    assert_select '.drdn-items a[href^="/bill/"]', 0
+    get '/issues/1'
     assert_select 'a[href=?]', '/customers/share/1'
   end
 
@@ -105,7 +111,7 @@ class RedminePagesTest < Redmine::IntegrationTest
     assert_select 'a[href=?]', url, 0
     login(:write_estimates)
     get '/issues/1'
-    assert_select '.contextual a[href=?][target=_blank]', url
+    assert_select '.contextual .drdn-items a[href=?][target=_blank]', url
     get '/issues/context_menu', params: { ids: [1] }
     assert_select 'li a[href=?][target=_blank]', url
     get '/issues/context_menu', params: { ids: [1, 2] }

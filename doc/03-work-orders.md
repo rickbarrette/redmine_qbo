@@ -29,7 +29,7 @@ The time then waits in QuickBooks, ready to be [imported into an invoice](06-inv
 
 ## Bill Now
 
-**Bill Now** on a work order sends its unbilled time right away, without closing it. It needs a customer, and the assignee must be linked to a QuickBooks employee. What's been sent is marked billed, so closing the work order later only sends the rest.
+**Bill Now**, in a work order's **Actions** menu (the **⋯** at the top), sends its unbilled time right away, without closing it. It needs a customer, and the assignee must be linked to a QuickBooks employee. What's been sent is marked billed, so closing the work order later only sends the rest.
 
 ## Filling in names automatically
 

@@ -14,7 +14,7 @@ While you work, the sales tax shown is an estimate, marked **≈**. QuickBooks w
 
 To open an estimate later, click its number on the customer page, the work order or the **Activity** page. The PDF icon beside the number opens its PDF. Without permission to write estimates or update sourcing notes, the number opens the PDF.
 
-To write one for a work order, click **Create Estimate** at the top of the work order, or right-click it in a list. The estimate opens in a new tab with the customer filled in, along with any QuickBooks field that has the same name as one on the work order. The work order needs a customer. Once the estimate is saved, pick it in the work order's **Estimate** field to link the two.
+To write one for a work order, click **Create Estimate** in the work order's **Actions** menu (the **⋯** at the top), or right-click the work order in a list. The estimate opens in a new tab with the customer filled in, along with any QuickBooks field that has the same name as one on the work order. The work order needs a customer. Once the estimate is saved, pick it in the work order's **Estimate** field to link the two.
 
 ### Lines
 
