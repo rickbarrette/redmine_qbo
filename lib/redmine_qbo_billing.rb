@@ -69,7 +69,7 @@ module RedmineQboBilling
   # Custom field values for a document's work orders, from plugins answering
   #   :qbo_billing_field_defaults, { customer:, issues: } => { field_id => value }
   # (e.g. redmine_qbo_vehicles: the work orders' VIN). Used for an invoice made from an estimate, for the
-  # fields the estimate leaves blank. New estimates and invoices start blank. Returns { "2" => "..." }.
+  # fields the estimate leaves blank, and for an estimate started from an issue. Others start blank. Returns { "2" => "..." }.
   def self.field_defaults(customer, issues: [])
     return {} unless customer
 
@@ -81,6 +81,11 @@ module RedmineQboBilling
   rescue StandardError => e
     Rails.logger.warn "[RedmineQboBilling] Custom field defaults failed: #{e.message}"
     {}
+  end
+
+  # True when the issue gets a Create Estimate link: it has a customer, and the user may write estimates
+  def self.issue_estimate_link?(issue, user = User.current)
+    writer?(user) && issue&.customer.present?
   end
 
   # True when the user may write estimates

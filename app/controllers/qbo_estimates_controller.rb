@@ -22,13 +22,18 @@ class QboEstimatesController < ApplicationController
   helper :custom_fields
 
   # A blank estimate, a copy of another one (?duplicate=<estimate id>), a draft (?draft_id=, see QboDraft), or one
-  # started from a template (?template_id=, see QboEstimateTemplate; with ?customer_id= too)
+  # started from a template (?template_id=, see QboEstimateTemplate; with ?customer_id= too) or from an issue (?issue_id=)
   def new
     if params[:draft_id].present?
       return draft_missing unless find_draft('estimate')
       @form = form_from_draft(@draft)
     elsif params[:duplicate].present?
       @form = RedmineQboBilling::EstimateWriter.duplicate_form(params[:duplicate], user: User.current)
+    elsif params[:issue_id].present?
+      issue = Issue.visible.find_by(id: params[:issue_id])
+      return render_404 unless issue
+
+      @form = RedmineQboBilling::EstimateWriter.issue_form(issue, user: User.current)
     else
       customer = Customer.find_by(id: params[:customer_id]) if params[:customer_id].present?
       @form = RedmineQboBilling::EstimateWriter.new_form(customer: customer, user: User.current)

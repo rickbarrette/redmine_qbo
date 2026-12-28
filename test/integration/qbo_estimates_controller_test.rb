@@ -33,6 +33,36 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_select 'input[name=?][value=?]', 'estimate[customer_id]', '9101'
   end
 
+  # From an issue: its customer, custom fields by name (a plugin's value first), and the plugins' lines
+  def test_new_estimate_from_an_issue
+    stub_company(custom_fields: [{ id: 1, name: 'Sales Rep' }, { id: 2, name: 'Unit' }, { id: 3, name: 'Mileage' }, { id: 4, name: 'Color' }])
+    issue = Issue.find(1)
+    issue.update_columns(customer_id: 9101)
+    { 'mileage ' => '84250', 'Unit' => 'from the issue', 'Sales Rep' => 'Someone Else' }.each do |name, value|
+      field = IssueCustomField.create!(name: name, field_format: 'string', is_for_all: true, trackers: Tracker.all)
+      CustomValue.create!(customized: issue, custom_field: field, value: value)
+    end
+    listener = Class.new(Redmine::Hook::Listener) do
+      def qbo_billing_field_defaults(context) = { '2' => "Unit #{context[:issues].map(&:id).join}" }
+      def qbo_issue_estimate_lines(context) = ["2018 Jeep #{context[:issue].id}", nil]
+    end
+    login_with(:write_estimates)
+    get '/qbo_estimates/new', params: { issue_id: 1 }
+    assert_response :success
+    assert_select 'input[name=?][value=?]', 'estimate[customer_id]', '9101'
+    assert_select 'input[name=?][value=?]', 'estimate[custom_fields][2]', 'Unit 1'
+    assert_select 'input[name=?][value=?]', 'estimate[custom_fields][3]', '84250'
+    assert_select 'input[value=?]', 'Someone Else', 0
+    lines = css_select('.qbo-estimate-lines tr.qbo-line textarea.qbo-line-description-input').map { |area| area.text.strip }
+    assert_equal ['2018 Jeep 1', '', ''], lines.first(3)
+
+    get '/qbo_estimates/new', params: { issue_id: 424242 }
+    assert_response :not_found
+  ensure
+    Redmine::Hook.listeners.delete(listener)
+    Redmine::Hook.clear_listeners_instances
+  end
+
   def test_create
     login_with(:write_estimates)
     post '/qbo_estimates', params: { estimate: estimate_params }

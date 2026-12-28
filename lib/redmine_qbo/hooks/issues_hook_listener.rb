@@ -81,6 +81,15 @@ module RedmineQbo
           })
       end
 
+      # Create Estimate in the right-click menu of issue lists, for one issue
+      def view_issues_context_menu_end(context={})
+        issue = context[:issues].first if Array(context[:issues]).one?
+        return '' unless RedmineQboBilling.issue_estimate_link?(issue)
+
+        content_tag(:li, link_to(sprite_icon('document', l(:label_create_estimate)), new_qbo_estimate_path(issue_id: issue.id),
+                                 target: '_blank', rel: 'noopener', class: 'icon icon-document'))
+      end
+
       private
 
       def log(msg)

@@ -22,6 +22,12 @@ module RedmineQbo
                              data: { confirm: I18n.t(:text_are_you_sure) }, class: 'icon icon-email-add')
           end
 
+          # Users with the "Write estimates" permission can start an estimate from the issue, in a new tab
+          if RedmineQboBilling.issue_estimate_link?(issue, user)
+            links << link_to(sprite_icon('document', I18n.t(:label_create_estimate)), new_qbo_estimate_path(issue_id: issue.id),
+                             target: '_blank', rel: 'noopener', class: 'icon icon-document')
+          end
+
           # Users with the "Share issues with customers" permission can create a customer link
           if user.allowed_to?(:share_issues_with_customers, nil, global: true)
             links << link_to(I18n.t(:label_share), share_path(issue.id), method: :get, target: :_blank, class: 'icon icon-shared')

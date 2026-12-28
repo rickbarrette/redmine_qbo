@@ -97,6 +97,27 @@ class RedminePagesTest < Redmine::IntegrationTest
     assert_select 'a[href=?]', '/customers/share/1'
   end
 
+  # Create Estimate: on the issue and in the lists' right-click menu, in a new tab
+  def test_create_estimate_links
+    url = '/qbo_estimates/new?issue_id=1'
+    login
+    get '/issues/1'
+    assert_select 'a[href=?]', url, 0
+    login(:write_estimates)
+    get '/issues/1'
+    assert_select '.contextual a[href=?][target=_blank]', url
+    get '/issues/context_menu', params: { ids: [1] }
+    assert_select 'li a[href=?][target=_blank]', url
+    get '/issues/context_menu', params: { ids: [1, 2] }
+    assert_select 'a[href^="/qbo_estimates/new"]', 0
+    # No customer
+    @issue.update_columns(customer_id: nil)
+    get '/issues/1'
+    assert_select 'a[href=?]', url, 0
+    get '/issues/context_menu', params: { ids: [1] }
+    assert_select 'a[href=?]', url, 0
+  end
+
   def test_issue_form_has_the_customer_and_their_estimates
     login
     get '/issues/1/edit'

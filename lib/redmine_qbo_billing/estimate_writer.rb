@@ -45,6 +45,29 @@ module RedmineQboBilling
       )
     end
 
+    # A new estimate for an issue (Create Estimate on the issue): its customer, its values for the QuickBooks custom
+    # fields, and the lines plugins start it with (:qbo_issue_estimate_lines, e.g. redmine_qbo_vehicles: the vehicle)
+    def issue_form(issue, user: User.current)
+      form = new_form(customer: issue.customer, user: user)
+      form.custom_fields = issue_custom_fields(issue, user).merge(RedmineQboBilling.field_defaults(issue.customer, issues: [issue]))
+      descriptions = Redmine::Hook.call_hook(:qbo_issue_estimate_lines, { issue: issue }).flatten.map { |text| text.to_s.strip }
+      form.lines = descriptions.reject(&:empty?).map { |text| EstimateForm::Line.new(description: text, quantity: '') } + form.lines
+      form
+    end
+
+    # The issue's custom fields named like the QuickBooks ones (e.g. Mileage), by QuickBooks field id. Plugins' values
+    # (:qbo_billing_field_defaults) come before these. Not the sales person: that's whoever writes the estimate.
+    def issue_custom_fields(issue, user)
+      values = issue.visible_custom_field_values(user).index_by { |value| value.custom_field.name.strip.downcase }
+      sales_id = Company.sales_person_field&.id
+      Company.custom_fields.reject { |field| field.id == sales_id }.each_with_object({}) do |field, result|
+        value = values[field.name.to_s.strip.downcase]
+        next if value.nil? || Array(value.value).all?(&:blank?)
+
+        result[field.id.to_s] = value.custom_field.format.formatted_custom_value(nil, value, false).to_s
+      end
+    end
+
     # Creates an estimate for another plugin (e.g. redmine_qbo_lineitems billing an issue's line items), so
     # estimates are only ever built here. Each line is a hash of :description, :item_id, :quantity, :rate,
     # :taxable (a line with only a description is a note line). Returns the saved QuickBooks estimate.
