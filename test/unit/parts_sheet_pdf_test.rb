@@ -39,6 +39,28 @@ class PartsSheetPdfTest < ActiveSupport::TestCase
                  parts.map { |p| [p.quantity, p.name, p.note] }
   end
 
+  # The settings' services aren't parts; QuickBooks' type doesn't matter
+  def test_parts_leave_out_the_chosen_services
+    Setting.stubs(:plugin_redmine_qbo).returns('service_item_ids' => ['', '22'])
+    assert_equal ['Lift Kit'], Sheet.parts(form).map(&:name)
+    Setting.stubs(:plugin_redmine_qbo).returns({})
+    Item.any_instance.stubs(:type).returns('Service')
+    assert_equal ['Lift Kit', 'Shocks'], Sheet.parts(form).map(&:name)
+  end
+
+  def test_service_choices
+    Item.where(id: [9301, 9302, 9303, 10]).delete_all
+    now = Time.current
+    Item.insert_all([[9301, 'Alignment', true], [9302, 'Old service', false], [9303, 'Old part', false], [10, 'Labor', true]].map do |id, name, active|
+      { id: id, name: name, description: '', type: 'Service', active: active, created_at: now, updated_at: now }
+    end)
+    Setting.stubs(:plugin_redmine_qbo).returns('service_item_ids' => ['9302'], 'labor_item_ids' => ['10'])
+    names = RedmineQboBilling::ServiceItems.choices.map(&:name)
+    assert_equal ['Alignment', 'Old service'], names & ['Alignment', 'Old service', 'Old part', 'Labor']
+  ensure
+    Item.where(id: [9301, 9302, 9303, 10]).delete_all
+  end
+
   def test_parts_carry_their_ordered_and_received
     QboEstimateLineNote.delete_all
     sheet_form = form

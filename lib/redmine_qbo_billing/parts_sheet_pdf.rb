@@ -10,8 +10,8 @@
 require 'rqrcode'
 
 module RedmineQboBilling
-  # A printable parts order sheet for one estimate: its parts (lines with a product/service that isn't labor, see
-  # LaborItems) in estimate order, each with its quantity, its sourcing note (QboEstimateLineNote) or a line to
+  # A printable parts order sheet for one estimate: its parts (lines with a product that isn't labor or a
+  # service, see EstimateForm::Line#part?) in estimate order, each with its quantity, its sourcing note (QboEstimateLineNote) or a line to
   # write one in, and Ordered and Received boxes: ticked, with the date, once marked on the estimate
   # (QboEstimateLineNote), else empty to tick on paper. The QR code opens the estimate. Plugins print stamps in the
   # header (e.g. redmine_qbo_calendar: SCHEDULED and the next appointment), see .hook_stamps. Internal: no prices,

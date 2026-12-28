@@ -82,10 +82,10 @@ module RedmineQboBilling
 
       ItemRef = Struct.new(:value, :name)
 
-      # A line with a product/service that isn't labor (see LaborItems): what the parts sheet lists and what can be
-      # marked Ordered and Received
+      # A line with a product/service that isn't labor (see LaborItems) nor one of the services in the settings (see
+      # ServiceItems): what the parts sheet lists and what can be marked Ordered and Received
       def part?
-        item? && !LaborItems.match?(ItemRef.new(item_id.to_s, item_name.to_s))
+        item? && !LaborItems.match?(ItemRef.new(item_id.to_s, item_name.to_s)) && !ServiceItems.ids.include?(item_id.to_s)
       end
 
       # Taken from an estimate line (both ids are needed to link it)

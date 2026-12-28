@@ -31,6 +31,21 @@
                    multiple: true, size: 8, id: 'settings_labor_item_ids' %>
     <em class="info"><%= l(:text_labor_items) %></em>
   </p>
+  <%# Work that isn't labor, e.g. an alignment: not on parts sheets (RedmineQboBilling::ServiceItems) %>
+  <% service_ids = RedmineQboBilling::ServiceItems.ids %>
+  <p id="settings_service_items">
+    <label><%= l(:label_service_items) %></label>
+    <%= hidden_field_tag 'settings[service_item_ids][]', '', id: nil %>
+    <span style="display: block; max-height: 16em; max-width: 40em; overflow-y: auto; border: 1px solid #ccc; padding: 4px 8px;">
+      <% RedmineQboBilling::ServiceItems.choices.each do |item| %>
+        <label class="block">
+          <%= check_box_tag 'settings[service_item_ids][]', item.id, service_ids.include?(item.id.to_s), id: nil %>
+          <%= item.name %>
+        </label>
+      <% end %>
+    </span>
+    <em class="info"><%= l(:text_service_items) %></em>
+  </p>
   <%# Estimates linked only to issues in these trackers stay editable (e.g. Diagnostic); others lock until unlocked %>
   <p>
     <label for="settings_editable_estimate_tracker_ids"><%= l(:label_editable_estimate_trackers) %></label>

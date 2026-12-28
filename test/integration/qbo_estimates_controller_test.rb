@@ -344,6 +344,46 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_equal 0, QboEstimateLineNote.count
   end
 
+  # Tells plugins when a part is received; whether they all are is read from QuickBooks only when asked
+  def test_part_received_hook
+    QboEstimateLineNote.delete_all
+    RedmineQboBilling::ServiceItems.stubs(:ids).returns(['30'])
+    calls = []
+    listener = Class.new(Redmine::Hook::Listener) do
+      define_method(:qbo_estimate_part_received) do |context|
+        calls << [context[:estimate_id], context[:all_received].call]
+        calls.last.last ? 'All in' : nil
+      end
+    end
+    login_with(:write_estimates)
+    @fake.add(estimate_doc(lines: [qbo_sales_line(2, 10, 'Labor', 2, 120), qbo_sales_line(3, 21, 'Parts:Lift Kit', 1, 900),
+                                   qbo_sales_line(4, 22, 'Shocks', 4, 89), qbo_sales_line(5, 30, 'Alignment', 1, 200)]))
+    # A service has no boxes
+    get '/qbo_estimates/598/edit'
+    assert_equal %w[3 4], css_select('tr[data-part-line]').map { |row| row['data-part-line'] }
+
+    tick('3', 'received', '1')
+    assert_equal [], response.parsed_body['messages']
+    tick('4', 'ordered', '1')
+    assert_equal [['598', false]], calls
+    tick('4', 'received', '1')
+    assert_equal ['All in'], response.parsed_body['messages']
+    # Already received, or unticked: nothing new to tell
+    tick('4', 'received', '1')
+    tick('4', 'received', '0')
+    assert_equal [['598', false], ['598', true]], calls
+
+    # QuickBooks fails: the tick is kept, and the user told
+    RedmineQboBilling::EstimateWriter.stubs(:all_parts_received?).raises(Quickbooks::IntuitRequestException, 'down')
+    tick('4', 'received', '1')
+    assert_response :success
+    assert response.parsed_body['received']
+    assert_match(/couldn't be checked/, response.parsed_body['messages'].first)
+  ensure
+    Redmine::Hook.listeners.delete(listener)
+    Redmine::Hook.clear_listeners_instances
+  end
+
   def test_part_status_needs_write_estimates
     login_with(:view_customers)
     @fake.add(parts_estimate_doc)

@@ -47,7 +47,14 @@ $(function () {
     $group.addClass('qbo-part-saving');
     $.ajax({ url: $(box).data('url'), method: 'PATCH', dataType: 'json',
              data: { line_id: $(box).data('lineId'), status: $(box).data('status'), value: box.checked ? '1' : '0' } })
-      .done(show)
+      .done(function (state) {
+        show(state);
+        // What other plugins did about it (e.g. redmine_qbo_calendar: the appointment is Ready)
+        $('#qbo-part-messages').remove();
+        if (state.messages && state.messages.length) {
+          $('<div id="qbo-part-messages" class="flash notice" role="status">').text(state.messages.join(' ')).prependTo('#content');
+        }
+      })
       .fail(function (xhr) {
         box.checked = !box.checked;
         alert((xhr.responseJSON && xhr.responseJSON.error) || '<%= j l(:error_part_status_not_saved) %>');

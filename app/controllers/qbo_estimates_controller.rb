@@ -118,7 +118,8 @@ class QboEstimatesController < ApplicationController
 
     format = helpers.method(:format_time)
     render json: { line_id: record.line_id, status: record.status, ordered: record.ordered?, received: record.received?,
-                   ordered_title: record.status_title('ordered', format), received_title: record.status_title('received', format) }
+                   ordered_title: record.status_title('ordered', format), received_title: record.status_title('received', format),
+                   messages: part_received_messages(record) }
   rescue *QBO_ERRORS => e
     render json: { error: qbo_message(e) }, status: :unprocessable_entity
   end
@@ -220,6 +221,23 @@ class QboEstimatesController < ApplicationController
   end
 
   private
+
+  # Tells the other plugins a part has just been marked Received (:qbo_estimate_part_received), and returns what they
+  # did, to show the user. The tick is saved by now: a problem here is a message, not an error.
+  def part_received_messages(record)
+    return [] unless record.saved_change_to_received_at? && record.received?
+
+    # Reads the estimate from QuickBooks, so only when a plugin asks, and once
+    answer = nil
+    all_received = lambda do
+      answer = RedmineQboBilling::EstimateWriter.all_parts_received?(record.estimate_id) if answer.nil?
+      answer
+    end
+    Redmine::Hook.call_hook(:qbo_estimate_part_received, { estimate_id: record.estimate_id.to_s, all_received: all_received })
+                 .flatten.compact.map(&:to_s).reject(&:empty?)
+  rescue *QBO_ERRORS => e
+    [l(:warning_parts_received_not_checked, error: qbo_message(e))]
+  end
 
   # Everything the issues preview needs: the local estimate, defaults from other plugins, the target project,
   # its trackers, templates and custom fields

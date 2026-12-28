@@ -153,6 +153,18 @@ module RedmineQboBilling
       end
     end
 
+    # True when every part on the estimate, as it is in QuickBooks now, is marked Received. False without parts, and
+    # with bundles, whose parts can't be marked.
+    def all_parts_received?(id)
+      remote = QboEstimateService.with_service { |service| service.fetch_by_id(id) }
+      raise Error, I18n.t(:notice_estimate_not_found) unless remote
+      return false if group_lines?(remote)
+
+      form = form_from_remote(remote)
+      parts = form.lines.select(&:part?)
+      parts.any? && parts.all? { |line| form.part_statuses[line.id.to_s]&.received? }
+    end
+
     # Creates or updates the estimate in QuickBooks and returns the saved QuickBooks estimate.
     # The sales person is the user who creates the estimate; editing keeps the original one.
     # unlock: an estimate linked to an issue may be changed (the user unlocked it, see

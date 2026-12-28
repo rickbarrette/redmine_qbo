@@ -42,17 +42,18 @@ Each line can carry a **sourcing note**: where the part comes from, such as the 
 
 ### Ordered and Received
 
-Once an estimate is saved, each part line has **Ordered** and **Received** boxes next to **Source**. (Labor and note lines don't.)
+Once an estimate is saved, each part line has **Ordered** and **Received** boxes next to **Source**. (Labor, services such as an alignment, and note lines don't.)
 
 * Each box saves as soon as you tick it. You don't need to save the estimate, and nothing goes to QuickBooks.
 * An ordered part's line turns amber with an **Ordered** badge. A received part's line turns green with a **Received** badge. Point at a badge to see who ticked it and when.
 * Ticking **Received** ticks **Ordered** too. Unticking **Ordered** unticks **Received**.
 * The boxes still work when an estimate is locked.
+* An administrator picks which products are services in the plugin's settings. If a part has no boxes, or a service has them, ask to have that list changed.
 * A duplicated estimate starts with nothing ordered.
 
 ### Parts sheet
 
-**Parts sheet** (in a saved estimate's **Actions** menu, the **⋯** under the title) prints the estimate's parts for ordering. Labor lines and note lines are left out, and so are prices.
+**Parts sheet** (in a saved estimate's **Actions** menu, the **⋯** under the title) prints the estimate's parts for ordering. Labor, services such as an alignment, and note lines are left out, and so are prices.
 
 * Each part shows its quantity, name, description and SKU, with its sourcing note. A part without a note gets a blank line to write the source in.
 * Parts already marked [Ordered or Received](#ordered-and-received) on the estimate print ticked, with the date under the tick. The other boxes print empty, so you can tick them on paper. Mark them on the estimate afterward so everyone else can see.
