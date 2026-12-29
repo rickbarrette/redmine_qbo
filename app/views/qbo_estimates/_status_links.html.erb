@@ -1,0 +1,10 @@
+<%# Links that give an estimate another status in QuickBooks (EstimateWriter.set_status).
+    locals: id, number, current (its status now), and back_url (the estimate's page if not given) %>
+<% icons = { 'Pending' => 'reload', 'Accepted' => 'checked', 'Rejected' => 'close' } %>
+<% current = local_assigns[:current].presence || 'Pending' %>
+<% (RedmineQboBilling::EstimateWriter::SETTABLE_STATUSES - [current]).each do |status| %>
+  <%= link_to sprite_icon(icons[status], l(:button_mark_estimate, status: status)),
+              update_status_qbo_estimate_path(id, status: status, back_url: local_assigns[:back_url]), method: :patch,
+              class: "icon icon-#{icons[status]}",
+              data: { confirm: l(:text_mark_estimate_confirmation, number: number, status: status) } %>
+<% end %>

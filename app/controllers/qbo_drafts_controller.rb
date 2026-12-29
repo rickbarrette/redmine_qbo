@@ -9,13 +9,16 @@
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 # Estimate and invoice drafts (QboDraft): all of them, and deleting one. Drafts are continued on the new
-# estimate/invoice editor (new?draft_id=). Users see the drafts of the documents they may write.
+# estimate/invoice editor (new?draft_id=). Users see the drafts of the documents they may write. Estimate writers
+# also get everyone's estimates to follow up above them (RedmineQboBilling::EstimateFollowUps).
 class QboDraftsController < ApplicationController
 
   before_action :authorize_global
 
   def index
     @drafts = QboDraft.visible.includes(:customer, :user).newest_first.to_a
+    follow_ups = RedmineQboBilling::EstimateFollowUps
+    @follow_ups = follow_ups.estimates.includes(:customer).to_a if follow_ups.visible?
   end
 
   def destroy

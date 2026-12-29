@@ -142,6 +142,17 @@ class QboEstimatesController < ApplicationController
     redirect_back_or_default home_path
   end
 
+  # Marks the estimate Pending, Accepted or Rejected in QuickBooks (params status), from its page or a list of
+  # estimates to follow up (back_url)
+  def update_status
+    saved = RedmineQboBilling::EstimateWriter.set_status(params[:id], params[:status].to_s, user: User.current)
+    flash[:notice] = l(:notice_estimate_status_changed, number: saved.doc_number, status: saved.txn_status)
+    redirect_back_or_default edit_qbo_estimate_path(params[:id])
+  rescue *QBO_ERRORS => e
+    flash[:error] = qbo_message(e)
+    redirect_back_or_default edit_qbo_estimate_path(params[:id])
+  end
+
   # Emails an estimate that's already saved (e.g. resending it)
   def send_email
     sent = RedmineQboBilling::EstimateWriter.send_email(params[:id], params[:email])

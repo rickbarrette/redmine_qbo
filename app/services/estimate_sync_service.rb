@@ -37,6 +37,11 @@ class EstimateSyncService < SyncServiceBase
   map_attribute(:hours) { |remote| RedmineQboBilling::ManHours.hours(remote) }
   # Sales tax, so the business report can compare estimates and invoices without it
   map_attribute(:tax_amount) { |remote| RedmineQboBilling::InvoicePaidOn.tax(remote) }
+  # Who wrote it, for the estimates to follow up (RedmineQboBilling::EstimateFollowUps)
+  map_attribute(:sales_person) do |remote|
+    company = RedmineQboBilling::Company
+    RedmineQboBilling::EstimateWriter.custom_value(remote, company.sales_person_field, company::SALES_PERSON_NAME).strip.presence
+  end
   map_belongs_to :customer
 
 end

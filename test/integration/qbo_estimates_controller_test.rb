@@ -98,6 +98,17 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     HeaderListener.on = false
   end
 
+  def test_customers_phone_numbers_are_under_the_title
+    login_with(:write_estimates)
+    @fake.add(estimate_doc)
+    get '/qbo_estimates/598/edit'
+    assert_select '.qbo-estimate-phones', 0
+    @customer.update_columns(phone_number: '4015550100', mobile_phone_number: '4015550101')
+    get '/qbo_estimates/598/edit'
+    assert_select '.qbo-estimate-phones a[href=?]', 'tel:4015550100', text: '(401) 555-0100'
+    assert_select '.qbo-estimate-phones a[href=?]', 'tel:4015550101', text: '(401) 555-0101'
+  end
+
   def test_invalid_form_is_shown_again
     login_with(:write_estimates)
     post '/qbo_estimates', params: { estimate: estimate_params(customer_id: '', lines: {}) }
@@ -478,6 +489,34 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_select 'a.qbo-estimate-open-link', 0
   ensure
     Issue.where(id: 1).update_all(estimate_id: nil)
+  end
+
+  # ---- status ----
+
+  def test_update_status
+    @fake.add(estimate_doc)
+    login_with(:write_estimates)
+    get '/qbo_estimates/598/edit'
+    assert_select 'a[data-method=patch][href*=?]', '/qbo_estimates/598/update_status', 2
+    patch '/qbo_estimates/598/update_status', params: { status: 'Rejected', back_url: '/qbo_drafts' }
+    assert_redirected_to '/qbo_drafts'
+    assert_equal I18n.t(:notice_estimate_status_changed, number: '1068', status: 'Rejected'), flash[:notice]
+    assert_equal 'Rejected', @fake.updated.last.txn_status
+
+    @fake.add(estimate_doc.tap { |doc| doc.txn_status = 'Closed' })
+    get '/qbo_estimates/598/edit'
+    assert_select 'a[href*=?]', 'update_status', 0
+    patch '/qbo_estimates/598/update_status', params: { status: 'Pending' }
+    assert_redirected_to '/qbo_estimates/598/edit'
+    assert flash[:error].present?
+  end
+
+  def test_update_status_needs_write_estimates
+    @fake.add(estimate_doc)
+    login_with(:view_customers)
+    patch '/qbo_estimates/598/update_status', params: { status: 'Rejected' }
+    assert_response :forbidden
+    assert_empty @fake.updated
   end
 
   # ---- duplicates, drafts, emails ----

@@ -32,6 +32,15 @@
 </h2>
 <%# The page's actions (estimate and invoice pages), on their own line under the title like the customer page's %>
 <%= local_assigns[:actions] %>
+<%# The customer's phone numbers, to call them without opening their page (the numbers kept by the customer sync) %>
+<% if form.persisted? && !invoice && customer %>
+  <% phones = { label_primary_phone: customer.phone_number, label_mobile_phone: customer.mobile_phone_number }.compact_blank %>
+  <% if phones.any? %>
+    <div class="qbo-estimate-phones">
+      <%= safe_join(phones.map { |label, number| safe_join(["#{l(label)}: ", link_to(Customer.format_phone(number), "tel:#{number}")]) }, ' · ') %>
+    </div>
+  <% end %>
+<% end %>
 <%# Plugins say something about the estimate here (e.g. redmine_qbo_calendar: its appointment) %>
 <% if form.persisted? && !invoice %>
   <%= call_hook :view_qbo_estimate_header, { estimate_id: form.id, customer_id: form.customer_id, doc_number: form.doc_number } %>

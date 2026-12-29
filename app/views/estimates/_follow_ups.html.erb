@@ -1,0 +1,35 @@
+<%# Estimates to follow up (RedmineQboBilling::EstimateFollowUps). show_sales_person: false on My page, where
+    they're all the user's own. back_url: where marking one Accepted or Rejected returns to. %>
+<% show_sales_person = local_assigns.fetch(:show_sales_person, true) %>
+<% today = User.current.today %>
+<table class="list qbo-follow-ups">
+  <thead>
+    <tr>
+      <th><%= l(:label_estimate) %></th>
+      <th><%= l(:field_customer) %></th>
+      <% if show_sales_person %><th><%= l(:label_sales_person) %></th><% end %>
+      <th><%= l(:label_date) %></th>
+      <th class="qbo-follow-up-number"><%= l(:label_qbo_follow_up_age) %></th>
+      <th class="qbo-follow-up-number"><%= l(:label_total) %></th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% estimates.each do |estimate| %>
+      <tr>
+        <td><%= link_to "##{estimate.doc_number}", edit_qbo_estimate_path(estimate.id) %></td>
+        <td><%= estimate.customer ? link_to(estimate.customer.name, customer_path(estimate.customer)) : '–' %></td>
+        <% if show_sales_person %><td><%= estimate.sales_person.presence || '–' %></td><% end %>
+        <td><%= format_date(estimate.txn_date) %></td>
+        <td class="qbo-follow-up-number"><%= l('datetime.distance_in_words.x_days', count: (today - estimate.txn_date).to_i) %></td>
+        <td class="qbo-follow-up-number"><%= number_to_currency(estimate[:total_amount]) %></td>
+        <td class="buttons"><%= render 'qbo_estimates/status_links', id: estimate.id, number: estimate.doc_number,
+                                       current: estimate[:txn_status], back_url: back_url %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<style>
+  table.qbo-follow-ups td, table.qbo-follow-ups th { text-align: left; }
+  table.qbo-follow-ups .qbo-follow-up-number { text-align: right; white-space: nowrap; }
+</style>

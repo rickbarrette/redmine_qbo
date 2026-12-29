@@ -1,0 +1,15 @@
+<%# My page block: the estimates the user wrote that need a follow-up (RedmineQboBilling::EstimateFollowUps) %>
+<% follow_ups = RedmineQboBilling::EstimateFollowUps %>
+<% if follow_ups.visible? %>
+  <% estimates = follow_ups.written_by(User.current).includes(:customer).to_a %>
+  <h3><%= link_to l(:label_qbo_my_follow_ups), qbo_drafts_path %> (<%= estimates.size %>)</h3>
+
+  <% if estimates.any? %>
+    <%= render partial: 'estimates/follow_ups', locals: { estimates: estimates, show_sales_person: false, back_url: my_page_path } %>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+<% else %>
+  <h3><%= l(:label_qbo_my_follow_ups) %></h3>
+  <p class="nodata"><%= follow_ups.enabled? ? l(:label_no_data) : l(:text_qbo_follow_ups_off) %></p>
+<% end %>

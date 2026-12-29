@@ -14,6 +14,8 @@ While you work, the sales tax shown is an estimate, marked **≈**. QuickBooks w
 
 To open an estimate later, click its number on the customer page, the work order or the **Activity** page. The PDF icon beside the number opens its PDF. Without permission to write estimates or update sourcing notes, the number opens the PDF.
 
+The customer's phone numbers are under the title of a saved estimate. On a phone, tap one to call.
+
 To write one for a work order, click **Create Estimate** in the work order's **Actions** menu (the **⋯** at the top), or right-click the work order in a list. The estimate opens in a new tab with the customer filled in, along with any QuickBooks field that has the same name as one on the work order. The work order needs a customer. Once the estimate is saved, pick it in the work order's **Estimate** field to link the two.
 
 ### Lines
@@ -89,6 +91,25 @@ Templates save the lines of a common job.
 ## Drafts
 
 **Save draft** keeps an unfinished estimate in Redmine only. Nothing goes to QuickBooks until the draft is opened and saved. Drafts show on the customer page and under **Drafts** on the Customers page. To keep your own drafts in view, add the **My drafts** block to **My page**: it lists the drafts you saved last.
+
+## Changing the status
+
+The estimate's **Actions** menu (the **⋯** under the title) has **Mark Accepted**, **Mark Rejected** and **Mark Pending**. The change goes straight to QuickBooks, and nothing else on the estimate changes. Save your other changes first.
+
+* It works on estimates linked to a work order too, without unlocking them.
+* Creating work orders from a pending estimate marks it Accepted for you.
+* Once an estimate is billed, its status can't be changed.
+
+## Estimates to follow up
+
+When follow-ups are turned on, a pending estimate that's coming up on 30 days old is flagged **Follow up**, so someone can check in with the customer.
+
+* **Customers › Estimates to follow up** lists everyone's, above the drafts, with the oldest first.
+* The **My estimates to follow up** block on **My page** lists the ones you wrote. An estimate is yours when you're its sales person.
+
+Click **Mark Accepted** or **Mark Rejected** beside an estimate once you know the customer's answer.
+
+An estimate drops off both lists once it's accepted, rejected or invoiced, or when it gets too old to chase.
 
 ## When an estimate can't be changed
 

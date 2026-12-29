@@ -252,14 +252,45 @@ module RedmineQboBilling
 
     # A sparse update that only changes an estimate's status. QuickBooks still requires the estimate's lines
     # in it ("At least 1 line item is required"), so they're sent back exactly as QuickBooks returned them.
-    def status_update(estimate, status)
+    # Accepted is accepted today by the customer, as QuickBooks' own Accept does.
+    def status_update(estimate, status, user: User.current)
       update = Quickbooks::Model::Estimate.new
       update.id = estimate.id
       update.sync_token = estimate.sync_token
       update.customer_ref = estimate.customer_ref
       update.line_items = Array(estimate.line_items)
       update.txn_status = status
+      if status == 'Accepted'
+        update.accepted_date = user.today
+        update.accepted_by = estimate.customer_ref&.name.presence ||
+                             Customer.find_by(id: estimate.customer_ref&.value)&.name
+      end
       update
+    end
+
+    # Statuses a user may give an estimate. Converted and Closed come from invoicing it.
+    SETTABLE_STATUSES = %w[Pending Accepted Rejected].freeze
+
+    # Gives the estimate another status in QuickBooks, also while it's linked to an issue (nothing else on it
+    # changes). A billed one keeps its status. Returns the QuickBooks estimate; raises Error when it can't.
+    def set_status(estimate_id, status, user: User.current)
+      raise Error, I18n.t(:error_estimate_status_invalid) unless SETTABLE_STATUSES.include?(status)
+
+      saved = QboEstimateService.with_service do |service|
+        estimate = service.fetch_by_id(estimate_id)
+        raise Error, I18n.t(:notice_estimate_not_found) if estimate.nil?
+        raise Error, I18n.t(:error_estimate_status_billed, number: estimate.doc_number) if billed?(estimate)
+        next estimate if estimate.txn_status.to_s == status
+
+        updated = service.update(status_update(estimate, status, user: user), sparse: true)
+        unless updated&.txn_status.to_s == status
+          raise Error, I18n.t(:error_estimate_status_not_saved, number: estimate.doc_number, status: status)
+        end
+        estimate.txn_status = status
+        estimate
+      end
+      sync_local(saved)
+      saved
     end
 
     AcceptResult = Struct.new(:outcome, :message) do
@@ -277,11 +308,7 @@ module RedmineQboBilling
         next [:failed, I18n.t(:notice_estimate_not_found)] if estimate.nil?
         next [:unchanged, estimate.txn_status.to_s] unless ACCEPTABLE_STATUSES.include?(estimate.txn_status.to_s)
 
-        update = status_update(estimate, 'Accepted')
-        update.accepted_date = user.today
-        update.accepted_by = estimate.customer_ref&.name.presence ||
-                             Customer.find_by(id: estimate.customer_ref&.value)&.name
-        saved = service.update(update, sparse: true)
+        saved = service.update(status_update(estimate, 'Accepted', user: user), sparse: true)
         saved&.txn_status.to_s == 'Accepted' ? [:accepted, nil] : [:failed, saved&.txn_status.to_s.presence || 'no answer']
       end
 

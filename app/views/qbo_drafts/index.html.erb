@@ -1,6 +1,21 @@
-<% html_title l(:label_qbo_drafts) %>
+<% title = l(@follow_ups ? :label_qbo_drafts_and_follow_ups : :label_qbo_drafts) %>
+<% html_title title %>
 
-<h2><%= link_to l(:label_customers), customers_path %> &#187; <%= l(:label_qbo_drafts) %></h2>
+<h2><%= link_to l(:label_customers), customers_path %> &#187; <%= title %></h2>
+
+<%# Pending estimates coming up on 30 days old, everyone's (nil while they're off, or without Write estimates) %>
+<% if @follow_ups %>
+  <h3 id="follow-ups"><%= l(:label_qbo_follow_ups) %> (<%= @follow_ups.size %>)</h3>
+  <p class="info"><%= l(:text_qbo_follow_ups_info, from: RedmineQboBilling::EstimateFollowUps.from_days,
+                                                   until: RedmineQboBilling::EstimateFollowUps.until_days) %></p>
+  <% if @follow_ups.any? %>
+    <%= render partial: 'estimates/follow_ups', locals: { estimates: @follow_ups, back_url: qbo_drafts_path } %>
+  <% else %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% end %>
+
+  <h3><%= l(:label_qbo_drafts) %> (<%= @drafts.size %>)</h3>
+<% end %>
 
 <p class="info"><%= l(:text_qbo_drafts_info) %></p>
 

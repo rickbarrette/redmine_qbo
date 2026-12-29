@@ -5,6 +5,25 @@
                          min: 0, step: 1, size: 6 %>
     <em class="info"><%= l(:text_estimate_expiration_days) %></em>
   </p>
+  <%# Pending estimates listed for the sales team (RedmineQboBilling::EstimateFollowUps); off by default %>
+  <% follow_ups = RedmineQboBilling::EstimateFollowUps %>
+  <p>
+    <label for="settings_follow_up_estimates"><%= l(:label_follow_up_estimates) %></label>
+    <%= hidden_field_tag 'settings[follow_up_estimates]', '0', id: nil %>
+    <%= check_box_tag 'settings[follow_up_estimates]', '1', follow_ups.enabled?, id: 'settings_follow_up_estimates' %>
+    <em class="info"><%= l(:text_follow_up_estimates) %></em>
+  </p>
+  <p>
+    <label for="settings_follow_up_from_days"><%= l(:label_follow_up_from_days) %></label>
+    <%= number_field_tag 'settings[follow_up_from_days]', follow_ups.from_days, id: 'settings_follow_up_from_days',
+                         min: 0, step: 1, size: 6 %>
+  </p>
+  <p>
+    <label for="settings_follow_up_until_days"><%= l(:label_follow_up_until_days) %></label>
+    <%= number_field_tag 'settings[follow_up_until_days]', follow_ups.until_days, id: 'settings_follow_up_until_days',
+                         min: 0, step: 1, size: 6 %>
+    <em class="info"><%= l(:text_follow_up_until_days) %></em>
+  </p>
   <p>
     <label for="settings_import_days"><%= l(:label_import_days) %></label>
     <%= number_field_tag 'settings[import_days]', RedmineQboBilling::InvoiceWriter.import_days, id: 'settings_import_days',

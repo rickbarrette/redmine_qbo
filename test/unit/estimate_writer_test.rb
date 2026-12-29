@@ -306,6 +306,28 @@ class EstimateWriterTest < ActiveSupport::TestCase
     assert_equal 'Stale', result.message
   end
 
+  def test_set_status
+    @fake.add(remote_estimate)
+    @user.stubs(:today).returns(Date.new(2026, 11, 20))
+    assert_equal 'Rejected', Writer.set_status(598, 'Rejected', user: @user).txn_status
+    update = @fake.updated.last
+    assert_equal ['Rejected', nil, 4], [update.txn_status, update.accepted_date, update.line_items.size]
+    Writer.set_status(598, 'Accepted', user: @user)
+    assert_equal ['Accepted', Date.new(2026, 11, 20)], [@fake.updated.last.txn_status, @fake.updated.last.accepted_date]
+    # Already accepted: nothing to send
+    Writer.set_status(598, 'Accepted', user: @user)
+    assert_equal 2, @fake.updated.size
+  end
+
+  def test_set_status_refusals
+    @fake.add(remote_estimate(status: 'Converted'))
+    assert_raises(Writer::Error) { Writer.set_status(598, 'Pending', user: @user) }
+    assert_raises(Writer::Error) { Writer.set_status(999, 'Pending', user: @user) }
+    @fake.add(remote_estimate)
+    assert_raises(Writer::Error) { Writer.set_status(598, 'Closed', user: @user) }
+    assert_empty @fake.updated
+  end
+
   def test_send_email
     @fake.add(remote_estimate)
     assert_equal '598', Writer.send_email(598, 'jane@example.com').id

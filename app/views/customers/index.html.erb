@@ -8,6 +8,10 @@
   <% if RedmineQboBilling.writer? || RedmineQboBilling.invoice_writer? %>
     <% draft_count = QboDraft.visible.count %>
     <%= link_to sprite_icon('document', "#{l(:label_qbo_drafts)} (#{draft_count})"), qbo_drafts_path, class: 'icon icon-document' %>
+    <% if RedmineQboBilling::EstimateFollowUps.visible? %>
+      <%= link_to sprite_icon('warning', "#{l(:label_qbo_follow_ups)} (#{RedmineQboBilling::EstimateFollowUps.estimates.count})"),
+                  qbo_drafts_path(anchor: 'follow-ups'), class: 'icon icon-warning' %>
+    <% end %>
   <% end %>
   <% if RedmineQboBilling.writer? %>
     <%= link_to sprite_icon('copy', l(:label_qbo_estimate_templates)), qbo_estimate_templates_path, class: 'icon icon-copy' %>

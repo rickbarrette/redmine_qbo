@@ -50,6 +50,7 @@ end
 resources :qbo_estimates, only: [:new, :create, :edit, :update] do
   member do
     post :send_email
+    patch :update_status
     patch :source_notes
     patch :part_status
     get :parts_sheet

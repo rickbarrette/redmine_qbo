@@ -22,6 +22,9 @@
         <% if estimate.txn_status.present? %>
           <span class="qbo-estimate-status qbo-estimate-status-<%= estimate.txn_status.downcase %>"><%= estimate.txn_status %></span>
         <% end %>
+        <% if RedmineQboBilling.writer? && RedmineQboBilling::EstimateFollowUps.flagged?(estimate) %>
+          <span class="qbo-estimate-status qbo-estimate-status-follow-up"><%= l(:label_qbo_follow_up) %></span>
+        <% end %>
       </span>
       <span class="qbo-list-actions">
         <%= link_to sprite_icon('application-pdf', l(:label_estimate_pdf)), estimate_path(estimate), target: :_blank,
