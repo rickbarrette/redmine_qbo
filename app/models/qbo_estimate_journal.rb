@@ -51,23 +51,30 @@ class QboEstimateJournal < ActiveRecord::Base
   end
 
   # What changed on a line, for details: its note, and Ordered / Received ticked or cleared. before and after are
-  # QboEstimateLineNote#journal_state; a line without a record is an empty hash.
-  def self.line_details(label, before, after)
+  # QboEstimateLineNote#journal_state; a line without a record is an empty hash. Each names the line (record, its
+  # QboEstimateLineNote) by its number and label at the time.
+  def self.line_details(record, before, after)
+    line = line_name(record)
     details = []
     if before['note'].presence != after['note'].presence
-      details << { 'line' => label, 'property' => 'note', 'old' => before['note'].presence, 'new' => after['note'].presence }
+      details << line.merge('property' => 'note', 'old' => before['note'].presence, 'new' => after['note'].presence)
     end
     QboEstimateLineNote::STATUSES.each do |status|
       next if !!before[status] == !!after[status]
 
-      details << { 'line' => label, 'property' => status, 'new' => !!after[status] }
+      details << line.merge('property' => status, 'new' => !!after[status])
     end
     details
   end
 
   # A line with a note or status was taken off the estimate, and they went with it
-  def self.removed_detail(label, state)
-    { 'line' => label, 'property' => 'removed', 'old' => state['note'].presence,
-      'status' => QboEstimateLineNote::STATUSES.reverse.find { |status| state[status] } }.compact
+  def self.removed_detail(record, state)
+    line_name(record).merge('property' => 'removed', 'old' => state['note'].presence,
+                            'status' => QboEstimateLineNote::STATUSES.reverse.find { |status| state[status] }).compact
   end
+
+  def self.line_name(record)
+    { 'number' => record.number, 'line' => record.label }
+  end
+  private_class_method :line_name
 end

@@ -57,7 +57,7 @@ class QboEstimateLineNote < ActiveRecord::Base
       return nil unless index
 
       jobs = RedmineQboBilling::EstimateJobs.new(lines)
-      record = new(estimate_id: estimate_id.to_s, line_id: line_id.to_s, position: index, label: label_for(lines[index]),
+      record = new(estimate_id: estimate_id.to_s, line_id: line_id.to_s, position: positions(estimate)[line_id.to_s] || index, label: label_for(lines[index]),
                    job_line_id: jobs.job_line_id_for(RedmineQboBilling::EstimateJobs.line_key(lines[index], index)))
     end
 
@@ -81,7 +81,7 @@ class QboEstimateLineNote < ActiveRecord::Base
       else
         record.save!
       end
-      details = QboEstimateJournal.line_details(record.label, before, record.journal_state)
+      details = QboEstimateJournal.line_details(record, before, record.journal_state)
       QboEstimateJournal.add(estimate_id, details: details, user: user)
     end
     record
@@ -110,6 +110,11 @@ class QboEstimateLineNote < ActiveRecord::Base
 
     by = public_send("#{status}_by")
     I18n.t(:"text_part_#{status}_by", user: by&.name || I18n.t(:label_user_anonymous), time: format.call(at))
+  end
+
+  # The line's number in the editor, as of when the estimate was last saved in Redmine or the record was made
+  def number
+    position + 1
   end
 
   # What the estimate's history follows (QboEstimateJournal.line_details), as saved or about to be
@@ -149,6 +154,7 @@ class QboEstimateLineNote < ActiveRecord::Base
   def self.replace(remote, notes, comment: nil, user: User.current)
     lines = Array(remote.line_items)
     jobs = RedmineQboBilling::EstimateJobs.new(lines)
+    positions = positions(remote)
     keep = []
     details = []
 
@@ -162,26 +168,31 @@ class QboEstimateLineNote < ActiveRecord::Base
         next if text.empty? && !record.ordered? && !record.received?
 
         before = record.journal_state
-        record.assign_attributes(note: text.presence, position: index,
+        record.assign_attributes(note: text.presence, position: positions[line_id] || index,
                                  job_line_id: jobs.job_line_id_for(RedmineQboBilling::EstimateJobs.line_key(line, index)),
                                  label: label_for(line))
         record.updated_by = user if record.note_changed? || record.new_record?
         record.save!
-        details.concat(QboEstimateJournal.line_details(record.label, before, record.journal_state))
+        details.concat(QboEstimateJournal.line_details(record, before, record.journal_state))
         keep << line_id
       end
 
       on_estimate = lines.map { |line| line.id.to_s }
       where(estimate_id: remote.id.to_s).where.not(line_id: keep).ordered.each do |record|
         if on_estimate.include?(record.line_id)
-          details.concat(QboEstimateJournal.line_details(record.label, record.journal_state, {}))
+          details.concat(QboEstimateJournal.line_details(record, record.journal_state, {}))
         else
-          details << QboEstimateJournal.removed_detail(record.label, record.journal_state)
+          details << QboEstimateJournal.removed_detail(record, record.journal_state)
         end
         record.delete
       end
       QboEstimateJournal.add(remote.id, details: details, notes: comment, user: user)
     end
+  end
+
+  # Where the editor shows each of the estimate's lines, by line id, counting from 0: { "3" => 1 }
+  def self.positions(remote)
+    RedmineQboBilling::EstimateWriter.editor_lines(remote).each_with_index.to_h { |line, index| [line.id.to_s, index] }
   end
 
   # The estimate's lines as the editor shows them: all but QuickBooks' own subtotal and the discount

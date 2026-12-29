@@ -371,7 +371,7 @@ module RedmineQboBilling
         custom_fields: custom_field_values(remote),
         customer_memo: remote.customer_memo.to_s,
         private_note: remote.private_note.to_s,
-        lines: tidy_subtotals(Array(remote.line_items).filter_map { |line| line_from_remote(line) }),
+        lines: editor_lines(remote),
         total: remote.total,
         total_tax: remote.txn_tax_detail&.total_tax,
         tax_rate: SalesTax.rate_of(remote),
@@ -387,6 +387,11 @@ module RedmineQboBilling
         locked: (:billed if billed?(remote)) || (:bundles if group_lines?(remote)) ||
                 (:linked if locking_issues(remote.id).exists?)
       )
+    end
+
+    # The document's lines as the editor numbers them
+    def editor_lines(remote)
+      tidy_subtotals(Array(remote.line_items).filter_map { |line| line_from_remote(line) })
     end
 
     def line_from_remote(line)

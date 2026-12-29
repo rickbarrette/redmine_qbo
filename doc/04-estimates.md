@@ -61,6 +61,7 @@ Under a saved estimate, **Sourcing history** shows what happened while its parts
 
 * Changes are recorded for you: a line's sourcing note (the old and new text), **Ordered** and **Received**, and lines with a note or a tick that were removed.
 * To write something yourself, such as a call to a vendor or a back order, type it in the box and click **Add**. The box takes the same formatting as work order notes. Saving the estimate or its sourcing notes adds it too.
+* Each change names the line by its number and product as they were at the time. If lines are moved later, older entries keep the old numbers.
 * It works on locked estimates.
 * Only people who can write estimates or update sourcing notes see it. It never goes to QuickBooks or the customer.
 * Entries can't be edited or deleted. If something is wrong, add another entry.

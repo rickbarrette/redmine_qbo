@@ -43,7 +43,7 @@ class QboEstimateJournalTest < ActiveSupport::TestCase
 
   def test_note_changes_are_recorded
     note('Vendor A')
-    assert_equal [{ 'line' => LABEL, 'property' => 'note', 'old' => nil, 'new' => 'Vendor A' }], last_details
+    assert_equal [{ 'number' => 2, 'line' => LABEL, 'property' => 'note', 'old' => nil, 'new' => 'Vendor A' }], last_details
     assert_equal @user, QboEstimateJournal.last.user
 
     # Saved again unchanged: nothing to record
@@ -76,7 +76,25 @@ class QboEstimateJournalTest < ActiveSupport::TestCase
     note('Vendor A')
     tick('ordered', true)
     QboEstimateLineNote.replace(estimate([qbo_sales_line(1, 10, 'Labor', 2, 190)]), {}, user: @user)
-    assert_equal [{ 'line' => LABEL, 'property' => 'removed', 'old' => 'Vendor A', 'status' => 'ordered' }], last_details
+    assert_equal [{ 'number' => 2, 'line' => LABEL, 'property' => 'removed', 'old' => 'Vendor A', 'status' => 'ordered' }], last_details
+  end
+
+  # The number is the editor's, which leaves out a subtotal with nothing to total
+  def test_line_numbers_match_the_editor
+    doc = estimate([qbo_note_line(1, 'Subtotal: $0.00'), qbo_sales_line(2, 21, 'Parts:Lift Kit', 1, 900),
+                    qbo_sales_line(3, 21, 'Parts:Shocks', 1, 200)])
+    editor = RedmineQboBilling::EstimateWriter.form_from_remote(doc).lines.map(&:id)
+    QboEstimateLineNote.replace(doc, { '3' => 'Vendor A' }, user: @user)
+    assert_equal editor.index('3') + 1, last_details.first['number']
+    QboEstimateLineNote.set_status(598, '2', 'ordered', true, user: @user) { doc }
+    assert_equal [1, 'Lift Kit'], last_details.first.values_at('number', 'line')
+  end
+
+  # Logged before numbers were
+  def test_entries_without_a_number
+    helper = Class.new(ActionView::Base) { include Redmine::I18n; include QboEstimateHistoryHelper }.empty
+    text = helper.sourcing_history_detail('line' => 'Lift <Kit>', 'property' => 'ordered', 'new' => true)
+    assert_equal '<strong>Lift &lt;Kit&gt;</strong>: marked Ordered', text
   end
 
   def test_comment_is_saved_with_the_changes

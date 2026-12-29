@@ -467,7 +467,7 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     get '/qbo_estimates/598/edit'
     assert_select '.qbo-history-entry', 3
     assert_select '.qbo-history-entry:nth-of-type(2)' do
-      assert_select 'li', text: 'Lift Kit — RC 2.5in kit: Source set to <script>A</script>'
+      assert_select 'li', text: '#2 Lift Kit — RC 2.5in kit: Source set to <script>A</script>'
       assert_select 'li i', text: '<script>A</script>'
       assert_select '.wiki', text: 'Ordering today'
     end
