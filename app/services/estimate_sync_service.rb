@@ -37,11 +37,28 @@ class EstimateSyncService < SyncServiceBase
   map_attribute(:hours) { |remote| RedmineQboBilling::ManHours.hours(remote) }
   # Sales tax, so the business report can compare estimates and invoices without it
   map_attribute(:tax_amount) { |remote| RedmineQboBilling::InvoicePaidOn.tax(remote) }
-  # Who wrote it, for the estimates to follow up (RedmineQboBilling::EstimateFollowUps)
-  map_attribute(:sales_person) do |remote|
-    company = RedmineQboBilling::Company
-    RedmineQboBilling::EstimateWriter.custom_value(remote, company.sales_person_field, company::SALES_PERSON_NAME).strip.presence
-  end
   map_belongs_to :customer
+
+  # Also who wrote it, for the estimates to follow up (RedmineQboBilling::EstimateFollowUps). Kept as it was when
+  # QuickBooks' settings, which say what field that is, can't be read.
+  def process_attributes(local, remote)
+    super
+    return unless company_settings?
+
+    name = RedmineQboBilling::EstimateWriter.custom_value(remote, @sales_person_field, RedmineQboBilling::Company::SALES_PERSON_NAME)
+    name = name.strip.presence
+    local.sales_person = name if local[:sales_person] != name
+  end
+
+  # Looked up once per sync, also when it fails: Company.settings asks QuickBooks again each time it has nothing
+  # cached, and asking for every estimate gets the sync throttled (429)
+  def company_settings?
+    return @company_settings if defined?(@company_settings)
+
+    @company_settings = RedmineQboBilling::Company.settings.present?
+    @sales_person_field = RedmineQboBilling::Company.sales_person_field if @company_settings
+    log 'QuickBooks settings unavailable: sales people are left as they were' unless @company_settings
+    @company_settings
+  end
 
 end

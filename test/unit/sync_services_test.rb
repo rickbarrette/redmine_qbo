@@ -77,6 +77,25 @@ class SyncServicesTest < ActiveSupport::TestCase
                  [estimate.doc_number, estimate.txn_status, estimate.total_amount, estimate.hours, estimate.tax_amount, estimate.customer_id]
   end
 
+  # QuickBooks' settings are read once per sync, not per estimate (which got the sync throttled)
+  def test_estimate_sync_keeps_the_sales_person
+    @fake.query_results = { 'Estimate' => [
+      qbo_estimate(id: 598, doc_number: '598', custom_fields: [qbo_custom_field(1, 'Sales Rep', 'John Smith')]),
+      qbo_estimate(id: 599, doc_number: '599')
+    ] }
+    Setting.stubs(:plugin_redmine_qbo).returns({})
+    company = RedmineQboBilling::Company
+    company.expects(:settings).twice.returns(custom_fields: [{ id: 1, name: 'Sales Rep' }])
+    EstimateSyncService.new.sync(full_sync: true)
+    assert_equal ['John Smith', nil], [598, 599].map { |id| Estimate.find(id).sales_person }
+
+    # Unavailable: asked once, and the names stay
+    company.unstub(:settings)
+    company.expects(:settings).once.returns({})
+    EstimateSyncService.new.sync(full_sync: true)
+    assert_equal 'John Smith', Estimate.find(598).sales_person
+  end
+
   def test_estimate_sync_by_doc_number
     local_customer(9101)
     @fake.add(qbo_estimate(doc_number: '1068'))

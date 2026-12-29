@@ -66,13 +66,6 @@ class EstimateFollowUpsTest < Redmine::IntegrationTest
     end
   end
 
-  def test_sync_keeps_the_sales_person
-    remote = estimate_doc(custom_fields: [qbo_custom_field(1, 'Sales Rep', 'John Smith')])
-    mapper = EstimateSyncService.attribute_map[:sales_person]
-    assert_equal 'John Smith', mapper.call(remote)
-    assert_nil mapper.call(estimate_doc)
-  end
-
   def test_master_list
     estimate(1, 28, sales_person: @user.name)
     estimate(2, 28, sales_person: 'Someone Else')
