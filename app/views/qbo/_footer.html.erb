@@ -1,4 +1,15 @@
-<div id='footer' align='center'>
-     <%= render partial: 'qbo/last_sync' %>
-     <%= call_hook(:view_qbo_footer) %>
+<%# Redmine's own footer has no hook, so this is drawn at the end of the page and moved into it, left of
+    "Powered by Redmine". Without JavaScript it stays on its own line below. %>
+<div id="qbo-footer" style="text-align: center;">
+  <%= render partial: 'qbo/last_sync' %>
+  <%= call_hook(:view_qbo_footer) %>
 </div>
+<%= javascript_tag do %>
+  (function () {
+    var line = document.getElementById('qbo-footer');
+    var footer = document.getElementById('footer');
+    if (!line || !footer) return;
+    line.style.display = 'inline';
+    footer.prepend(line, ' \u00b7 ');
+  })();
+<% end %>
