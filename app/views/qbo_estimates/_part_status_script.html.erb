@@ -49,6 +49,7 @@ $(function () {
              data: { line_id: $(box).data('lineId'), status: $(box).data('status'), value: box.checked ? '1' : '0' } })
       .done(function (state) {
         show(state);
+        if (state.history) $('#qbo-history-entries').html(state.history);
         // What other plugins did about it (e.g. redmine_qbo_calendar: the appointment is Ready)
         $('#qbo-part-messages').remove();
         if (state.messages && state.messages.length) {

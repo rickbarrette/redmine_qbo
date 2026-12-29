@@ -61,6 +61,7 @@ class QboEstimateLineNote < ActiveRecord::Base
                    job_line_id: jobs.job_line_id_for(RedmineQboBilling::EstimateJobs.line_key(lines[index], index)))
     end
 
+    before = record.journal_state
     now = Time.current
     if value
       record.ordered_at ||= now
@@ -74,10 +75,14 @@ class QboEstimateLineNote < ActiveRecord::Base
       record.assign_attributes(ordered_at: nil, ordered_by: nil) if status == 'ordered'
     end
 
-    if record.blank_record?
-      record.destroy if record.persisted?
-    else
-      record.save!
+    transaction do
+      if record.blank_record?
+        record.destroy if record.persisted?
+      else
+        record.save!
+      end
+      details = QboEstimateJournal.line_details(record.label, before, record.journal_state)
+      QboEstimateJournal.add(estimate_id, details: details, user: user)
     end
     record
   end
@@ -107,6 +112,11 @@ class QboEstimateLineNote < ActiveRecord::Base
     I18n.t(:"text_part_#{status}_by", user: by&.name || I18n.t(:label_user_anonymous), time: format.call(at))
   end
 
+  # What the estimate's history follows (QboEstimateJournal.line_details), as saved or about to be
+  def journal_state
+    { 'note' => note, 'ordered' => ordered?, 'received' => received? }
+  end
+
   # Nothing left to keep: no note and neither box ticked
   def blank_record?
     note.blank? && !ordered? && !received?
@@ -116,7 +126,8 @@ class QboEstimateLineNote < ActiveRecord::Base
   # so they line up with the saved estimate's lines once QuickBooks' own subtotal and the discount are left
   # out. That gives new lines their QuickBooks ids. If they don't line up, lines that already had an id keep
   # their note and new lines lose theirs (logged).
-  def self.store(form, saved, user: User.current)
+  # comment: what the user wrote for the estimate's history, see replace.
+  def self.store(form, saved, comment: nil, user: User.current)
     sent = RedmineQboBilling::EstimateWriter.tidy_subtotals(form.filled_lines)
     remote = editable_lines(saved)
     notes =
@@ -128,16 +139,18 @@ class QboEstimateLineNote < ActiveRecord::Base
         ids = remote.map { |l| l.id.to_s }
         sent.select { |line| ids.include?(line.id.to_s) }.to_h { |line| [line.id.to_s, line.source_note] }
       end
-    replace(saved, notes, user: user)
+    replace(saved, notes, comment: comment, user: user)
   end
 
   # Sets the estimate's notes to notes ({ line id => text }): blank notes and lines no longer on the estimate
   # lose theirs. A line that's ordered or received keeps its record (and its boxes) with no note. remote is the
-  # QuickBooks estimate as saved, for each line's job, label and position.
-  def self.replace(remote, notes, user: User.current)
+  # QuickBooks estimate as saved, for each line's job, label and position. What changed goes in the estimate's history
+  # (QboEstimateJournal), in one entry with comment, if any.
+  def self.replace(remote, notes, comment: nil, user: User.current)
     lines = Array(remote.line_items)
     jobs = RedmineQboBilling::EstimateJobs.new(lines)
     keep = []
+    details = []
 
     transaction do
       lines.each_with_index do |line, index|
@@ -148,14 +161,26 @@ class QboEstimateLineNote < ActiveRecord::Base
         record = find_or_initialize_by(estimate_id: remote.id.to_s, line_id: line_id)
         next if text.empty? && !record.ordered? && !record.received?
 
+        before = record.journal_state
         record.assign_attributes(note: text.presence, position: index,
                                  job_line_id: jobs.job_line_id_for(RedmineQboBilling::EstimateJobs.line_key(line, index)),
                                  label: label_for(line))
         record.updated_by = user if record.note_changed? || record.new_record?
         record.save!
+        details.concat(QboEstimateJournal.line_details(record.label, before, record.journal_state))
         keep << line_id
       end
-      where(estimate_id: remote.id.to_s).where.not(line_id: keep).delete_all
+
+      on_estimate = lines.map { |line| line.id.to_s }
+      where(estimate_id: remote.id.to_s).where.not(line_id: keep).ordered.each do |record|
+        if on_estimate.include?(record.line_id)
+          details.concat(QboEstimateJournal.line_details(record.label, record.journal_state, {}))
+        else
+          details << QboEstimateJournal.removed_detail(record.label, record.journal_state)
+        end
+        record.delete
+      end
+      QboEstimateJournal.add(remote.id, details: details, notes: comment, user: user)
     end
   end
 

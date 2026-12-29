@@ -39,7 +39,7 @@ Each line can carry a **sourcing note**: where the part comes from, such as the 
 
 * Sourcing notes stay in Redmine. They never go to QuickBooks, so they're never printed or emailed to the customer.
 * Only people who can write estimates or update sourcing notes see them.
-* People with **Update estimate sourcing notes** but not **Write estimates** open the estimate read-only. They can change its sourcing notes, mark parts [ordered and received](#ordered-and-received) and print the [parts sheet](#parts-sheet), but they can't change the estimate itself.
+* People with **Update estimate sourcing notes** but not **Write estimates** open the estimate read-only. They can change its sourcing notes, add to its [sourcing history](#sourcing-history), mark parts [ordered and received](#ordered-and-received) and print the [parts sheet](#parts-sheet), but they can't change the estimate itself.
 * They don't show on work orders: an estimate's parts aren't always for every job on it.
 * Duplicating an estimate or saving it as a draft keeps its notes. Templates and invoices don't carry them.
 * Once an estimate is locked, its sourcing notes can still be added and changed in the same place, under each line's description. Click **Save sourcing notes** at the bottom to save them. Nothing else on the estimate changes.
@@ -54,6 +54,17 @@ Once an estimate is saved, each part line has **Ordered** and **Received** boxes
 * The boxes still work when an estimate is locked.
 * An administrator picks which products are services in the plugin's settings. If a part has no boxes, or a service has them, ask to have that list changed.
 * A duplicated estimate starts with nothing ordered.
+
+### Sourcing history
+
+Under a saved estimate, **Sourcing history** shows what happened while its parts were sourced, with who and when, like the history on a work order.
+
+* Changes are recorded for you: a line's sourcing note (the old and new text), **Ordered** and **Received**, and lines with a note or a tick that were removed.
+* To write something yourself, such as a call to a vendor or a back order, type it in the box and click **Add**. The box takes the same formatting as work order notes. Saving the estimate or its sourcing notes adds it too.
+* It works on locked estimates.
+* Only people who can write estimates or update sourcing notes see it. It never goes to QuickBooks or the customer.
+* Entries can't be edited or deleted. If something is wrong, add another entry.
+* It starts with the first change after this feature was added. Older changes aren't in it.
 
 ### Parts sheet
 

@@ -53,6 +53,7 @@ resources :qbo_estimates, only: [:new, :create, :edit, :update] do
     patch :update_status
     patch :source_notes
     patch :part_status
+    post :add_journal
     get :parts_sheet
     get :issues_preview
     post :create_issues

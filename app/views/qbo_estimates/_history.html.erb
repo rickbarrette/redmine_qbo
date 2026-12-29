@@ -1,0 +1,56 @@
+<%# A saved estimate's sourcing history (QboEstimateJournal), with a box to add to it. The box belongs to the estimate's
+    form, so what's typed is also saved by Save and Save sourcing notes; Add saves it alone, without leaving the page. %>
+<div class="qbo-history" id="qbo-history">
+  <h3><%= l(:label_sourcing_history) %></h3>
+  <div id="qbo-history-entries">
+    <%= render partial: 'qbo_estimates/history_entries', locals: { estimate_id: form.id } %>
+  </div>
+  <div class="qbo-history-add">
+    <label for="qbo-history-notes" class="hidden"><%= l(:label_sourcing_history_add) %></label>
+    <%= text_area_tag 'journal_notes', params[:journal_notes], id: 'qbo-history-notes', rows: 5, form: 'qbo-estimate-form',
+                      class: 'wiki-edit', data: { auto_complete: true },
+                      placeholder: l(:text_sourcing_history_placeholder) %>
+    <%= wikitoolbar_for 'qbo-history-notes' %>
+    <button type="button" id="qbo-history-add" data-url="<%= add_journal_qbo_estimate_path(form.id) %>"><%= l(:button_add) %></button>
+  </div>
+</div>
+
+<%= javascript_tag do %>
+$(function () {
+  var $form = $('#qbo-estimate-form'), $notes = $('#qbo-history-notes'), $add = $('#qbo-history-add');
+  // Set while the estimate's form, which sends the box too, is being submitted
+  var submitting = false;
+
+  $add.on('click', function () {
+    var text = $notes.val();
+    if (!text.trim()) { $notes.trigger('focus'); return; }
+    $add.prop('disabled', true);
+    $.ajax({ url: $add.data('url'), method: 'POST', dataType: 'json', data: { journal_notes: text } })
+      .done(function (answer) {
+        $('#qbo-history-entries').html(answer.history);
+        // Unless more was typed meanwhile
+        if ($notes.val() === text) $notes.val('');
+        // Back from the toolbar's Preview, which would still show what was added
+        $('#qbo-history .jstTabs .tab-edit').trigger('click');
+      })
+      .fail(function (xhr) {
+        alert((xhr.responseJSON && xhr.responseJSON.error) || '<%= j l(:error_sourcing_history_not_saved) %>');
+      })
+      .always(function () { $add.prop('disabled', false); });
+  });
+
+  $form.on('submit', function (event) {
+    // After every submit handler has run, as in qbo_estimates/_script: one may stop the save
+    submitting = true;
+    setTimeout(function () {
+      submitting = !(event.originalEvent ? event.originalEvent.defaultPrevented : event.isDefaultPrevented());
+    }, 0);
+  });
+  window.addEventListener('pageshow', function (event) { if (event.persisted) submitting = false; });
+  window.addEventListener('beforeunload', function (event) {
+    if (submitting || !$notes.val().trim() || !$form.data('warnUnsaved')) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+});
+<% end %>

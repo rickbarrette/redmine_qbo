@@ -20,6 +20,7 @@ class QboEstimatesController < ApplicationController
 
   helper :projects
   helper :custom_fields
+  helper :qbo_estimate_history
 
   # A blank estimate, a copy of another one (?duplicate=<estimate id>), a draft (?draft_id=, see QboDraft), or one
   # started from a template (?template_id=, see QboEstimateTemplate; with ?customer_id= too) or from an issue (?issue_id=)
@@ -102,7 +103,7 @@ class QboEstimatesController < ApplicationController
     lines = lines.respond_to?(:to_unsafe_h) ? lines.to_unsafe_h.values : []
     notes = lines.select { |line| line.is_a?(Hash) && line['id'].present? }
                  .to_h { |line| [line['id'].to_s, line['source_note'].to_s] }
-    RedmineQboBilling::EstimateWriter.save_source_notes(params[:id], notes, user: User.current)
+    RedmineQboBilling::EstimateWriter.save_source_notes(params[:id], notes, comment: params[:journal_notes], user: User.current)
     flash[:notice] = l(:notice_source_notes_saved)
     redirect_to edit_qbo_estimate_path(params[:id])
   rescue *QBO_ERRORS => e
@@ -124,7 +125,18 @@ class QboEstimatesController < ApplicationController
     format = helpers.method(:format_time)
     render json: { line_id: record.line_id, status: record.status, ordered: record.ordered?, received: record.received?,
                    ordered_title: record.status_title('ordered', format), received_title: record.status_title('received', format),
-                   messages: part_received_messages(record) }
+                   messages: part_received_messages(record), history: sourcing_history(params[:id]) }
+  rescue *QBO_ERRORS => e
+    render json: { error: qbo_message(e) }, status: :unprocessable_entity
+  end
+
+  # Adds an entry to the estimate's sourcing history (params journal_notes), without saving anything else on its page.
+  # Answers the history to show.
+  def add_journal
+    return head(:unprocessable_entity) if params[:journal_notes].blank?
+
+    RedmineQboBilling::EstimateWriter.add_journal(params[:id], params[:journal_notes], user: User.current)
+    render json: { history: sourcing_history(params[:id]) }
   rescue *QBO_ERRORS => e
     render json: { error: qbo_message(e) }, status: :unprocessable_entity
   end
@@ -237,6 +249,11 @@ class QboEstimatesController < ApplicationController
   end
 
   private
+
+  # The entries of the estimate's sourcing history as HTML, for the page to show again
+  def sourcing_history(estimate_id)
+    render_to_string(partial: 'qbo_estimates/history_entries', formats: [:html], locals: { estimate_id: estimate_id })
+  end
 
   # Tells the other plugins a part has just been marked Received (:qbo_estimate_part_received), and returns what they
   # did, to show the user. The tick is saved by now: a problem here is a message, not an error.
@@ -394,7 +411,7 @@ class QboEstimatesController < ApplicationController
 
   # The estimate is in QuickBooks either way, so a note that can't be kept only logs
   def store_source_notes(saved)
-    QboEstimateLineNote.store(@form, saved, user: User.current)
+    QboEstimateLineNote.store(@form, saved, comment: params[:journal_notes], user: User.current)
   rescue StandardError => e
     Rails.logger.error "[RedmineQboBilling] Estimate #{saved.id}: sourcing notes not saved: #{e.message}"
     flash[:warning] = l(:error_source_notes_not_saved)

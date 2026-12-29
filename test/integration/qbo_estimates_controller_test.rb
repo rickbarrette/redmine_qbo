@@ -432,6 +432,84 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert_response :forbidden
   end
 
+  # ---- sourcing history (QboEstimateJournal) ----
+
+  def add_journal(text)
+    post '/qbo_estimates/598/add_journal', params: { journal_notes: text }, xhr: true
+  end
+
+  def test_sourcing_history
+    QboEstimateLineNote.delete_all
+    QboEstimateJournal.delete_all
+    login_with(:write_estimates)
+    @fake.add(parts_estimate_doc)
+    get '/qbo_estimates/new'
+    assert_select '#qbo-history', 0
+    get '/qbo_estimates/598/edit'
+    assert_select '#qbo-history .nodata'
+    # Outside the estimate's form, but sent with it
+    assert_select '#qbo-estimate-form #qbo-history', 0
+    assert_select 'textarea.wiki-edit[name=journal_notes][form=qbo-estimate-form]:not([disabled])'
+    assert_select '#qbo-history script', text: /jsToolBar.*qbo-history-notes/
+
+    add_journal('Called <b>Vendor A</b>')
+    assert_response :success
+    assert_includes response.parsed_body['history'], 'Called'
+    assert_not_includes response.parsed_body['history'], '<script'
+
+    # Saving the notes sends the box too; a tick answers the history to show
+    patch '/qbo_estimates/598/source_notes', params: { estimate: { lines: { '1' => { id: '3', source_note: '<script>A</script>' } } },
+                                                       journal_notes: 'Ordering today' }
+    tick('3', 'ordered', '1')
+    assert_includes response.parsed_body['history'], 'marked Ordered'
+    assert_empty @fake.updated
+
+    get '/qbo_estimates/598/edit'
+    assert_select '.qbo-history-entry', 3
+    assert_select '.qbo-history-entry:nth-of-type(2)' do
+      assert_select 'li', text: 'Lift Kit — RC 2.5in kit: Source set to <script>A</script>'
+      assert_select 'li i', text: '<script>A</script>'
+      assert_select '.wiki', text: 'Ordering today'
+    end
+    assert_select '.qbo-history-entry script', 0
+    assert_select '#qbo-history h4', text: /John Smith/
+  end
+
+  def test_saving_the_estimate_adds_to_its_history
+    QboEstimateLineNote.delete_all
+    QboEstimateJournal.delete_all
+    login_with(:write_estimates)
+    @fake.add(estimate_doc)
+    # Not saved: the text is shown again, and nothing is added
+    patch '/qbo_estimates/598', params: { estimate: estimate_params(sync_token: '0'), journal_notes: 'Called Vendor A' }
+    assert_response :unprocessable_entity
+    assert_select 'textarea[name=journal_notes]', text: 'Called Vendor A'
+    assert_equal 0, QboEstimateJournal.count
+
+    patch '/qbo_estimates/598', params: { estimate: estimate_params(sync_token: '3'), journal_notes: 'Called Vendor A' }
+    assert_redirected_to '/qbo_estimates/598/edit'
+    assert_equal ['Called Vendor A'], QboEstimateJournal.where(estimate_id: 598).pluck(:notes)
+  end
+
+  def test_sourcing_history_errors_and_permissions
+    QboEstimateJournal.delete_all
+    login_with(:view_customers)
+    @fake.add(parts_estimate_doc)
+    add_journal('Called')
+    assert_response :forbidden
+
+    login_with(:update_source_notes)
+    add_journal(' ')
+    assert_response :unprocessable_entity
+    assert_equal 0, QboEstimateJournal.count
+    add_journal('Called')
+    assert_response :success
+    post '/qbo_estimates/424242/add_journal', params: { journal_notes: 'Called' }, xhr: true
+    assert_response :unprocessable_entity
+    assert response.parsed_body['error'].present?
+    assert_equal 1, QboEstimateJournal.count
+  end
+
   # ---- Update estimate sourcing notes, without Write estimates ----
 
   def test_source_notes_editor_gets_a_read_only_editor

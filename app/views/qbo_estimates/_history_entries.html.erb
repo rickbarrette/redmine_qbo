@@ -1,0 +1,22 @@
+<%# The entries of an estimate's sourcing history, in the order the user reads issue comments in. Sent again by the
+    controller (sourcing_history) once a part is ticked or an entry added. %>
+<% entries = QboEstimateJournal.entries_for(estimate_id) %>
+<% entries = entries.reverse if User.current.wants_comments_in_reverse_order? %>
+<% if entries.empty? %>
+  <p class="nodata"><%= l(:text_sourcing_history_empty) %></p>
+<% end %>
+<% entries.each do |entry| %>
+  <div class="qbo-history-entry">
+    <h4><%= avatar(entry.user, size: '24') if entry.user %> <%= authoring entry.created_at, entry.user || User.anonymous, label: :label_updated_time_by %></h4>
+    <% if entry.details.any? %>
+      <ul class="details">
+        <% entry.details.each do |detail| %>
+          <li><%= sourcing_history_detail(detail) %></li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if entry.notes.present? %>
+      <div class="wiki"><%= textilizable(entry.notes) %></div>
+    <% end %>
+  </div>
+<% end %>

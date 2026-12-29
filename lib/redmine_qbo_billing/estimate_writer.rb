@@ -161,11 +161,20 @@ module RedmineQboBilling
     end
 
     # Sets the estimate's sourcing notes ({ line id => text }) without changing it in QuickBooks, so they can be
-    # written while it's locked (QboEstimateLineNote; the estimate is read for each line's job and label)
-    def save_source_notes(id, notes, user: User.current)
+    # written while it's locked (QboEstimateLineNote; the estimate is read for each line's job and label). comment:
+    # what the user wrote for the estimate's history
+    def save_source_notes(id, notes, comment: nil, user: User.current)
       remote = QboEstimateService.with_service { |service| service.fetch_by_id(id) }
       raise Error, I18n.t(:notice_estimate_not_found) unless remote
-      QboEstimateLineNote.replace(remote, notes, user: user)
+      QboEstimateLineNote.replace(remote, notes, comment: comment, user: user)
+    end
+
+    # Adds what the user wrote to the estimate's sourcing history (QboEstimateJournal). QuickBooks is only asked for
+    # an estimate that isn't in Redmine yet.
+    def add_journal(id, text, user: User.current)
+      known = Estimate.exists?(id: id) || QboEstimateService.with_service { |service| service.fetch_by_id(id) }
+      raise Error, I18n.t(:notice_estimate_not_found) unless known
+      QboEstimateJournal.add(id, notes: text, user: user)
     end
 
     # Ticks or clears Ordered or Received on one of the estimate's lines (QboEstimateLineNote.set_status), without
