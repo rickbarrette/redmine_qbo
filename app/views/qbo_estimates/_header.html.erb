@@ -33,7 +33,7 @@
 <%# The page's actions (estimate and invoice pages), on their own line under the title like the customer page's %>
 <%= local_assigns[:actions] %>
 <%# The customer's phone numbers, to call them without opening their page (the numbers kept by the customer sync) %>
-<% if form.persisted? && !invoice && customer %>
+<% if form.persisted? && customer %>
   <% phones = { label_primary_phone: customer.phone_number, label_mobile_phone: customer.mobile_phone_number }.compact_blank %>
   <% if phones.any? %>
     <div class="qbo-estimate-phones">

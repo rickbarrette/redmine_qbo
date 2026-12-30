@@ -65,6 +65,17 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     assert_equal 1, @fake.sent.size
   end
 
+  def test_customers_phone_numbers_are_under_the_title
+    login_with(:write_invoices)
+    @fake.add(invoice_doc)
+    get '/qbo_invoices/601/edit'
+    assert_select '.qbo-estimate-phones', 0
+    @customer.update_columns(phone_number: '4015550100', mobile_phone_number: '4015550101')
+    get '/qbo_invoices/601/edit'
+    assert_select '.qbo-estimate-phones a[href=?]', 'tel:4015550100', text: '(401) 555-0100'
+    assert_select '.qbo-estimate-phones a[href=?]', 'tel:4015550101', text: '(401) 555-0101'
+  end
+
   def test_edit_and_update
     login_with(:write_invoices)
     @fake.add(invoice_doc)

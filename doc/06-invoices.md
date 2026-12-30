@@ -13,6 +13,8 @@
 
 The due date comes from the customer's terms in QuickBooks, unless you pick one.
 
+The customer's phone numbers are under the title of a saved invoice. On a phone, tap one to call.
+
 QuickBooks' default message for invoices fills in the message, and your QuickBooks text custom fields have boxes in the header.
 
 ## Importing time and estimates
