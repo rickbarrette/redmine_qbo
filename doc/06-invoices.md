@@ -26,6 +26,8 @@ Add them one at a time. The list stays open after each one, so you can go straig
 * **Time:** tick one time entry. Under **Replace this line**, tick the labor line it takes the place of (e.g. the estimate's *Install Lift Kit* line), then click **Add to invoice**. With no line ticked, the time goes after the last line.
 * **An estimate:** tick one and click **Add to invoice**. Its lines go right after the time for the same work order, so add the time first.
 
+When time replaces a line, the line's estimated hours stay under the time's quantity, with the difference: **Est. 3 +0.5** means 3 hours were estimated and half an hour more is being billed. It's only shown here, never on the customer's invoice. Time that didn't replace a line, and invoices saved before this was added, show nothing.
+
 What's been added drops off the list. The invoice keeps the estimate's order and subtotals.
 
 Deleting a time line from the invoice puts that time back on the list, even time that was billed on the invoice before. Once the invoice is saved without it, the time is billable again in QuickBooks.

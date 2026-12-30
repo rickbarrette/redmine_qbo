@@ -15,13 +15,16 @@
 class QboInvoiceLineSource < ApplicationRecord
   Line = RedmineQboBilling::EstimateForm::Line
 
-  validates :invoice_id, :line_id, :estimate_id, presence: true
+  # Also the estimated hours a time line took the place of (estimated_quantity); such a line has no estimate
+  validates :invoice_id, :line_id, presence: true
 
-  # Replaces the invoice's sources with { line_id => Line } (lines not taken from an estimate are left out)
+  # Replaces the invoice's sources with { line_id => Line } (lines with neither an estimate nor estimated hours
+  # are left out)
   def self.record(invoice_id, lines_by_id)
-    rows = lines_by_id.select { |id, line| id.present? && line.from_estimate? }.map do |id, line|
-      { invoice_id: invoice_id.to_s, line_id: id.to_s, estimate_id: line.estimate_id.to_s,
-        estimate_line_id: line.estimate_line_id.to_s, estimate_number: line.estimate_number.to_s.presence }
+    rows = lines_by_id.select { |id, line| id.present? && (line.from_estimate? || line.estimated_quantity_value) }.map do |id, line|
+      { invoice_id: invoice_id.to_s, line_id: id.to_s, estimate_id: line.estimate_id.to_s.presence,
+        estimate_line_id: line.estimate_line_id.to_s.presence, estimate_number: line.estimate_number.to_s.presence,
+        estimated_quantity: line.estimated_quantity_value }
     end
     transaction do
       where(invoice_id: invoice_id.to_s).delete_all
@@ -30,14 +33,19 @@ class QboInvoiceLineSource < ApplicationRecord
   end
 
   # Gives the invoice's lines (EstimateForm::Line, with their QuickBooks ids) the estimate they were taken
-  # from. Lines QuickBooks itself links to an estimate keep that link.
+  # from, and the estimated hours their time took the place of. Lines QuickBooks itself links to an estimate
+  # keep that link.
   def self.apply(invoice_id, lines)
     sources = where(invoice_id: invoice_id.to_s).index_by(&:line_id)
     return lines if sources.empty?
 
     lines.each do |line|
       source = sources[line.id.to_s]
-      next if source.nil? || line.from_estimate? || line.subtotal?
+      next if source.nil? || line.subtotal?
+
+      # [] is nil, not an error, on a database without the column yet
+      line.estimated_quantity = RedmineQboBilling::EstimateWriter.plain_number(source[:estimated_quantity]).presence
+      next if line.from_estimate? || source.estimate_id.blank?
 
       line.estimate_id = source.estimate_id
       line.estimate_line_id = source.estimate_line_id

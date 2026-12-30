@@ -222,6 +222,17 @@ class QboInvoicesControllerTest < Redmine::IntegrationTest
     assert_empty @fake.voided
   end
 
+  def test_estimated_hours_are_posted_and_shown_with_the_time
+    login_with(:write_invoices)
+    line = { id: '', item_id: '10', item_name: 'Labor', description: 'Install #1: Lift', quantity: '3.5', rate: '120',
+             time_activity_id: '71', estimated_quantity: '3' }
+    post '/qbo_invoices', params: { estimate: invoice_params(lines: { '0' => line }), save_draft: '1' }
+    get "/qbo_invoices/new?draft_id=#{QboDraft.last.id}"
+    assert_response :success
+    assert_select 'tr.qbo-line-time input.qbo-line-estimated-quantity[value=?]', '3', 1
+    assert_select 'tr.qbo-line-time .qbo-line-estimated', 1
+  end
+
   def test_drafts
     login_with(:write_invoices)
     post '/qbo_invoices', params: { estimate: invoice_params(sales_person: 'Ricky'), save_draft: '1' }

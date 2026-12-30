@@ -91,6 +91,13 @@
   .qbo-line-time .qbo-line-time-badge { display: block; text-transform: uppercase; background: #e8eefa; color: #0d47a1; }
   .qbo-line-estimate .qbo-line-estimate-badge { display: block; background: #e7f4e4; color: #1b5e20; }
 
+  /* The estimated hours a time line took the place of, under its quantity */
+  .qbo-line-estimated { font-size: .75em; text-align: right; padding-right: 6px; color: var(--qbo-muted); font-variant-numeric: tabular-nums; }
+  .qbo-line-estimated[hidden] { display: none; }
+  .qbo-line-estimated span { font-weight: 600; white-space: nowrap; }
+  .qbo-line-estimated .qbo-over-estimate { color: #b26a00; }
+  .qbo-line-estimated .qbo-under-estimate { color: #2e7d32; }
+
   /* Sourcing notes (estimates): Redmine only, never printed. Closed, just a small link under the description. */
   .qbo-line-source { margin-top: 2px; }
   .qbo-line-source-toggle { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; font-size: .75em;

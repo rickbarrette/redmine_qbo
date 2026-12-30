@@ -121,6 +121,20 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     assert_equal 0, QboInvoiceLineSource.count
   end
 
+  def test_keeps_the_estimated_hours_time_replaced
+    QboInvoiceLineSource.delete_all
+    time = Form::Line.from_params(item_id: '10', quantity: '3.5', rate: '120', time_activity_id: '71', estimated_quantity: '3.00')
+    # Only time lines have estimated hours, and only numbers count
+    plain = Form::Line.from_params(item_id: '10', quantity: '1', rate: '120', estimated_quantity: '3')
+    odd = Form::Line.from_params(item_id: '10', quantity: '1', rate: '120', time_activity_id: '72', estimated_quantity: 'x')
+    QboInvoiceLineSource.record('5000', { '1' => time, '2' => plain, '3' => odd })
+    assert_equal [['1', nil, 3]], QboInvoiceLineSource.pluck(:line_id, :estimate_id, :estimated_quantity)
+
+    read = QboInvoiceLineSource.apply('5000', [Form::Line.new(id: '1', time_activity_id: '71'), Form::Line.new(id: '2')])
+    assert_equal ['3', nil], read.map(&:estimated_quantity)
+    assert_not read.first.from_estimate?
+  end
+
   def test_from_estimate_refuses_billed_estimates
     assert_raises(Writer::Error) { Writer.from_estimate(999, user: @user) }
     Invoice.create!(id: 601, doc_number: '1234', customer_id: 9101, txn_date: Date.new(2026, 11, 12))

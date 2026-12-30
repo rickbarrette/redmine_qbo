@@ -19,6 +19,8 @@
     <%= hidden_field_tag "#{name}[estimate_id]", line.estimate_id, id: nil, class: 'qbo-line-estimate-id' %>
     <%= hidden_field_tag "#{name}[estimate_line_id]", line.estimate_line_id, id: nil, class: 'qbo-line-estimate-line-id' %>
     <%= hidden_field_tag "#{name}[estimate_number]", line.estimate_number, id: nil, class: 'qbo-line-estimate-number' %>
+    <%# Invoices: the estimated hours this line's time took the place of, shown under the quantity %>
+    <%= hidden_field_tag "#{name}[estimated_quantity]", line.estimated_quantity, id: nil, class: 'qbo-line-estimated-quantity' %>
     <%= text_field_tag "#{name}[item_name]", line.item_name, id: nil, class: 'qbo-line-item-name', disabled: locked,
                        autocomplete: 'off', aria: { label: l(:label_product_service) } %>
     <%# Part lines: Ordered / Received under the product/service, level with the sourcing note %>
@@ -47,6 +49,8 @@
   <td class="qbo-line-qty" data-label="<%= l(:label_qty) %>">
     <%= text_field_tag "#{name}[quantity]", line.quantity, id: nil, class: 'qbo-line-qty-input', inputmode: 'decimal', disabled: locked,
                        autocomplete: 'off', aria: { label: l(:label_qty) } %>
+    <%# Filled in by the script (showEstimated) %>
+    <div class="qbo-line-estimated" title="<%= l(:text_line_estimated_hours) %>" hidden></div>
   </td>
   <td class="qbo-line-rate" data-label="<%= l(:label_rate) %>">
     <%= text_field_tag "#{name}[rate]", line.rate, id: nil, class: 'qbo-line-rate-input', inputmode: 'decimal', disabled: locked,
