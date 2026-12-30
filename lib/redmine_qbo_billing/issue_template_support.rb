@@ -30,12 +30,26 @@ module RedmineQboBilling
 
       own = ::IssueTemplate.get_templates_for_project_tracker(project.id).to_a
       inherited = Array(::IssueTemplateSetting.find_or_create(project.id).get_inherit_templates).to_a
-      global = ::GlobalIssueTemplate.get_templates_for_project_tracker(project.id).to_a
+      global = global_templates(project, own + inherited)
 
       (own + inherited).uniq.map { |t| option('project', t) } + global.map { |t| option('global', t) }
     rescue StandardError => e
       Rails.logger.warn "[IssueTemplateSupport] Could not load templates: #{e.class}: #{e.message}"
       []
+    end
+
+    # Like the plugin's own New issue form: the global templates chosen for the project, or with "Apply Global issue
+    # templates to all the projects" every one, except for trackers that have project templates.
+    def global_templates(project, project_templates)
+      return ::GlobalIssueTemplate.get_templates_for_project_tracker(project.id).to_a unless global_for_all_projects?
+
+      taken = project_templates.map(&:tracker_id)
+      ::GlobalIssueTemplate.get_templates_for_project_tracker(nil).reject { |t| taken.include?(t.tracker_id) }
+    end
+
+    def global_for_all_projects?
+      settings = Setting.plugin_redmine_issue_templates
+      settings.respond_to?(:[]) && settings['apply_global_template_to_all_projects'].to_s == 'true'
     end
 
     def find(key, project)
