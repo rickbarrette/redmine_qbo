@@ -18,7 +18,7 @@ module RedmineQboBilling
   # QuickBooks only shares its first three text custom fields with apps (dropdown fields aren't
   # available), so a "Sales Person" dropdown has to be changed to a text field to be filled in here.
   module Company
-    CACHE_KEY = 'redmine_qbo_billing:company'
+    CACHE_KEY = 'redmine_qbo_billing:kept_company'
     CACHE_TIME = 1.hour
     # While no custom fields are found, look again sooner (e.g. right after adding one in QuickBooks)
     MISSING_FIELD_CACHE_TIME = 5.minutes
@@ -92,21 +92,24 @@ module RedmineQboBilling
 
     # Forgets the cached preferences, e.g. after a custom field was renamed in QuickBooks
     def refresh!
-      Rails.cache.delete(CACHE_KEY)
+      forget!
       settings
     end
 
-    # Cached for an hour (five minutes while a field is missing). A failed lookup isn't cached.
+    def forget!
+      KeptValue.forget(self)
+    end
+
+    # Looked up again after an hour (five minutes while a field is missing), in the background (KeptValue). A failed
+    # lookup isn't kept.
     def settings
-      cached = Rails.cache.read(CACHE_KEY)
-      return cached if cached
+      KeptValue.read(self) || {}
+    end
 
+    # For KeptValue
+    def look_up
       fresh = fetch_settings
-      return {} unless fresh
-
-      complete = Array(fresh[:custom_fields]).any?
-      Rails.cache.write(CACHE_KEY, fresh, expires_in: complete ? CACHE_TIME : MISSING_FIELD_CACHE_TIME)
-      fresh
+      fresh && [fresh, Array(fresh[:custom_fields]).any? ? CACHE_TIME : MISSING_FIELD_CACHE_TIME]
     end
 
     def fetch_settings

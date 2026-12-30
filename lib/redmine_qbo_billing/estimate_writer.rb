@@ -155,6 +155,8 @@ module RedmineQboBilling
     def load(id)
       remote = QboEstimateService.with_service { |service| service.fetch_by_id(id) }
       raise Error, I18n.t(:notice_estimate_not_found) unless remote
+      # Plugins on the page ask for these too (e.g. redmine_qbo_vehicles: the VIN)
+      PageMemo.fetch(custom_fields_key(id)) { custom_field_values(remote) }
       form = form_from_remote(remote)
       notes = QboEstimateLineNote.for_estimate(form.id)
       form.lines.each { |line| line.source_note = notes[line.id.to_s] } if notes.any?
@@ -240,14 +242,21 @@ module RedmineQboBilling
       return nil if estimate_id.blank? || field.nil?
 
       id = field.respond_to?(:id) ? field.id : field
-      values = Rails.cache.fetch("redmine_qbo:estimate_custom_fields:#{estimate_id}", expires_in: 1.minute) do
-        remote = QboEstimateService.with_service { |service| service.fetch_by_id(estimate_id) }
-        remote ? custom_field_values(remote) : {}
+      key = custom_fields_key(estimate_id)
+      values = PageMemo.fetch(key) do
+        Rails.cache.fetch(key, expires_in: 1.minute) do
+          remote = QboEstimateService.with_service { |service| service.fetch_by_id(estimate_id) }
+          remote ? custom_field_values(remote) : {}
+        end
       end
       values[id.to_s].presence
     rescue StandardError => e
       Rails.logger.warn "[RedmineQboBilling] Could not read estimate #{estimate_id}'s custom fields: #{e.message}"
       nil
+    end
+
+    def custom_fields_key(estimate_id)
+      "redmine_qbo:estimate_custom_fields:#{estimate_id}"
     end
 
     # A QuickBooks estimate's or invoice's text custom field values by field id: { "2" => "..." }

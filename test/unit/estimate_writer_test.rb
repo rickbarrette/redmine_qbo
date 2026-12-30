@@ -343,6 +343,13 @@ class EstimateWriterTest < ActiveSupport::TestCase
     assert_nil Writer.custom_field_value(999, 2)
   end
 
+  def test_custom_field_value_of_an_estimate_loaded_for_the_page
+    @fake.add(remote_estimate)
+    Writer.load('598')
+    @fake.expects(:fetch_by_id).never
+    assert_equal '1C4HJXDG5JW123456', Writer.custom_field_value(598, 2)
+  end
+
   # ---- helpers ----
 
   def test_subtotal_text

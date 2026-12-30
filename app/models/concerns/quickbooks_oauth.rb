@@ -89,6 +89,7 @@ module QuickbooksOauth
       # Are we are playing in the sandbox?
       Quickbooks.sandbox_mode = RedmineQbo.sandbox_mode?
       log "Sandbox mode: #{Quickbooks.sandbox_mode}"
+      Quickbooks.http_adapter = RedmineQbo::KeepAliveAdapter
 
       options = {
         site: "https://appcenter.intuit.com/connect/oauth2",

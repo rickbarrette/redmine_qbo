@@ -31,6 +31,21 @@ class PdfService
   # Fetches a single PDF for the given invoice ID.
   def single_pdf(service, id)
     log "Fetching PDF for #{@entity} ID: #{id}"
+    pdf_and_number(service, id)
+  end
+
+  PdfDocument = Struct.new(:id)
+
+  # The document's PDF and number. QuickBooks only needs the id, and the number is in Redmine. Its PDF call doesn't
+  # raise errors though (e.g. an expired token, which has to be refreshed): without a PDF, the document is read first,
+  # which does.
+  def pdf_and_number(service, id)
+    number = @entity.where(id: id).pick(:doc_number)
+    if number.present?
+      pdf = service.pdf(PdfDocument.new(id))
+      return [pdf, number] if pdf.to_s.b.start_with?('%PDF')
+    end
+
     entity = service.fetch_by_id(id)
     [service.pdf(entity), entity.doc_number]
   end
@@ -42,9 +57,9 @@ class PdfService
     ref = []
 
     ids.each do |id|
-      entity = service.fetch_by_id(id)
-      ref << entity.doc_number
-      pdf << CombinePDF.parse(service.pdf(entity))
+      document, number = pdf_and_number(service, id)
+      ref << number
+      pdf << CombinePDF.parse(document)
     end
 
     [pdf.to_pdf, ref.join(" ")]

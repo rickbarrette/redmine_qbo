@@ -16,7 +16,7 @@ module RedmineQboBilling
   #   * the rate QuickBooks charged on the most recent taxed invoice or estimate, learned and cached.
   # Rates are percents (7 for 7%).
   module SalesTax
-    CACHE_KEY = 'redmine_qbo_billing:learned_tax_rate'
+    CACHE_KEY = 'redmine_qbo_billing:kept_tax_rate'
     CACHE_TIME = 12.hours
     # Nothing learned (no taxed invoice yet, or QuickBooks couldn't be read): look again sooner
     MISSING_CACHE_TIME = 10.minutes
@@ -41,18 +41,19 @@ module RedmineQboBilling
       nil
     end
 
-    # The rate on the most recent taxed invoice or estimate, cached
+    # The rate on the most recent taxed invoice or estimate, kept (KeptValue)
     def learned_rate
-      cached = Rails.cache.read(CACHE_KEY)
-      return (cached == :none ? nil : cached) unless cached.nil?
+      KeptValue.read(self)
+    end
 
+    # For KeptValue
+    def look_up
       rate = learn_rate
-      Rails.cache.write(CACHE_KEY, rate || :none, expires_in: rate ? CACHE_TIME : MISSING_CACHE_TIME)
-      rate
+      [rate, rate ? CACHE_TIME : MISSING_CACHE_TIME]
     end
 
     def forget!
-      Rails.cache.delete(CACHE_KEY)
+      KeptValue.forget(self)
     end
 
     # Reads the latest taxed invoices and estimates from QuickBooks (local records only cache the tax, not

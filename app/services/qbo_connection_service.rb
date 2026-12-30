@@ -26,6 +26,10 @@ class QboConnectionService
       )
       qbo.refresh_token!
       qbo
+    end.tap do
+      # It may be another company
+      RedmineQboBilling::Company.forget!
+      RedmineQboBilling::SalesTax.forget!
     end
   end
 
