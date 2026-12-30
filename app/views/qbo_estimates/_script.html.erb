@@ -203,15 +203,20 @@ $(function () {
     $balance.find('.qbo-invoice-balance-value').text(money.format(due)).prop('hidden', !owed);
   }
 
-  // Under a time line's quantity: the estimated hours it took the place of, and the difference
+  // Under a time line's quantity: the estimate and hours it took the place of (E1234: 2.5), and the difference.
+  // The estimate's number is there instead of in the badge beside the description.
   var estimatedLabel = <%= raw l(:label_line_estimated, hours: '__HOURS__').to_json %>;
+  var estimatedFromLabel = <%= raw l(:label_line_estimated_from, number: '__NUMBER__', hours: '__HOURS__').to_json %>;
   function showEstimated($row) {
     var $estimated = $row.find('.qbo-line-estimated').empty();
     var estimated = parseNumber($row.find('.qbo-line-estimated-quantity').val());
     var show = $row.hasClass('qbo-line-time') && estimated !== null && !isNaN(estimated);
     $estimated.prop('hidden', !show);
+    $row.toggleClass('qbo-line-has-estimated', show);
     if (!show) return;
-    $estimated.text(estimatedLabel.replace('__HOURS__', plain(estimated, 2)));
+    var number = $row.find('.qbo-line-estimate-number').val() || $row.find('.qbo-line-estimate-id').val();
+    $estimated.text((number ? estimatedFromLabel.replace('__NUMBER__', number) : estimatedLabel)
+      .replace('__HOURS__', plain(estimated, 2)));
     var billed = parseNumber($row.find('.qbo-line-qty-input').val());
     if (billed === null || isNaN(billed)) return;
     var difference = round(billed - estimated, 2);
@@ -511,8 +516,9 @@ $(function () {
     if (rows().length > 1) {
       $row.remove();
     } else {
-      $row.find('input[type=text], textarea, .qbo-line-item-id, .qbo-line-time-id, .qbo-line-estimated-quantity').val('');
-      $row.removeClass('qbo-line-unmatched qbo-line-time');
+      $row.find('input[type=text], textarea, .qbo-line-item-id, .qbo-line-time-id, .qbo-line-estimated-quantity, ' +
+                '.qbo-line-estimate-id, .qbo-line-estimate-line-id, .qbo-line-estimate-number').val('');
+      $row.removeClass('qbo-line-unmatched qbo-line-time qbo-line-estimate');
     }
     renumber();
     changed();
@@ -856,6 +862,15 @@ $(function () {
       if (!$list.children().length) $('<li>').text($panel.data('noneText')).appendTo($list);
     };
 
+    // The estimate line a row was taken from, as makeRow's fields (blank when it wasn't)
+    var estimateOf = function ($row) {
+      return {
+        estimate_id: $row.find('.qbo-line-estimate-id').val() || '',
+        estimate_line_id: $row.find('.qbo-line-estimate-line-id').val() || '',
+        estimate_number: $row.find('.qbo-line-estimate-number').val() || ''
+      };
+    };
+
     // The hours on a line about to be replaced: 1 when only a rate is given, like lineAmount; '' when there are none
     var estimatedHours = function ($row) {
       var quantity = parseNumber($row.find('.qbo-line-qty-input').val());
@@ -957,7 +972,7 @@ $(function () {
           item_id: $row.find('.qbo-line-item-id').val() || null, item_name: $row.find('.qbo-line-item-name').val() || '',
           description: $row.find('.qbo-line-description-input').val() || '',
           issue_id: issueOf($row.find('.qbo-line-description-input').val()),
-          estimated_quantity: $row.find('.qbo-line-estimated-quantity').val() || '',
+          replaced: $.extend(estimateOf($row), { estimated_quantity: $row.find('.qbo-line-estimated-quantity').val() || '' }),
           quantity: plain(quantity, 5), rate: plain(rate, 5), amount: round(quantity * rate, 2).toFixed(2),
           taxable: $row.find('.qbo-line-taxable').prop('checked'), old: false
         };
@@ -1006,12 +1021,13 @@ $(function () {
       if (times.length) {
         var $ticked = $('#qbo-import-replace input:checked').first();
         var line = $.extend({}, times[0], { time_activity_id: times[0].id });
-        // The replaced line's hours stay with the time, to compare them. Time taken off the form and added back
-        // keeps the ones it had.
+        // The replaced line's hours stay with the time, to compare them, and so does the estimate it came from
+        // (its number shows with them). Time taken off the form and added back keeps the ones it had.
         if ($ticked.length) {
-          line.estimated_quantity = estimatedHours($ticked.data('row'));
+          var $replaced = $ticked.data('row');
+          $.extend(line, estimateOf($replaced), { estimated_quantity: estimatedHours($replaced) });
         } else if (removedTimes[line.id]) {
-          line.estimated_quantity = removedTimes[line.id].estimated_quantity;
+          $.extend(line, removedTimes[line.id].replaced);
         }
         var $row = makeRow(line);
         if ($ticked.length) { $ticked.data('row').replaceWith($row); } else { insertAfterFilled($row); }

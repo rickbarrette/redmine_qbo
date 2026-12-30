@@ -26,7 +26,7 @@ Add them one at a time. The list stays open after each one, so you can go straig
 * **Time:** tick one time entry. Under **Replace this line**, tick the labor line it takes the place of (e.g. the estimate's *Install Lift Kit* line), then click **Add to invoice**. With no line ticked, the time goes after the last line.
 * **An estimate:** tick one and click **Add to invoice**. Its lines go right after the time for the same work order, so add the time first.
 
-When time replaces a line, the line's estimated hours stay under the time's quantity, with the difference: **Est. 3 +0.5** means 3 hours were estimated and half an hour more is being billed. It's only shown here, never on the customer's invoice. Time that didn't replace a line, and invoices saved before this was added, show nothing.
+When time replaces a line, the estimate's number and hours stay under the time's quantity, with the difference: **E1044: 3 +0.5** means estimate #1044 had 3 hours and half an hour more is being billed. If the line wasn't from an estimate, it says **Est. 3** instead. It's only shown here, never on the customer's invoice. Time that didn't replace a line, and invoices saved before this was added, show nothing.
 
 What's been added drops off the list. The invoice keeps the estimate's order and subtotals.
 
@@ -46,7 +46,7 @@ When the invoice is saved, QuickBooks applies any credit on the customer's accou
 ## Line tags
 
 * **Time** marks a line that bills logged time.
-* An estimate number such as **E1044** marks a line that came from that estimate.
+* An estimate number such as **E1044** marks a line that came from that estimate. On time that replaced one of its lines, it's under the quantity with the estimated hours.
 
 ## An estimate is billed once
 

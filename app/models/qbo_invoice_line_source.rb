@@ -15,7 +15,8 @@
 class QboInvoiceLineSource < ApplicationRecord
   Line = RedmineQboBilling::EstimateForm::Line
 
-  # Also the estimated hours a time line took the place of (estimated_quantity); such a line has no estimate
+  # Also the estimated hours a time line took the place of (estimated_quantity), with
+  # the estimate the replaced line came from, if any
   validates :invoice_id, :line_id, presence: true
 
   # Replaces the invoice's sources with { line_id => Line } (lines with neither an estimate nor estimated hours

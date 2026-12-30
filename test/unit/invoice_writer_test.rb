@@ -133,6 +133,12 @@ class InvoiceWriterTest < ActiveSupport::TestCase
     read = QboInvoiceLineSource.apply('5000', [Form::Line.new(id: '1', time_activity_id: '71'), Form::Line.new(id: '2')])
     assert_equal ['3', nil], read.map(&:estimated_quantity)
     assert_not read.first.from_estimate?
+
+    # With the estimate the replaced line came from
+    time.assign_attributes(estimate_id: '598', estimate_line_id: '2', estimate_number: '1068')
+    QboInvoiceLineSource.record('5000', { '1' => time })
+    read = QboInvoiceLineSource.apply('5000', [Form::Line.new(id: '1', time_activity_id: '71')]).first
+    assert_equal %w[598 2 1068 3], [read.estimate_id, read.estimate_line_id, read.estimate_number, read.estimated_quantity]
   end
 
   def test_from_estimate_refuses_billed_estimates
