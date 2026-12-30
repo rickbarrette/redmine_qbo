@@ -23,7 +23,7 @@ When a work order with a customer is closed, its time is sent to QuickBooks as *
 * Time is added up by activity.
 * It's recorded under the QuickBooks employee linked to the person the work order is **assigned to**.
 * Time already sent is marked **Billed** and isn't sent again.
-* An activity with no matching QuickBooks product/service is skipped.
+* An activity with no matching QuickBooks product/service is skipped. Its time stays unbilled: once the product/service exists, click **Bill Now** to send it.
 
 The time then waits in QuickBooks, ready to be [imported into an invoice](06-invoices.md#importing-time-and-estimates).
 

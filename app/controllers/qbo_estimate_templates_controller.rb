@@ -48,7 +48,7 @@ class QboEstimateTemplatesController < ApplicationController
   def edit
     @form = editor_form(@template.lines, @template.customer_memo, @template.private_note)
     missing = @template.missing_items
-    flash.now[:warning] = l(:text_qbo_template_missing_items, items: missing.join(', ')) if missing.any?
+    flash.now[:warning] = ERB::Util.h(l(:text_qbo_template_missing_items, items: missing.join(', '))) if missing.any?
   end
 
   def update
@@ -56,20 +56,20 @@ class QboEstimateTemplatesController < ApplicationController
     @template.fields = estimate_params
     @template.user = User.current
     if @template.save
-      flash[:notice] = l(:notice_qbo_template_saved, name: @template.name)
+      flash[:notice] = ERB::Util.h(l(:notice_qbo_template_saved, name: @template.name))
       redirect_to qbo_estimate_templates_path
     else
       # Shown again as posted, with what's wrong (e.g. a name another template has)
       posted = RedmineQboBilling::EstimateForm.from_params(estimate_params.to_h)
       @form = editor_form(posted.lines.reject(&:blank?), posted.customer_memo, posted.private_note)
-      flash.now[:error] = @template.errors.full_messages.join(', ')
+      flash.now[:error] = ERB::Util.h(@template.errors.full_messages.join(', '))
       render :edit, status: :unprocessable_entity
     end
   end
 
   def destroy
     @template.destroy
-    flash[:notice] = l(:notice_qbo_template_deleted, name: @template.name)
+    flash[:notice] = ERB::Util.h(l(:notice_qbo_template_deleted, name: @template.name))
     redirect_to qbo_estimate_templates_path
   end
 

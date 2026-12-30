@@ -76,9 +76,9 @@ class QboControllerTest < Redmine::IntegrationTest
     log_user('jsmith', 'jsmith')
     get '/qbo/authenticate'
     assert_response :forbidden
-    get '/qbo/sync'
+    post '/qbo/sync'
     assert_response :forbidden
-    get '/qbo/sync/Item'
+    post '/qbo/sync/Item'
     assert_response :forbidden
     get '/qbo/oauth_callback', params: { code: 'x', state: 'y', realmId: '1' }
     assert_response :forbidden
@@ -101,13 +101,14 @@ class QboControllerTest < Redmine::IntegrationTest
   end
 
   def test_oauth_callback_connects
+    QboSyncDispatcher.expects(:sync!).with(full_sync: false)
     log_user('admin', 'admin')
     state = nil
     QboOauthService.stubs(:authorization_url).with { |args| state = args[:state] }.returns('https://intuit.example/')
     get '/qbo/authenticate'
     QboOauthService.expects(:exchange!).with(code: 'abc', callback_url: anything, realm_id: '123')
     get '/qbo/oauth_callback', params: { code: 'abc', state: state, realmId: '123' }
-    assert_redirected_to '/qbo/sync'
+    assert_redirected_to '/settings/plugin/redmine_qbo'
     assert_equal I18n.t(:label_connected), flash[:notice]
 
     # The state is used once
@@ -129,7 +130,7 @@ class QboControllerTest < Redmine::IntegrationTest
   def test_sync
     log_user('admin', 'admin')
     QboSyncDispatcher.expects(:sync!).with(full_sync: true)
-    get '/qbo/sync', params: { full_sync: 'true' }
+    post '/qbo/sync', params: { full_sync: 'true' }
     assert_response :redirect
     assert_equal I18n.t(:label_syncing), flash[:notice]
   end
@@ -138,14 +139,14 @@ class QboControllerTest < Redmine::IntegrationTest
   def test_sync_entity
     log_user('admin', 'admin')
     Item.expects(:sync)
-    get '/qbo/sync/Item'
+    post '/qbo/sync/Item'
     assert_response :redirect
     assert_equal I18n.t(:label_syncing), flash[:notice]
   end
 
   def test_sync_entity_only_syncs_synced_types
     log_user('admin', 'admin')
-    get '/qbo/sync/User'
+    post '/qbo/sync/User'
     assert_response :not_found
   end
 
@@ -231,6 +232,7 @@ class QboControllerTest < Redmine::IntegrationTest
   end
 
   def test_shared_return_address_is_used_and_the_state_names_the_host
+    QboSyncDispatcher.expects(:sync!).with(full_sync: false)
     log_user('admin', 'admin')
     router = 'https://qbo.example.com/callback'
     state = nil
@@ -244,7 +246,7 @@ class QboControllerTest < Redmine::IntegrationTest
         # The token exchange sends the same return address
         QboOauthService.expects(:exchange!).with(code: 'abc', callback_url: router, realm_id: '123')
         get '/qbo/oauth_callback', params: { code: 'abc', state: state, realmId: '123' }
-        assert_redirected_to '/qbo/sync'
+        assert_redirected_to '/settings/plugin/redmine_qbo'
       end
     end
   end
@@ -262,6 +264,7 @@ class QboControllerTest < Redmine::IntegrationTest
   # A self-hosted Redmine (no router, its own app): the whole connect, with only Intuit stubbed.
   # QuickBooks' CompanyInfo answer has Id 1, never the realm id.
   def test_connecting_without_the_router_saves_the_company
+    QboSyncDispatcher.expects(:sync!).with(full_sync: false)
     log_user('admin', 'admin')
     token = OAuth2::AccessToken.new(OAuth2::Client.new('id', 'secret', site: 'https://oauth.example'),
                                     'new-access', refresh_token: 'new-refresh')
@@ -276,7 +279,7 @@ class QboControllerTest < Redmine::IntegrationTest
       get '/qbo/authenticate'
       get '/qbo/oauth_callback', params: { code: 'abc', state: state, realmId: '123' }
     end
-    assert_redirected_to '/qbo/sync'
+    assert_redirected_to '/settings/plugin/redmine_qbo'
     assert_equal I18n.t(:label_connected), flash[:notice]
     assert_equal '123', Qbo.first&.realm_id.to_s
   end
@@ -337,5 +340,20 @@ class QboControllerTest < Redmine::IntegrationTest
     assert_select 'input[type=text][name=?][value=?]', 'settings[webhook_token]', 'stored-token'
     assert_select 'code', text: 'https://qbo.example.com/callback'
     assert_not_includes response.body, 'env-secret'
+  end
+
+  def test_webhook_error_is_not_reported_as_a_bad_signature
+    WebhookProcessJob.stubs(:perform_later).raises('queue down')
+    with_settings plugin_redmine_qbo: settings(SECRET) do
+      post_webhook('{}', signed('{}'))
+    end
+    assert_response :internal_server_error
+  end
+
+  def test_a_link_cannot_start_a_sync
+    log_user('admin', 'admin')
+    QboSyncDispatcher.expects(:sync!).never
+    get '/qbo/sync'
+    assert_response :not_found
   end
 end

@@ -21,7 +21,8 @@ class QboRefundsController < ApplicationController
 
     @form = RedmineQboBilling::RefundForm.new(customer_id: @customer.id.to_s, estimate_id: params[:estimate_id].to_s,
                                               txn_date: User.current.today.iso8601, method: 'check',
-                                              close_estimate: '1', cancel_issues: '1', email_customer: '1')
+                                              close_estimate: '1', cancel_issues: '1', email_customer: '1',
+                                              token: SecureRandom.hex(16))
     @form.parts_amount = estimate_parts(@form.estimate_id)
     load_page
   end
@@ -36,7 +37,7 @@ class QboRefundsController < ApplicationController
     if refund.done?
       flash[:notice] = l(:notice_refund_done, amount: RedmineQboBilling::RefundWriter.money(refund.refund_amount))
     else
-      flash[:error] = refund.message
+      flash[:error] = ERB::Util.h(refund.message.presence || l(:text_refund_in_progress))
     end
     redirect_to qbo_refund_path(refund)
   rescue RedmineQboBilling::RefundWriter::Error, *QBO_ERRORS => e
@@ -47,7 +48,8 @@ class QboRefundsController < ApplicationController
   # Refund of a paid invoice: its lines to pick from, the optional restocking fee, how the money goes back
   def new_invoice
     @form = RedmineQboBilling::InvoiceRefundForm.new(invoice_id: params[:invoice_id].to_s, txn_date: User.current.today.iso8601,
-                                                     method: 'check', charge_fee: '1', note_issues: '1', email_customer: '1')
+                                                     method: 'check', charge_fee: '1', note_issues: '1', email_customer: '1',
+                                                     token: SecureRandom.hex(16))
     return unless load_invoice_page
 
     @form.customer_id = @customer.id.to_s
@@ -70,7 +72,7 @@ class QboRefundsController < ApplicationController
     if refund.done?
       flash[:notice] = l(:notice_refund_done, amount: RedmineQboBilling::RefundWriter.money(refund.refund_amount))
     else
-      flash[:error] = refund.message
+      flash[:error] = ERB::Util.h(refund.message.presence || l(:text_refund_in_progress))
     end
     redirect_to qbo_refund_path(refund)
   rescue RedmineQboBilling::RefundWriter::Error, *QBO_ERRORS => e
@@ -101,9 +103,9 @@ class QboRefundsController < ApplicationController
 
     warning = RedmineQboBilling::RefundWriter.email_customer(refund, refund.customer)
     if warning
-      flash[:error] = warning
+      flash[:error] = ERB::Util.h(warning)
     else
-      flash[:notice] = l(:notice_refund_emailed, email: refund.emailed_to)
+      flash[:notice] = ERB::Util.h(l(:notice_refund_emailed, email: refund.emailed_to))
     end
     redirect_to qbo_refund_path(refund)
   end
@@ -117,7 +119,7 @@ class QboRefundsController < ApplicationController
     estimate = RedmineQboBilling::RefundGateway.new.estimate(estimate_id)
     estimate ? format('%.2f', RedmineQboBilling::RefundWriter.parts_amount(estimate)) : ''
   rescue *QBO_ERRORS => e
-    flash.now[:error] = qbo_message(e)
+    flash.now[:error] = ERB::Util.h(qbo_message(e))
     ''
   end
 
@@ -128,7 +130,7 @@ class QboRefundsController < ApplicationController
     @statuses = IssueStatus.sorted.to_a
   rescue *QBO_ERRORS => e
     @preview = nil
-    flash.now[:error] = qbo_message(e)
+    flash.now[:error] = ERB::Util.h(qbo_message(e))
   end
 
   def show_form
@@ -156,7 +158,7 @@ class QboRefundsController < ApplicationController
     @refunds = QboRefund.of_invoice(@invoice.id).recent.to_a
     true
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_to(@form.customer_id.present? ? customer_path(@form.customer_id) : customers_path)
     false
   end

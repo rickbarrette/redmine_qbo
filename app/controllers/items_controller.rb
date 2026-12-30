@@ -50,7 +50,7 @@ class ItemsController < ApplicationController
       flash[:error] = "Name already exists. Redirecting to existing item."
       redirect_to item_path(existing_id)
     else
-      flash[:error] = e.message
+      flash[:error] = ERB::Util.h(e.message)
       redirect_to new_item_path
     end
   end

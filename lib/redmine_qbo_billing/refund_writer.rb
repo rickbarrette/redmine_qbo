@@ -123,6 +123,10 @@ module RedmineQboBilling
     # Makes the refund; returns the QboRefund (done, or incomplete with the step that failed in its message).
     # Raises Error, before anything is made in QuickBooks, when the refund can't be made as asked.
     def refund!(form, user: User.current, gateway: RefundGateway.new)
+      # The page sent twice: the refund it already made (or is making)
+      existing = QboRefund.find_by(token: form.token) if form.token.present?
+      return existing if existing
+
       customer = Customer.find_by(id: form.customer_id)
       raise Error, I18n.t(:error_estimate_needs_customer) unless customer
 
@@ -143,7 +147,7 @@ module RedmineQboBilling
       bank_account = settings[form.check? ? 'refund_check_account_id' : 'refund_card_account_id'].presence || gateway.account_id('Bank')
       raise Error, I18n.t(:error_refund_no_bank_account) unless bank_account
 
-      record = QboRefund.create!(customer_id: customer.id, estimate_id: estimate&.id, estimate_number: estimate&.doc_number,
+      record = QboRefund.create!(token: form.token.presence, customer_id: customer.id, estimate_id: estimate&.id, estimate_number: estimate&.doc_number,
                                  user: user, txn_date: form.txn_date_value, method: form.method,
                                  check_number: form.check? ? form.check_number : nil, reason: form.reason,
                                  parts_amount: parts, fee_rate: rate, fee_amount: fee_amount, credit_amount: credit,
@@ -167,6 +171,9 @@ module RedmineQboBilling
       warnings << email_customer(record, customer, gateway) if form.email_customer?
       record.update!(status: 'done', message: warnings.compact.join("\n").presence)
       record
+    rescue ActiveRecord::RecordNotUnique
+      # Sent twice at the same moment: the other one makes it
+      QboRefund.find_by!(token: form.token)
     end
 
     # The canceled order's estimate, which must be the customer's

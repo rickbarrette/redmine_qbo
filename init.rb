@@ -25,7 +25,8 @@ Redmine::Plugin.register :redmine_qbo do
   Issue.safe_attributes :estimate_id
   Issue.safe_attributes :invoice_id
   User.safe_attributes :employee_id
-  TimeEntry.safe_attributes :billed
+  # Billing sets it; only people who may bill can change it (e.g. to bill time again)
+  TimeEntry.safe_attributes :billed, if: ->(entry, user) { user.allowed_to?(:bill_issues, entry.project) }
   
   # Global Permissions
   # autocomplete feeds the customer pickers (issue forms, estimates, invoices, payments)

@@ -48,6 +48,7 @@
 
 <%= form_tag qbo_refunds_path, method: :post, id: 'qbo-refund-form' do %>
   <%= hidden_field_tag 'refund[customer_id]', @customer.id, id: nil %>
+  <%= hidden_field_tag 'refund[token]', @form.token, id: nil %>
   <%= hidden_field_tag 'refund[estimate_id]', @form.estimate_id, id: nil %>
   <div class="box tabular">
     <p>

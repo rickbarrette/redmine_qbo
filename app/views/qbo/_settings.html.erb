@@ -79,7 +79,7 @@
               <%= model.last_sync %>
             <% end %>
           </td>
-          <td class="buttons"><%= link_to sprite_icon('reload', l(:label_sync)), row[:sync_path] ? qbo_sync_link.call(row[:sync_path]) : qbo_sync_entity_path(entity: model.name), class: 'icon icon-reload' %></td>
+          <td class="buttons"><%= link_to sprite_icon('reload', l(:label_sync)), row[:sync_path] ? qbo_sync_link.call(row[:sync_path]) : qbo_sync_entity_path(entity: model.name), method: :post, class: 'icon icon-reload' %></td>
         </tr>
       <% end %>
     </tbody>
@@ -92,8 +92,8 @@
 
   <p class="qbo-sync-all">
     <strong><%= t(:label_last_sync) %> (QBO):</strong> <%= Qbo.exists? ? Qbo.last_sync : l(:label_never_synced) %>
-    <%= link_to sprite_icon('reload', l(:label_sync_changes)), qbo_sync_path, class: 'button icon icon-reload' %>
-    <%= link_to sprite_icon('reload', l(:label_full_sync)), qbo_sync_path(full_sync: true), class: 'button icon icon-reload' %>
+    <%= link_to sprite_icon('reload', l(:label_sync_changes)), qbo_sync_path, method: :post, class: 'button icon icon-reload' %>
+    <%= link_to sprite_icon('reload', l(:label_full_sync)), qbo_sync_path(full_sync: true), method: :post, class: 'button icon icon-reload' %>
   </p>
   <em class="info"><%= l(:text_qbo_sync_info) %></em>
 

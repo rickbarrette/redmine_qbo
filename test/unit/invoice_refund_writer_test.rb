@@ -219,4 +219,22 @@ class InvoiceRefundWriterTest < ActiveSupport::TestCase
     document = RedmineQboBilling::RefundPdf.new(record)
     assert document.render.start_with?('%PDF')
   end
+
+  def test_the_same_page_sent_twice_makes_one_refund
+    form = invoice_refund_form
+    form.token = 'page-2'
+    first = refund(form)
+    assert_equal first, refund(form)
+    assert_equal 1, @gateway.receipts.size
+  end
+
+  def test_a_refund_being_made_by_another_request_is_not_made_again
+    form = invoice_refund_form
+    form.token = 'page-3'
+    other = refund(form)
+    other.update!(status: 'incomplete', purchase_id: nil)
+    QboRefund.stubs(:find_by).returns(nil).then.returns(other)
+    assert_equal other, refund(form)
+    assert_equal 1, @gateway.receipts.size
+  end
 end

@@ -30,7 +30,7 @@ class QboController < ApplicationController
     redirect_to QboOauthService.authorization_url(callback_url: callback_url, state: state), allow_other_host: true
   end
 
-  # Handles the OAuth callback from QuickBooks. Exchanges the authorization code for access and refresh tokens, saves the connection details, and redirects to the sync page with a success notice. If any error occurs during the process, logs the error and redirects back to the plugin settings page with an error message.
+  # Handles the OAuth callback from QuickBooks. Exchanges the authorization code for access and refresh tokens, saves the connection details, starts a sync, and redirects to the plugin settings page with a success notice. If any error occurs during the process, logs the error and redirects back to the plugin settings page with an error message.
   def oauth_callback
     # Only accept a callback for a connection this admin started (prevents swapping in another QBO company)
     expected_state = session.delete(OAUTH_STATE_SESSION_KEY).to_s
@@ -41,7 +41,8 @@ class QboController < ApplicationController
 
     QboOauthService.exchange!(code: params[:code], callback_url: callback_url, realm_id: params[:realmId])
 
-    redirect_to qbo_sync_path, flash: { notice: I18n.t(:label_connected) }
+    QboSyncDispatcher.sync!(full_sync: false)
+    redirect_to plugin_settings_path(:redmine_qbo), flash: { notice: I18n.t(:label_connected) }
 
   rescue QboRouterClient::Refused => e
     log "OAuth refused by the QuickBooks router: #{e.message}"
@@ -68,14 +69,17 @@ class QboController < ApplicationController
 
     BillIssueTimeJob.perform_later(issue.id) if employee
 
-    messages = { notice: "#{I18n.t(:label_billing_enqueued)} #{issue.customer.name}" }
+    unmatched = employee ? BillIssueTimeJob.unmatched_activities(issue) : []
+    messages = { notice: ERB::Util.h("#{I18n.t(:label_billing_enqueued)} #{issue.customer.name}") }
     if !employee && issue.time_entries.where(billed: [false, nil]).exists?
       messages[:warning] = I18n.t(:notice_billing_time_left_no_employee)
+    elsif unmatched.any?
+      messages[:warning] = ERB::Util.h(I18n.t(:notice_billing_time_left_no_item, activities: unmatched.join(', ')))
     end
     redirect_to issue, flash: messages
 
   rescue StandardError => e
-    redirect_to issue || root_path, flash: { error: e.message }
+    redirect_to issue || root_path, flash: { error: ERB::Util.h(e.message) }
   end
 
   # Manual sync endpoint to trigger synchronization of QuickBooks entities
@@ -103,9 +107,13 @@ class QboController < ApplicationController
     QboWebhookProcessor.process!(request: request)
     head :ok
 
-  rescue StandardError => e
-    log "Webhook failure: #{e.message}"
+  rescue QboWebhookProcessor::InvalidSignature => e
+    log "Webhook refused: #{e.message}"
     head :unauthorized
+  rescue StandardError => e
+    # Not Intuit's fault: an error status has it send the webhook again
+    Rails.logger.error "[QboController] Webhook failure: #{e.class}: #{e.message}"
+    head :internal_server_error
   end
 
   private

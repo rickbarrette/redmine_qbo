@@ -215,16 +215,16 @@ class DocumentPdfsTest < Redmine::IntegrationTest
 
   def test_syncs_are_admin_only
     login
-    get '/estimates/sync'
+    post '/estimates/sync'
     assert_response :forbidden
-    get '/invoices/sync'
+    post '/invoices/sync'
     assert_response :forbidden
     reset!
     log_user('admin', 'admin')
     Estimate.expects(:sync)
     Invoice.expects(:sync)
-    get '/estimates/sync'
-    get '/invoices/sync'
+    post '/estimates/sync'
+    post '/invoices/sync'
   end
 
   def test_invoice_pdf_timeout_is_not_reported_as_not_found

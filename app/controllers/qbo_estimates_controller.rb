@@ -42,7 +42,7 @@ class QboEstimatesController < ApplicationController
     end
     load_customer_drafts('estimate', @form.customer_id)
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -74,7 +74,7 @@ class QboEstimatesController < ApplicationController
       @form.locked ||= :read_only
     end
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -107,7 +107,7 @@ class QboEstimatesController < ApplicationController
     flash[:notice] = l(:notice_source_notes_saved)
     redirect_to edit_qbo_estimate_path(params[:id])
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_to edit_qbo_estimate_path(params[:id])
   end
 
@@ -150,7 +150,7 @@ class QboEstimatesController < ApplicationController
                                                  stamps: RedmineQboBilling::PartsSheetPdf.hook_stamps(form))
     send_data sheet.render, filename: sheet.filename, type: 'application/pdf', disposition: :inline
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -158,20 +158,20 @@ class QboEstimatesController < ApplicationController
   # estimates to follow up (back_url)
   def update_status
     saved = RedmineQboBilling::EstimateWriter.set_status(params[:id], params[:status].to_s, user: User.current)
-    flash[:notice] = l(:notice_estimate_status_changed, number: saved.doc_number, status: saved.txn_status)
+    flash[:notice] = ERB::Util.h(l(:notice_estimate_status_changed, number: saved.doc_number, status: saved.txn_status))
     redirect_back_or_default edit_qbo_estimate_path(params[:id])
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default edit_qbo_estimate_path(params[:id])
   end
 
   # Emails an estimate that's already saved (e.g. resending it)
   def send_email
     sent = RedmineQboBilling::EstimateWriter.send_email(params[:id], params[:email])
-    flash[:notice] = l(:notice_estimate_sent, number: sent.doc_number, email: sent.bill_email&.address || params[:email])
+    flash[:notice] = ERB::Util.h(l(:notice_estimate_sent, number: sent.doc_number, email: sent.bill_email&.address || params[:email]))
     redirect_to edit_qbo_estimate_path(params[:id])
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_to edit_qbo_estimate_path(params[:id])
   end
 
@@ -194,7 +194,7 @@ class QboEstimatesController < ApplicationController
       accepted = RedmineQboBilling::EstimateWriter.accept(@estimate.id, user: User.current)
       flash[:notice] = l(:notice_estimate_issues_created, count: created.size)
       flash[:notice] += " #{l(:notice_estimate_accepted, number: @estimate.doc_number)}" if accepted.accepted?
-      flash[:warning] = l(:warning_estimate_not_accepted, number: @estimate.doc_number, message: accepted.message) if accepted.failed?
+      flash[:warning] = ERB::Util.h(l(:warning_estimate_not_accepted, number: @estimate.doc_number, message: accepted.message)) if accepted.failed?
       redirect_to @return_path
     else
       # Rebuild the fields so the form keeps what was entered
@@ -315,7 +315,7 @@ class QboEstimatesController < ApplicationController
                                                       values: parent_custom_field_values)
     @rows ||= {}
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -406,7 +406,7 @@ class QboEstimatesController < ApplicationController
     @form.customer_memo = template.customer_memo if template.customer_memo.present?
     @form.private_note = template.private_note if template.private_note.present?
     missing = template.missing_items
-    flash.now[:warning] = l(:text_qbo_template_missing_items, items: missing.join(', ')) if missing.any?
+    flash.now[:warning] = ERB::Util.h(l(:text_qbo_template_missing_items, items: missing.join(', '))) if missing.any?
   end
 
   # The estimate is in QuickBooks either way, so a note that can't be kept only logs
@@ -448,10 +448,10 @@ class QboEstimatesController < ApplicationController
         sent = RedmineQboBilling::EstimateWriter.send_email(saved.id, @form.email)
         notice = l(:notice_estimate_saved_and_sent, number: sent.doc_number, email: sent.bill_email&.address || @form.email)
       rescue *QBO_ERRORS => e
-        flash[:error] = l(:error_estimate_saved_not_sent, message: qbo_message(e))
+        flash[:error] = ERB::Util.h(l(:error_estimate_saved_not_sent, message: qbo_message(e)))
       end
     end
-    flash[:notice] = notice
+    flash[:notice] = ERB::Util.h(notice)
     redirect_to edit_qbo_estimate_path(saved.id)
   end
 

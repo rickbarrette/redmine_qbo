@@ -111,4 +111,12 @@ class QboConnectionTest < ActiveSupport::TestCase
     assert_equal [replaced.id], Qbo.pluck(:id)
     assert_equal '999', replaced.realm_id
   end
+
+  def test_a_token_refreshed_by_another_process_is_not_refreshed_again
+    record = connection
+    Qbo.where(id: record.id).update_all(oauth2_access_token: 'theirs')
+    OAuth2::AccessToken.any_instance.expects(:refresh!).never
+    record.refresh_token!
+    assert_equal 'theirs', record.oauth2_access_token
+  end
 end

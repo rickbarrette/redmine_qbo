@@ -36,7 +36,7 @@ class QboInvoicesController < ApplicationController
       end
     load_customer_drafts('invoice', @form.customer_id)
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -62,7 +62,7 @@ class QboInvoicesController < ApplicationController
     @form = RedmineQboBilling::InvoiceWriter.load(params[:id])
     unlock_form if unlock?
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -84,10 +84,10 @@ class QboInvoicesController < ApplicationController
   # Emails an invoice that's already saved (e.g. resending it)
   def send_email
     sent = RedmineQboBilling::InvoiceWriter.send_email(params[:id], params[:email])
-    flash[:notice] = l(:notice_invoice_sent, number: sent.doc_number, email: sent.bill_email&.address || params[:email])
+    flash[:notice] = ERB::Util.h(l(:notice_invoice_sent, number: sent.doc_number, email: sent.bill_email&.address || params[:email]))
     redirect_to edit_qbo_invoice_path(params[:id])
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_to edit_qbo_invoice_path(params[:id])
   end
 
@@ -96,9 +96,9 @@ class QboInvoicesController < ApplicationController
     return deny_access unless RedmineQboBilling.invoice_voider?
 
     voided = RedmineQboBilling::InvoiceWriter.void(params[:id])
-    flash[:notice] = l(:notice_invoice_voided, number: voided.doc_number)
+    flash[:notice] = ERB::Util.h(l(:notice_invoice_voided, number: voided.doc_number))
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
   ensure
     redirect_to edit_qbo_invoice_path(params[:id]) unless performed?
   end
@@ -157,10 +157,10 @@ class QboInvoicesController < ApplicationController
         sent = RedmineQboBilling::InvoiceWriter.send_email(saved.id, @form.email)
         notice = l(:notice_invoice_saved_and_sent, number: sent.doc_number, email: sent.bill_email&.address || @form.email)
       rescue *QBO_ERRORS => e
-        flash[:error] = l(:error_estimate_saved_not_sent, message: qbo_message(e))
+        flash[:error] = ERB::Util.h(l(:error_estimate_saved_not_sent, message: qbo_message(e)))
       end
     end
-    flash[:notice] = notice
+    flash[:notice] = ERB::Util.h(notice)
     redirect_to edit_qbo_invoice_path(saved.id)
   end
 

@@ -87,6 +87,8 @@ en:
   label_year: "Year"
   notice_billing_error_no_customer: "Cannot bill without an assigned customer."
   notice_billing_error_no_employee: "Cannot bill without an assigned employee."
+  notice_billing_time_left_no_item: "Some of the issue's time won't be billed, because QuickBooks has no product/service named like its activity: %{activities}. It stays unbilled; bill it again once there is one."
+  text_refund_in_progress: "This refund was already sent and isn't finished. Check it in QuickBooks before trying again."
   notice_billing_time_left_no_employee: "The issue's time wasn't billed: its assignee isn't linked to a QuickBooks employee."
   notice_billing_error_no_qbo: "Cannot bill without a QuickBooks connection. Please connect to QuickBooks and try again."
   text_qbo_not_connected: "QuickBooks isn't connected. Customers, estimates, invoices and billing don't work until it is."

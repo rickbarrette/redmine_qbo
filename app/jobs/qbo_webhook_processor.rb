@@ -10,13 +10,15 @@
 
 class QboWebhookProcessor
 
+  class InvalidSignature < StandardError; end
+
   # Processes the incoming QuickBooks webhook request by validating the signature and enqueuing a background job to handle the webhook payload. Raises an error if the signature is invalid.
   def self.process!(request:)
     body = request.raw_post
     signature = request.headers['intuit-signature']
     secret = RedmineQbo.webhook_token_secret
 
-    raise "Invalid signature" unless valid_signature?(body, signature, secret)
+    raise InvalidSignature, "Invalid signature" unless valid_signature?(body, signature, secret)
 
     WebhookProcessJob.perform_later(body)
   end

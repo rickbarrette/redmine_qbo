@@ -93,13 +93,21 @@ module RedmineQboBilling
       payment.payment_ref_number = nil if form.reference.blank?
       payment.private_note = nil if form.memo.blank?
 
-      saved = with_service('Payment') { |service| service.create(payment) }
+      # Sent twice (a double click, or again after a timeout), it's one payment. What it's applied to isn't in the id:
+      # the first one going through changes what's open.
+      options = form.token.present? ? [payment_request_id(form, amount)] : []
+      saved = with_service('Payment') { |service| service.create(payment, *options) }
       raise Error, I18n.t(:error_payment_not_saved) unless saved
 
       # Invoice balances changed: update the local invoices, and cache the payment for reports
       applied.each { |invoice_id, _| sync_invoice(invoice_id) }
       sync_payment(saved.id)
       saved
+    end
+
+    def payment_request_id(form, amount)
+      RedmineQbo::RequestId.options('payment', form.token, form.customer_id, form.txn_date, form.payment_method_id,
+                                    form.reference, amount.to_s('F'), form.deposit?, form.memo, form.invoice_ids.sort)
     end
 
     # A saved payment on the Edit payment page

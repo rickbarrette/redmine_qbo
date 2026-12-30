@@ -19,7 +19,7 @@ Check that:
 * it's **assigned** to someone who is linked to a QuickBooks employee (an administrator sets this on the user's page; with **Keep employees in step with users** on, new users are linked for you),
 * the time's **activity** has the same name as a QuickBooks product/service, such as *Labor*.
 
-Then click **Bill Now** on the work order.
+Then click **Bill Now** on the work order. It tells you when an activity has no matching product/service. To find such time on every work order, open **Spent time** and filter by **Billed: no**.
 
 ## "The estimate was changed in QuickBooks"
 

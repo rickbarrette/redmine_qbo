@@ -22,6 +22,9 @@ module RedmineQbo
     # === Activity: estimates, invoices and payments, for users who may see them ===
     Redmine::Activity::Fetcher.prepend RedmineQbo::Patches::ActivityFetcherPatch
 
+    # === Search: no Customers for people who can't view them ===
+    Redmine::Search.singleton_class.prepend RedmineQbo::Patches::SearchTypesPatch
+
     # === Controllers ===
     RedmineQbo::Patches::IssuesControllerPatch.apply
     RedmineQbo::Patches::AttachmentsControllerPatch.apply

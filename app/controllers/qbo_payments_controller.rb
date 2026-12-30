@@ -33,12 +33,13 @@ class QboPaymentsController < ApplicationController
   rescue *QBO_ERRORS => e
     @payments = []
     @totals = RedmineQboBilling::PaymentWriter.payment_totals([])
-    flash.now[:error] = qbo_message(e)
+    flash.now[:error] = ERB::Util.h(qbo_message(e))
   end
 
   def new
     customer = Customer.find_by(id: params[:customer_id]) if params[:customer_id].present?
     @form = RedmineQboBilling::PaymentWriter.new_form(customer: customer, user: User.current)
+    @form.token = SecureRandom.hex(16)
     load_choices
   end
 
@@ -50,6 +51,8 @@ class QboPaymentsController < ApplicationController
     flash[:notice] = l(:notice_payment_saved, amount: view_context.number_to_currency(payment.total))
     redirect_to qbo_payment_path(payment.id)
   rescue *QBO_ERRORS => e
+    # Refused: nothing was saved, so the next try is a new request. After a timeout it's the same one.
+    @form.token = SecureRandom.hex(16) if e.is_a?(Quickbooks::IntuitRequestException) && !QboErrorHandling.busy?(e)
     logger.warn "[RedmineQboBilling] #{e.class}: #{qbo_message(e)}"
     @form.errors.add(:base, qbo_message(e))
     show_form
@@ -59,7 +62,7 @@ class QboPaymentsController < ApplicationController
     @form = RedmineQboBilling::PaymentWriter.load_form(params[:id])
     load_choices
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -84,7 +87,7 @@ class QboPaymentsController < ApplicationController
     @payment = RedmineQboBilling::PaymentWriter.load(params[:id])
     @customer = Customer.find_by(id: @payment.customer_ref&.value)
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_back_or_default home_path
   end
 
@@ -93,7 +96,7 @@ class QboPaymentsController < ApplicationController
     data = RedmineQboBilling::PaymentWriter.pdf(params[:id])
     send_data data, type: 'application/pdf', disposition: 'inline', filename: "payment-#{params[:id].to_i}.pdf"
   rescue *QBO_ERRORS => e
-    flash[:error] = qbo_message(e)
+    flash[:error] = ERB::Util.h(qbo_message(e))
     redirect_to qbo_payment_path(params[:id])
   end
 
@@ -121,7 +124,7 @@ class QboPaymentsController < ApplicationController
     @open_invoices = customer ? RedmineQboBilling::PaymentWriter.open_invoices(customer, payment: payment) : []
   rescue *QBO_ERRORS => e
     @open_invoices = []
-    flash.now[:error] = qbo_message(e)
+    flash.now[:error] = ERB::Util.h(qbo_message(e))
   end
 
   def show_form

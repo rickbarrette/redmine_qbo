@@ -63,7 +63,7 @@ class CustomersController < ApplicationController
     log "Failed to create customer: #{e.message}"
     respond_to do |format|
       format.html do
-        flash[:error] = e.message
+        flash[:error] = ERB::Util.h(e.message)
         redirect_to new_customer_path
       end
       format.json { render json: { errors: [e.message] }, status: :internal_server_error }
@@ -75,7 +75,7 @@ class CustomersController < ApplicationController
     return render_404 unless @customer
   rescue => e
     log "Failed to edit customer"
-    flash[:error] = e.message
+    flash[:error] = ERB::Util.h(e.message)
     render_404
   end
 
@@ -111,7 +111,7 @@ class CustomersController < ApplicationController
 
     @customer_pages = Paginator.new @customer_count, per_page_option, params['page']
     @customers = scope.limit(@customer_pages.per_page).offset(@customer_pages.offset).to_a
-    @issue_counts = Issue.where(customer_id: @customers.map(&:id)).group(:customer_id).count
+    @issue_counts = Issue.visible.where(customer_id: @customers.map(&:id)).group(:customer_id).count
   end
 
   def new
@@ -137,31 +137,31 @@ class CustomersController < ApplicationController
     @customer = Customer.find_by_id(params[:id])
     return render_404 unless @customer
 
-    @open_issues = @customer.issues
+    @open_issues = @customer.issues.visible
       .joins(:status)
       .includes(:status, :project, :tracker, :priority)
       .where(issue_statuses: { is_closed: false })
       .order(id: :desc)
 
-    @closed_issues = @customer.issues
+    @closed_issues = @customer.issues.visible
       .joins(:status)
       .includes(:status, :project, :tracker, :priority)
       .where(issue_statuses: { is_closed: true })
       .order(id: :desc)
 
-    @hours = TimeEntry
+    @hours = TimeEntry.visible
       .joins(:issue)
       .where(issues: { id: @open_issues.select(:id) })
       .sum(:hours)
 
-    @closed_hours = TimeEntry
+    @closed_hours = TimeEntry.visible
       .joins(:issue)
       .where(issues: { id: @closed_issues.select(:id) })
       .sum(:hours)
 
   rescue => e
     Rails.logger.error "Failed to load customer ##{params[:id]}: #{e.message}\n#{e.backtrace.join("\n")}"
-    flash[:error] = e.message
+    flash[:error] = ERB::Util.h(e.message)
     render_404
   end
 
@@ -182,7 +182,7 @@ class CustomersController < ApplicationController
     end
   rescue => e
     log "Failed to update customer: #{e.message}"
-    flash[:error] = e.message
+    flash[:error] = ERB::Util.h(e.message)
     redirect_to edit_customer_path
   end
 

@@ -108,7 +108,7 @@ class QboPaymentsAndDraftsControllerTest < Redmine::IntegrationTest
 
   def test_payment_sync_is_admin_only
     login_with(:receive_payments)
-    get '/qbo_payments/sync'
+    post '/qbo_payments/sync'
     assert_response :forbidden
   end
 

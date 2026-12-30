@@ -48,7 +48,13 @@ module QboFakeServiceHelper
       nil
     end
 
-    def create(doc)
+    # The requestid each create was sent with (nil without one)
+    def request_ids
+      @request_ids ||= []
+    end
+
+    def create(doc, options = {})
+      request_ids << options.dig(:query, :requestid)
       if Array(taken_names).include?(doc.try(:display_name))
         error = Quickbooks::IntuitRequestException.new("Duplicate Name Exists Error:\n\tThe name supplied already exists. : Id=1")
         error.code = '6240'

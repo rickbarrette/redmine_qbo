@@ -208,6 +208,10 @@ module RedmineQboBilling
     # Makes the refund receipt; returns the QboRefund (done, or incomplete with why in its message). Raises
     # Error, before anything is made in QuickBooks, when the refund can't be made as asked.
     def refund!(form, user: User.current, gateway: RefundGateway.new)
+      # The page sent twice: the refund it already made (or is making)
+      existing = QboRefund.find_by(token: form.token) if form.token.present?
+      return existing if existing
+
       customer = Customer.find_by(id: form.customer_id)
       raise Error, I18n.t(:error_estimate_needs_customer) unless customer
 
@@ -227,7 +231,7 @@ module RedmineQboBilling
       raise Error, I18n.t(:error_refund_no_bank_account) unless bank_account
 
       paid = BigDecimal(remote.total.to_s) - BigDecimal(remote.balance.to_s.presence || '0')
-      record = QboRefund.create!(kind: 'invoice', customer_id: customer.id, invoice_id: remote.id,
+      record = QboRefund.create!(token: form.token.presence, kind: 'invoice', customer_id: customer.id, invoice_id: remote.id,
                                  invoice_number: remote.doc_number.to_s, user: user, txn_date: form.txn_date_value,
                                  method: form.method, check_number: form.check? ? form.check_number : nil,
                                  reason: form.reason, lines_amount: plan.lines_amount, discount_amount: plan.discount,
@@ -252,6 +256,8 @@ module RedmineQboBilling
       warnings << RefundWriter.email_customer(record, customer, gateway) if form.email_customer?
       record.update!(status: 'done', message: warnings.compact.join("\n").presence)
       record
+    rescue ActiveRecord::RecordNotUnique
+      QboRefund.find_by!(token: form.token)
     end
 
     def refunded_lines(plan)

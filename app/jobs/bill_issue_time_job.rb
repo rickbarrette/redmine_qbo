@@ -12,6 +12,19 @@ class BillIssueTimeJob < ActiveJob::Base
   queue_as :default
   retry_on StandardError, wait: 5.minutes, attempts: 5
 
+  # The activities of the issue's unbilled time that have no product/service of the same name (in Redmine's copy of
+  # QuickBooks' list), for a warning when it's billed
+  def self.unmatched_activities(issue)
+    names = issue.time_entries.where(billed: [false, nil]).where('hours > 0').includes(:activity).filter_map { |e| e.activity&.name }.uniq
+    return [] if names.empty?
+
+    known = Item.where(name: names).pluck(:name).map(&:downcase)
+    names.reject { |name| known.include?(name.downcase) }
+  end
+
+  # Time whose activity has no QuickBooks product/service isn't billed: it stays unbilled, so it's sent by the next
+  # billing once the product/service exists.
+  #
   # Perform billing of unbilled time entries for a given issue by creating corresponding TimeActivity records in QuickBooks Online, and then marking those entries as billed in Redmine. This job is typically triggered after an invoice is created or updated to ensure all relevant time is captured for billing.
   def perform(issue_id)
     issue = Issue.find(issue_id)
@@ -27,13 +40,16 @@ class BillIssueTimeJob < ActiveJob::Base
       return if totals.blank?
       log "Aggregated hours for billing: #{totals.inspect}"
 
-      # Activities already sent to QBO (or deliberately skipped) in this run. If QBO fails part way, or the
+      # What identifies each activity's time to QuickBooks, so a retry after a lost answer isn't billed twice
+      request_ids = request_ids(issue, unbilled_entries)
+
+      # Activities already sent to QBO (or with no hours to bill) in this run. If QBO fails part way, or the
       # token refresh re-runs the block, finished activities are not sent again.
       done = []
       begin
         qbo = QboConnectionService.current!
         qbo.perform_authenticated_request do |access_token|
-          create_time_activities(issue, totals, access_token, qbo, done)
+          create_time_activities(issue, totals, access_token, qbo, done, request_ids)
         end
       rescue => e
         failure = e
@@ -63,9 +79,18 @@ class BillIssueTimeJob < ActiveJob::Base
            .compact
   end
 
+  # { activity name => create options with a requestid }. The ids are the same for the same unchanged entries on the
+  # same day, so a retry repeats them. An entry edited since (e.g. set back to unbilled to bill it again) gets a new one.
+  def request_ids(issue, entries)
+    entries.group_by { |e| e.activity&.name }.transform_values do |rows|
+      RedmineQbo::RequestId.options('time', Date.today, issue.id, issue.customer_id,
+                                    rows.sort_by(&:id).map { |e| [e.id, e.hours, e.updated_on.to_i] })
+    end
+  end
+
   # Create TimeActivity records in QBO for each activity type with the appropriate hours and link them to the issue's assigned employee and customer
-  # Adds each activity name to done once it has been created in QBO (or skipped because it can't be billed).
-  def create_time_activities(issue, totals, access_token, qbo, done)
+  # Adds each activity name to done once it has been created in QBO (or has no hours to bill).
+  def create_time_activities(issue, totals, access_token, qbo, done, request_ids)
     log "Creating TimeActivity records in QBO for issue ##{issue.id}"
    
     time_service = Quickbooks::Service::TimeActivity.new( company_id: qbo.realm_id,  access_token: access_token)
@@ -74,16 +99,15 @@ class BillIssueTimeJob < ActiveJob::Base
     totals.each do |activity_name, hours_float|
       next if done.include?(activity_name)
 
-      # Not billable: skipped, and marked billed as before
-      if activity_name.blank? || hours_float.to_f <= 0
+      # Nothing to bill
+      if hours_float.to_f <= 0
         done << activity_name
         next
       end
 
-      item = find_item(item_service, activity_name)
+      item = activity_name.present? && find_item(item_service, activity_name)
       unless item
-        log "No QBO item named #{activity_name.inspect}; skipping"
-        done << activity_name
+        Rails.logger.warn "[BillIssueTimeJob] Issue ##{issue.id}: #{hours_float} hours not billed, no QuickBooks product/service named #{activity_name.inspect}"
         next
       end
 
@@ -103,7 +127,7 @@ class BillIssueTimeJob < ActiveJob::Base
 
       log "Creating TimeActivity for #{activity_name} (#{hours}h #{minutes}m)"
 
-      time_service.create(time_entry)
+      time_service.create(time_entry, request_ids[activity_name])
       done << activity_name
     end
   end

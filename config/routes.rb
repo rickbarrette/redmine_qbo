@@ -12,13 +12,13 @@
 get 'qbo/authenticate', to: 'qbo#authenticate'
 get 'qbo/oauth_callback', to: 'qbo#oauth_callback'
 
-#manual sync
-get 'qbo/sync', to: 'qbo#sync'
+#manual sync (POST: a link or an image on another page can't start one)
+post 'qbo/sync', to: 'qbo#sync'
 # one type from the settings page's Synchronization table, e.g. a companion plugin's (see QboBaseModel.qbo_sync)
-get 'qbo/sync/:entity', to: 'qbo#sync_entity', as: :qbo_sync_entity, constraints: { entity: /[A-Z][A-Za-z0-9]*/ }
-get 'invoices/sync', to: 'invoices#sync'
-get 'estimates/sync', to: 'estimates#sync'
-get 'employees/sync', to: 'employees#sync'
+post 'qbo/sync/:entity', to: 'qbo#sync_entity', as: :qbo_sync_entity, constraints: { entity: /[A-Z][A-Za-z0-9]*/ }
+post 'invoices/sync', to: 'invoices#sync'
+post 'estimates/sync', to: 'estimates#sync'
+post 'employees/sync', to: 'employees#sync'
 post 'employees/check_users', to: 'employees#check_users', as: :employees_check_users
 
 #webhook
@@ -37,12 +37,12 @@ post 'bill/:id', to: 'qbo#bill', as: :bill
 
 #customer issue view
 get 'customers/view/:token', to: 'customers#view', as: :view
-get 'customers/share/:id', to: 'customers#share', as: :share
+post 'customers/share/:id', to: 'customers#share', as: :share
 
 resources :customers, except: [:destroy] do
   collection do
     get :autocomplete
-    get :sync
+    post :sync
   end
 end
 
@@ -99,7 +99,7 @@ resources :qbo_payments, only: [:index, :new, :create, :show, :edit, :update] do
     get :pdf
   end
   collection do
-    get :sync
+    post :sync
     get :open_invoices
   end
 end
@@ -108,7 +108,7 @@ end
 resources :items do
   collection do
     get :autocomplete
-    get :sync
+    post :sync
   end
 end
 
@@ -116,7 +116,7 @@ end
 resources :accounts, only: [:index] do
   collection do
     patch :set_default
-    get :sync
+    post :sync
   end
 end
 

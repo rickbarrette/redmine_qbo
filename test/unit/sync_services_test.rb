@@ -342,4 +342,34 @@ class SyncServicesTest < ActiveSupport::TestCase
     assert_equal 598, Issue.find(1).estimate_id
     assert Estimate.exists?(598)
   end
+
+  def test_full_sync_keeps_records_quickbooks_still_has
+    local_payment(801)
+    local_payment(802)
+    # Missed by the pages, but found when asked for by id
+    @fake.query_results = { 'Id IN' => [remote_payment(802)], 'Payment' => [remote_payment(801)] }
+    PaymentSyncService.new.sync(full_sync: true)
+    assert Payment.exists?(802)
+    assert_includes @fake.queries.last, "Id IN ('802')"
+  end
+
+  def test_incremental_sync_starts_from_the_last_complete_sync
+    QboSyncMark.delete_all
+    @fake.query_results = { 'Customer' => [remote_customer(9101, 'Jane')] }
+    travel_to(Time.utc(2026, 11, 20, 12)) { CustomerSyncService.new.sync }
+    # A webhook updating one customer doesn't move it
+    Customer.where(id: 9101).update_all(updated_at: Time.utc(2026, 11, 25))
+    CustomerSyncService.new.sync
+    assert_includes @fake.queries.last, "LastUpdatedTime > '2026-11-20T11:55:00Z'"
+  end
+
+  def test_a_failed_record_is_read_again_by_the_next_sync
+    QboSyncMark.delete_all
+    before = Time.utc(2026, 11, 1)
+    QboSyncMark.create!(entity: 'Customer', synced_to: before)
+    @fake.query_results = { 'Customer' => [remote_customer(9101, '')] }
+    CustomerSyncService.new.sync
+    assert_not Customer.exists?(9101)
+    assert_equal before, QboSyncMark.synced_to('Customer')
+  end
 end

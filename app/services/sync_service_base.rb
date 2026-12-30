@@ -39,6 +39,7 @@ class SyncServiceBase
     log "Starting #{full_sync ? 'full' : 'incremental'} #{@entity.name} sync with page size of: #{@page_size}"
     started = Time.current
     seen = Set.new
+    @failures = 0
     QboConnectionService.with_qbo_service(entity: @entity) do |service|
       query = build_query(full_sync)  
       service.query_in_batches(query, per_page: @page_size) do |batch|
@@ -53,7 +54,12 @@ class SyncServiceBase
     end
 
     prune_missing(seen, started) if full_sync && self.class.prune_on_full_sync?
-    log "#{@entity.name} sync complete"
+    if @failures.zero?
+      QboSyncMark.completed(@entity.name, started)
+      log "#{@entity.name} sync complete"
+    else
+      Rails.logger.error "[#{@entity.name}SyncService] #{@failures} #{@entity.name} records couldn't be saved; the next sync reads them again"
+    end
   end
 
   # Sync a single entity by its QBO ID (webhook usage)
@@ -90,7 +96,8 @@ class SyncServiceBase
     if full_sync
       "SELECT * FROM #{@entity.name} ORDER BY Id"
     else
-      last_update = @entity.maximum(:updated_at) || 1.year.ago
+      # Before the first sync that kept a mark: the newest local record, as it was
+      last_update = QboSyncMark.synced_to(@entity.name) || @entity.maximum(:updated_at) || 1.year.ago
 
       <<~SQL.squish
         SELECT * FROM #{@entity.name}
@@ -219,10 +226,29 @@ class SyncServiceBase
 
     candidates = @entity.where(updated_at: ...started).or(@entity.where(updated_at: nil)).pluck(:id)
     missing = candidates.reject { |id| seen.include?(id) }
+    missing = confirm_missing(missing)
     return if missing.empty?
 
     missing.each_slice(500) { |ids| @entity.remove_deleted_in_qbo(ids) }
     log "Deleted #{missing.size} #{@entity.name} no longer in QuickBooks: #{missing.join(', ')}"
+  end
+
+  # The ids QuickBooks really doesn't have, asking for them by id: one missed between two pages of the sync (records
+  # deleted meanwhile shift the pages) isn't gone
+  def confirm_missing(ids)
+    ids.each_slice(100).flat_map do |slice|
+      found = QboConnectionService.with_qbo_service(entity: @entity) do |service|
+        list = slice.map { |id| "'#{id.to_i}'" }.join(', ')
+        service.query("SELECT * FROM #{@entity.name} WHERE Id IN (#{list})", per_page: 100).entries.map { |remote| remote.id.to_i }
+      end
+      slice - found
+    end
+  end
+
+  # A record that couldn't be saved
+  def failed(remote, error)
+    @failures = @failures.to_i + 1
+    Rails.logger.error "[#{@entity.name}SyncService] Failed to sync #{@entity.name} #{remote.id}: #{error.class}: #{error.message}"
   end
 
   # Log messages with the entity type for better traceability
@@ -259,9 +285,9 @@ class SyncServiceBase
       log "#{@entity.name} #{remote.id} was saved by another sync meanwhile; updating it instead"
       return persist(remote, retried: true)
     end
-    log "Failed to sync #{@entity.name} #{remote.id}: #{e.message}"
+    failed(remote, e)
   rescue => e
-    log "Failed to sync #{@entity.name} #{remote.id}: #{e.message}"
+    failed(remote, e)
   end
 
   # Maps remote attributes to local model

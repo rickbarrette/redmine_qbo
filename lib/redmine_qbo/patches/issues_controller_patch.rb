@@ -18,7 +18,7 @@ module RedmineQbo
           
           # Users with the "Share issues with customers" permission can create a customer link
           if user.allowed_to?(:share_issues_with_customers, nil, global: true)
-            links << link_to(I18n.t(:label_share), share_path(issue.id), method: :get, target: :_blank, class: 'icon icon-shared')
+            links << link_to(I18n.t(:label_share), share_path(issue.id), method: :post, target: :_blank, class: 'icon icon-shared')
           end
 
           # Append to the original watcher links

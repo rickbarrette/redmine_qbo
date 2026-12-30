@@ -17,7 +17,7 @@ module RedmineQboBilling
     include ActiveModel::Validations
 
     ATTRIBUTES = %i[customer_id estimate_id txn_date parts_amount method check_number reason
-                    close_estimate cancel_issues email_customer].freeze
+                    close_estimate cancel_issues email_customer token].freeze
 
     attr_accessor(*ATTRIBUTES)
 

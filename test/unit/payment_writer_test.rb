@@ -199,4 +199,14 @@ class PaymentWriterTest < ActiveSupport::TestCase
     @fake.pdf_body = '%PDF-1.4'
     assert_equal '%PDF-1.4', Writer.pdf(801)
   end
+
+  def test_the_same_page_sent_twice_has_the_same_request_id
+    2.times { Writer.save(form('token' => 'abc')) }
+    Writer.save(form('token' => 'abc', 'amount' => '260'))
+    Writer.save(form('token' => 'def'))
+    first, second, amount, page = @fake.request_ids
+    assert first.present?
+    assert_equal first, second
+    assert_equal 3, [first, amount, page].uniq.size
+  end
 end

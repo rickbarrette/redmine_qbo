@@ -17,7 +17,7 @@
     <%= link_to sprite_icon('copy', l(:label_qbo_estimate_templates)), qbo_estimate_templates_path, class: 'icon icon-copy' %>
   <% end %>
   <% if User.current.admin? %>
-    <%= link_to sprite_icon('reload', l(:label_sync)), qbo_sync_path, class: 'icon icon-reload' %>
+    <%= link_to sprite_icon('reload', l(:label_sync)), qbo_sync_path, method: :post, class: 'icon icon-reload' %>
   <% end %>
 </div>
 

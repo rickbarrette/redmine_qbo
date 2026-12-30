@@ -28,6 +28,7 @@
 <%= form_tag (editing ? qbo_payment_path(@form.id) : qbo_payments_path), method: (editing ? :patch : :post), id: 'qbo-payment-form',
              data: { open_invoices_url: open_invoices_qbo_payments_path, none_text: l(:label_no_open_invoices) } do %>
   <%= hidden_field_tag 'payment[sync_token]', @form.sync_token, id: nil if editing %>
+  <%= hidden_field_tag 'payment[token]', @form.token, id: nil unless editing %>
   <div class="box tabular">
     <p>
       <label for="qbo_payment_customer_name"><%= l(:label_customer) %><span class="required"> *</span></label>

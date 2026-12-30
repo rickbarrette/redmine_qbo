@@ -34,25 +34,36 @@ module QuickbooksOauth
   end
 
   # This method will attempt to refresh the access token and update the record with the new access token, refresh token and their respective expiration times.  If the refresh token expires in more than 0 seconds then we will set the refresh token expiration time to that value, otherwise we will set it to 100 days from now.
+  #
+  # The record is locked meanwhile: QuickBooks may replace the refresh token, so two processes refreshing at once could
+  # each store a different one. Whoever waited for the lock uses the token the other just got.
   def refresh_token!
     log "refresh_token!"
-    t = oauth_access_token
-    refreshed = t.refresh!
+    stale = oauth2_access_token
 
-    if refreshed.params['x_refresh_token_expires_in'].to_i > 0
-      oauth2_refresh_token_expires_at = Time.now + refreshed.params['x_refresh_token_expires_in'].to_i.seconds
-    else
-      oauth2_refresh_token_expires_at = 100.days.from_now
+    with_lock do
+      if oauth2_access_token != stale
+        log "refresh_token!: already refreshed by another process"
+        next
+      end
+
+      refreshed = oauth_access_token.refresh!
+
+      if refreshed.params['x_refresh_token_expires_in'].to_i > 0
+        oauth2_refresh_token_expires_at = Time.now + refreshed.params['x_refresh_token_expires_in'].to_i.seconds
+      else
+        oauth2_refresh_token_expires_at = 100.days.from_now
+      end
+
+      log "refresh_token!: #{oauth2_refresh_token_expires_at}"
+
+      update!(
+        oauth2_access_token: refreshed.token,
+        oauth2_access_token_expires_at: Time.at(refreshed.expires_at),
+        oauth2_refresh_token: refreshed.refresh_token,
+        oauth2_refresh_token_expires_at: oauth2_refresh_token_expires_at
+      )
     end
-
-    log "refresh_token!: #{oauth2_refresh_token_expires_at}"
-
-    update!(
-      oauth2_access_token: refreshed.token,
-      oauth2_access_token_expires_at: Time.at(refreshed.expires_at),
-      oauth2_refresh_token: refreshed.refresh_token,
-      oauth2_refresh_token_expires_at: oauth2_refresh_token_expires_at
-    )
   end
 
   # This method will return an instance of the OAuth2::Client class that is configured with the consumer key, consumer secret and the appropriate URLs for the Intuit OAuth2 service.  It will also set the sandbox mode based on the plugin settings.

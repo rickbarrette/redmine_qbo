@@ -18,7 +18,7 @@ module RedmineQboBilling
     include ActiveModel::Validations
 
     ATTRIBUTES = %i[customer_id invoice_id txn_date method check_number reason charge_fee note_issues
-                    email_customer].freeze
+                    email_customer token].freeze
     FLAGS = %i[charge_fee note_issues email_customer].freeze
 
     # One invoice line as posted: refund ticked, the quantity and the amount refunded

@@ -176,4 +176,11 @@ class RefundWriterTest < ActiveSupport::TestCase
     assert_nil record.emailed_to
     assert_match(/wasn't emailed: QuickBooks didn't send it/, record.message)
   end
+
+  def test_the_same_page_sent_twice_makes_one_refund
+    form = refund_form
+    form.token = 'page-1'
+    first = refund(form)
+    assert_no_difference('QboRefund.count') { assert_equal first, refund(form) }
+  end
 end

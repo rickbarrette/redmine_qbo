@@ -51,7 +51,7 @@ When an Issue with an assigned Customer is closed:
     
 *   Activity names are used to **dynamically match Items in QuickBooks**.
     
-*   If no matching Item exists, the activity is **skipped**.
+*   If no matching Item exists, the activity is **skipped** and its time stays unbilled, so it's billed the next time once the Item exists.
     
 *   **Labor rates** are determined by the associated QuickBooks Item.
     

@@ -221,12 +221,12 @@ class CustomersControllerTest < Redmine::IntegrationTest
 
   def test_sync_is_admin_only
     grant(:view_customers)
-    get '/customers/sync'
+    post '/customers/sync'
     assert_response :forbidden
     reset!
     log_user('admin', 'admin')
     Customer.expects(:sync)
-    get '/customers/sync'
+    post '/customers/sync'
     assert_response :redirect
   end
 
@@ -235,18 +235,18 @@ class CustomersControllerTest < Redmine::IntegrationTest
   def test_share_needs_the_permission_and_a_visible_issue
     grant(:view_customers)
     Role.find(1).remove_permission!(:share_issues_with_customers)
-    get '/customers/share/1'
+    post '/customers/share/1'
     assert_response :forbidden
 
     grant(:share_issues_with_customers)
-    get '/customers/share/1'
+    post '/customers/share/1'
     token = CustomerToken.find_by(issue_id: 1)
     assert_redirected_to "/customers/view/#{token.token}"
     Project.find(2).update_column(:is_public, false)
     Member.where(user_id: 2, project_id: 2).destroy_all
     hidden = Issue.find(4)
     assert_not hidden.visible?(User.find(2))
-    get "/customers/share/#{hidden.id}"
+    post "/customers/share/#{hidden.id}"
     assert_response :not_found
     assert_not CustomerToken.exists?(issue_id: hidden.id)
   end
@@ -267,5 +267,41 @@ class CustomersControllerTest < Redmine::IntegrationTest
     assert_response :forbidden
     get '/customers/view/not-a-token'
     assert_response :forbidden
+  end
+
+  def test_search_needs_view_customers
+    customer = local_customer(9101, 'Zebulon Customer')
+    assert_equal [customer.id], Customer.search_result_ranks_and_ids(['zebulon'], User.find(1)).keys
+    assert_empty Customer.search_result_ranks_and_ids(['zebulon'], User.anonymous)
+    get '/search', params: { q: 'zebulon', customers: '1' }
+    assert_select 'input[name=customers]', 0
+    assert_no_match(/Zebulon Customer/, response.body)
+    log_user('admin', 'admin')
+    get '/search', params: { q: 'zebulon', customers: '1' }
+    assert_select 'input[name=customers]'
+    assert_match(/Zebulon Customer/, response.body)
+  end
+
+  def test_page_shows_only_issues_the_user_can_see
+    local_customer(9101)
+    Issue.find(1).update_columns(customer_id: 9101, subject: 'Secret work', is_private: true, author_id: 1, assigned_to_id: nil)
+    Role.where(builtin: [0, 1]).each { |role| role.add_permission!(:view_customers); role.update!(issues_visibility: 'default') }
+    log_user('dlopper', 'foo')
+    get '/customers/9101'
+    assert_response :success
+    assert_no_match(/Secret work/, response.body)
+    reset!
+    log_user('admin', 'admin')
+    get '/customers/9101'
+    assert_match(/Secret work/, response.body)
+  end
+
+  def test_errors_are_shown_as_text
+    log_user('admin', 'admin')
+    Customer.any_instance.stubs(:save).raises('<img src=x onerror=alert(1)>')
+    post '/customers', params: { customer: { name: 'X' } }
+    follow_redirect!
+    assert_no_match(/<img src=x/, response.body)
+    assert_match(/&lt;img src=x/, response.body)
   end
 end

@@ -41,7 +41,7 @@ class QboAdminPagesTest < Redmine::IntegrationTest
     item(9701, 'Labor')
     jsmith
     %w[/items /items/new /items/9701 /items/9701/edit /items/sync /accounts /accounts/sync /employees/sync].each do |path|
-      get path
+      path.end_with?('/sync') ? post(path) : get(path)
       assert_response :forbidden, path
     end
     post '/items', params: { item: { name: 'Sneaky' } }
@@ -126,7 +126,7 @@ class QboAdminPagesTest < Redmine::IntegrationTest
     Employee.expects(:sync)
     Payment.expects(:sync)
     %w[/items/sync /accounts/sync /employees/sync /qbo_payments/sync].each do |path|
-      get path
+      post path
       assert_response :redirect, path
     end
   end
@@ -143,7 +143,7 @@ class QboAdminPagesTest < Redmine::IntegrationTest
     names = css_select('table.qbo-sync-table tbody td.name').map { |td| td.text.strip }
     assert_equal %w[Customers Employees Estimates Invoices Payments Items Accounts], names.first(7)
     assert_select 'table.qbo-sync-table a[href="/items"]', text: 'Items'
-    assert_select 'table.qbo-sync-table a[href="/items/sync"]'
+    assert_select 'table.qbo-sync-table a[href="/items/sync"][data-method=post]'
   end
 
   def test_plugin_settings_page_lists_other_plugins_synced_types

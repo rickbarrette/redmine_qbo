@@ -15,7 +15,7 @@ module RedmineQboBilling
     include ActiveModel::Model
     include ActiveModel::Validations
 
-    ATTRIBUTES = %i[customer_id customer_name txn_date payment_method_id reference amount deposit memo].freeze
+    ATTRIBUTES = %i[customer_id customer_name txn_date payment_method_id reference amount deposit memo token].freeze
 
     attr_accessor(*ATTRIBUTES)
     # Invoices ticked on the page: the payment goes on these (oldest first). None ticked: all open invoices.

@@ -24,9 +24,14 @@ class BillIssueTimeJobTest < ActiveSupport::TestCase
       @created = []
     end
 
-    def create(activity)
+    def request_ids
+      @request_ids ||= []
+    end
+
+    def create(activity, options = {})
       raise Quickbooks::IntuitRequestException, 'QuickBooks is down' if fail_on && activity.hours.to_i == fail_on
 
+      request_ids << options.dig(:query, :requestid)
       created << activity
       activity
     end
@@ -100,12 +105,19 @@ class BillIssueTimeJobTest < ActiveSupport::TestCase
     assert_empty @times.created
   end
 
-  def test_activity_without_a_quickbooks_item_is_skipped_but_marked_billed
+  def test_activity_without_a_quickbooks_item_stays_unbilled
     @items = FakeItemService.new({})
     Quickbooks::Service::Item.stubs(:new).returns(@items)
     entry = spend(@design, 1)
     BillIssueTimeJob.perform_now(@issue.id)
     assert_empty @times.created
+    assert_not entry.reload.billed
+
+    # Billed once QuickBooks has the product/service
+    @items = FakeItemService.new('Design' => [Quickbooks::Model::Item.new(id: '5', unit_price: BigDecimal('90'))])
+    Quickbooks::Service::Item.stubs(:new).returns(@items)
+    BillIssueTimeJob.perform_now(@issue.id)
+    assert_equal 1, @times.created.size
     assert entry.reload.billed
   end
 
@@ -129,5 +141,41 @@ class BillIssueTimeJobTest < ActiveSupport::TestCase
     spend(quoted, 1)
     BillIssueTimeJob.perform_now(@issue.id)
     assert_equal "SELECT * FROM Item WHERE Name = 'Tech\\'s time'", @items.queries.last
+  end
+
+  def test_a_retry_repeats_the_request_id
+    first = spend(@design, 1)
+    BillIssueTimeJob.perform_now(@issue.id)
+    # The answer was lost: the time is still unbilled here
+    TimeEntry.where(id: first.id).update_all(billed: false)
+    BillIssueTimeJob.perform_now(@issue.id)
+    assert_equal 2, @times.request_ids.size
+    assert_equal 1, @times.request_ids.uniq.size
+    assert_operator @times.request_ids.first.length, :<=, 50
+
+    # Set back to unbilled by someone: billed again
+    TimeEntry.where(id: first.id).update_all(billed: false, updated_on: 1.minute.from_now)
+    BillIssueTimeJob.perform_now(@issue.id)
+    assert_equal 2, @times.request_ids.uniq.size
+  end
+
+  def test_unmatched_activities
+    Item.where(name: %w[Design Development]).delete_all
+    spend(@design, 1)
+    assert_equal ['Design'], BillIssueTimeJob.unmatched_activities(@issue)
+    item = Item.new(name: 'design', description: 'Design')
+    item.id = 9790
+    item.skip_qbo_push = true
+    item.save!(validate: false)
+    assert_empty BillIssueTimeJob.unmatched_activities(@issue)
+  end
+
+  def test_only_people_who_may_bill_change_billed
+    entry = spend(@design, 1)
+    user = User.find(2)
+    Role.find(1).remove_permission!(:bill_issues)
+    assert_not entry.safe_attribute?('billed', user)
+    Role.find(1).add_permission!(:bill_issues)
+    assert entry.safe_attribute?('billed', User.find(2))
   end
 end

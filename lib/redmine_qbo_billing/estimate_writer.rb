@@ -72,7 +72,8 @@ module RedmineQboBilling
     # estimates are only ever built here. Each line is a hash of :description, :item_id, :quantity, :rate,
     # :taxable (a line with only a description is a note line). Returns the saved QuickBooks estimate.
     # custom_fields: QuickBooks custom field values by field id (see Company.custom_field_matching)
-    def create_estimate(customer:, lines:, private_note: nil, custom_fields: {}, user: nil, txn_date: Date.today)
+    def create_estimate(customer:, lines:, private_note: nil, custom_fields: {}, user: nil, txn_date: Date.today,
+                        request_id: nil)
       form = EstimateForm.new(
         customer_id: customer.id,
         customer_name: customer.name,
@@ -93,7 +94,7 @@ module RedmineQboBilling
           )
         end
       )
-      save(form, user: user)
+      save(form, user: user, request_id: request_id)
     end
 
     # A new estimate copied from an existing one: same customer, lines, discount, custom fields and messages, dated
@@ -201,7 +202,8 @@ module RedmineQboBilling
     # The sales person is the user who creates the estimate; editing keeps the original one.
     # unlock: an estimate linked to an issue may be changed (the user unlocked it, see
     # RedmineQboBilling.linked_estimate_editor?)
-    def save(form, user: User.current, unlock: false)
+    # request_id: RedmineQbo::RequestId.options for a new estimate that may be sent again (a job's retry)
+    def save(form, user: User.current, unlock: false, request_id: nil)
       customer = Customer.find_by(id: form.customer_id)
       raise Error, I18n.t(:error_estimate_needs_customer) unless customer
 
@@ -222,7 +224,7 @@ module RedmineQboBilling
         else
           estimate = Quickbooks::Model::Estimate.new
           apply(form, estimate, customer: customer, remote: nil, user: user)
-          service.create(estimate)
+          request_id ? service.create(estimate, request_id) : service.create(estimate)
         end
       end
       raise Error, I18n.t(:error_estimate_not_saved) unless saved
