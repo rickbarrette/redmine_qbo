@@ -44,3 +44,9 @@ A subject, description or note can contain placeholders that fill themselves in 
 For example, *Estimate {{estimate}} for {{customer}}*. A placeholder with no value yet (no estimate linked) stays as typed and fills in on a later save.
 
 To link any estimate or invoice by its number, type `{{estimate(1068)}}` or `{{invoice(1234)}}`. Issues created from an estimate link it this way in their description.
+
+There's no need to remember how these are written. The **Insert** button (a page with a dollar sign) in the toolbar above any formatted text box lists them:
+
+* **Estimate by number** and **Invoice by number** leave the cursor where the number goes. If you select a number first, it's used.
+* **This issue's estimate**, **invoices** and **customer** are offered in descriptions, notes and templates, where they fill in on saving.
+* On wiki pages, the menu also has the staff guide.

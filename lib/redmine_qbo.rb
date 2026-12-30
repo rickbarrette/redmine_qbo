@@ -45,6 +45,11 @@ module RedmineQbo
     # === Wiki: {{estimate(1068)}} and {{invoice(1234)}} link those documents (see DocumentMacros) ===
     RedmineQbo::DocumentMacros.register
 
+    # === Wiki toolbar: the Insert button, a menu of these macros and other plugins' (see WikiMacros) ===
+    [Redmine::WikiFormatting::CommonMark::Helper, Redmine::WikiFormatting::Textile::Helper].each do |helper|
+      helper.prepend RedmineQbo::Patches::WikiToolbarPatch
+    end
+
     # === Billing: estimates, invoices, payments, items and accounts ===
     RedmineQboBilling.setup
 

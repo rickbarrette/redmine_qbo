@@ -700,6 +700,18 @@ en:
   error_refund_invoice_not_paid: "Only an invoice that's paid in full can be refunded here. Take or refund the payment in QuickBooks."
   error_refund_step_receipt: "The refund receipt couldn't be recorded in QuickBooks: %{error}. Nothing was refunded."
 
+  # The wiki toolbar's Insert button (RedmineQbo::WikiMacros)
+  label_wiki_macros_insert: "Insert estimate, invoice, ..."
+  label_wiki_macro_estimate: "Estimate by number"
+  label_wiki_macro_invoice: "Invoice by number"
+  label_wiki_macro_issue_estimate: "This issue's estimate"
+  label_wiki_macro_issue_invoices: "This issue's invoices"
+  label_wiki_macro_issue_customer: "This issue's customer"
+  label_wiki_macro_estimate_notes: "Notes from the estimate"
+  label_wiki_macro_estimate_parts: "Parts from the estimate"
+  label_wiki_macro_doc_index: "Staff guide: list of pages"
+  label_wiki_macro_doc: "Staff guide: one page"
+
   # My page blocks: Redmine finds them by partial (app/views/my/blocks/_<name>) and labels them my.blocks.<name>
   my:
     blocks:
