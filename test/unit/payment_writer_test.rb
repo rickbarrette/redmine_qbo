@@ -209,4 +209,22 @@ class PaymentWriterTest < ActiveSupport::TestCase
     assert_equal first, second
     assert_equal 3, [first, amount, page].uniq.size
   end
+
+  # What QuickBooks answered to a page sent twice at the same moment (sandbox, 2026-12-30)
+  def too_early
+    RuntimeError.new("HTTP Error Code: 425, Msg: ")
+  end
+
+  def test_a_page_sent_twice_at_once_waits_for_the_first
+    RedmineQbo::RequestId.stubs(:sleep)
+    answers = [too_early, too_early]
+    @fake.define_singleton_method(:create) { |doc, options = {}| (error = answers.shift) ? raise(error) : super(doc, options) }
+    assert Writer.save(form('token' => 'abc')).id
+    assert_equal 1, @fake.created.size
+  end
+
+  def test_still_in_progress_keeps_the_request_id
+    assert QboErrorHandling.busy?(too_early)
+    assert_not QboErrorHandling.busy?(Quickbooks::IntuitRequestException.new('Business Validation Error'))
+  end
 end

@@ -23,7 +23,7 @@ module QboErrorHandling
                 RuntimeError].freeze
 
   def self.busy?(error)
-    BUSY_ERRORS.any? { |klass| error.is_a?(klass) }
+    BUSY_ERRORS.any? { |klass| error.is_a?(klass) } || RedmineQbo::RequestId.in_progress?(error)
   end
 
   private

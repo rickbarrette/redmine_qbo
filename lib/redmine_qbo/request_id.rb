@@ -12,7 +12,7 @@ module RedmineQbo
   # QuickBooks' requestid: a create sent again with the same id is recognised as a repeat instead of making a second
   # record, e.g. when the answer to the first was lost to a timeout. Pass what identifies the record:
   #
-  #   service.create(payment, RedmineQbo::RequestId.options('payment', form.token, form.amount))
+  #   RequestId.create(service, payment, RequestId.options('payment', form.token, form.amount))
   module RequestId
     # QuickBooks allows 50 characters
     LENGTH = 40
@@ -21,6 +21,28 @@ module RedmineQbo
 
     def for(*parts)
       Digest::SHA256.hexdigest(parts.flatten.map(&:to_s).to_json)[0, LENGTH]
+    end
+
+    # While the first request with an id is still being worked on, QuickBooks answers a repeat with 425 (Too Early),
+    # which quickbooks-ruby raises as a plain error
+    IN_PROGRESS = /HTTP Error Code: 425\b/
+    TRIES = 6
+
+    def in_progress?(error)
+      error.message.to_s.match?(IN_PROGRESS)
+    end
+
+    # Creates the record; sent twice at the same moment, the second waits for the first and returns the same record
+    def create(service, record, options)
+      tries = 0
+      begin
+        service.create(record, options)
+      rescue StandardError => e
+        raise unless in_progress?(e) && (tries += 1) < TRIES
+
+        sleep 1
+        retry
+      end
     end
 
     # The options for a quickbooks-ruby service's create

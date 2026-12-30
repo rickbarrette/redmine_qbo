@@ -95,8 +95,11 @@ module RedmineQboBilling
 
       # Sent twice (a double click, or again after a timeout), it's one payment. What it's applied to isn't in the id:
       # the first one going through changes what's open.
-      options = form.token.present? ? [payment_request_id(form, amount)] : []
-      saved = with_service('Payment') { |service| service.create(payment, *options) }
+      saved = with_service('Payment') do |service|
+        next service.create(payment) if form.token.blank?
+
+        RedmineQbo::RequestId.create(service, payment, payment_request_id(form, amount))
+      end
       raise Error, I18n.t(:error_payment_not_saved) unless saved
 
       # Invoice balances changed: update the local invoices, and cache the payment for reports
