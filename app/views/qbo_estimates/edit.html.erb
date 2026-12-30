@@ -21,6 +21,7 @@
   <%= actions_dropdown do %>
     <% if RedmineQboBilling.writer? && @form.locked != :billed %>
       <%= render 'qbo_estimates/status_links', id: @form.id, number: @form.doc_number, current: @form.txn_status %>
+      <%= render 'qbo_estimates/follow_up_link', estimate: Estimate.find_by(id: @form.id), confirm: true %>
     <% end %>
     <%= render 'qbo/send_to', document: 'estimate', id: @form.id, number: @form.doc_number, customer: Customer.find_by(id: @form.customer_id)&.name %>
     <%# Plugins add estimate actions here (e.g. redmine_qbo_calendar's Add appointment, redmine_qbo_labels' Print label) %>

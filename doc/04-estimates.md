@@ -121,7 +121,11 @@ When follow-ups are turned on, a pending estimate that's coming up on 30 days ol
 
 Click **Mark Accepted** or **Mark Rejected** beside an estimate once you know the customer's answer.
 
+Click **No follow-up needed** to take an estimate off the lists without changing its status, e.g. when the customer asked for time. It works before an estimate is flagged too: it's in the estimate's **Actions** menu (the **⋯**), where **Follow up again** turns it back on. This stays in Redmine; nothing changes in QuickBooks.
+
 An estimate drops off both lists once it's accepted, rejected or invoiced, or when it gets too old to chase.
+
+Estimates made from a work order's line items start with follow-ups off. The customer already agreed to that work, and on a long job the estimate can wait a while for its invoice.
 
 ## When an estimate can't be changed
 

@@ -24,7 +24,8 @@
         <td class="qbo-follow-up-number"><%= l('datetime.distance_in_words.x_days', count: (today - estimate.txn_date).to_i) %></td>
         <td class="qbo-follow-up-number"><%= number_to_currency(estimate[:total_amount]) %></td>
         <td class="buttons"><%= render 'qbo_estimates/status_links', id: estimate.id, number: estimate.doc_number,
-                                       current: estimate[:txn_status], back_url: back_url %></td>
+                                       current: estimate[:txn_status], back_url: back_url %>
+                            <%= render 'qbo_estimates/follow_up_link', estimate: estimate, back_url: back_url %></td>
       </tr>
     <% end %>
   </tbody>

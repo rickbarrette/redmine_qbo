@@ -1,0 +1,9 @@
+<%# Turns follow-ups off or back on for a pending estimate (RedmineQboBilling::EstimateFollowUps.set). back_url: where it
+    returns to (default: the estimate's page). confirm: ask first, on a page that may have unsaved changes %>
+<% if RedmineQboBilling::EstimateFollowUps.switchable?(estimate) %>
+  <% on = estimate.follow_up? %>
+  <%= link_to sprite_icon(on ? 'cancel' : 'warning', l(on ? :button_qbo_follow_up_off : :button_qbo_follow_up_on)),
+              update_follow_up_qbo_estimate_path(estimate.id, follow_up: on ? 0 : 1, back_url: local_assigns[:back_url]), method: :patch,
+              class: "icon #{on ? 'icon-cancel' : 'icon-warning'}",
+              data: (local_assigns[:confirm] ? { confirm: l(:text_qbo_follow_up_confirmation) } : {}) %>
+<% end %>

@@ -165,6 +165,18 @@ class QboEstimatesController < ApplicationController
     redirect_back_or_default edit_qbo_estimate_path(params[:id])
   end
 
+  # Turns follow-ups off or back on for an estimate (params follow_up: 0 or 1). Kept in Redmine only: nothing is sent
+  # to QuickBooks.
+  def update_follow_up
+    estimate = Estimate.find_by(id: params[:id])
+    return render_404 unless estimate
+
+    follow_up = params[:follow_up].to_s == '1'
+    RedmineQboBilling::EstimateFollowUps.set(estimate.id, follow_up)
+    flash[:notice] = ERB::Util.h(l(follow_up ? :notice_estimate_follow_up_on : :notice_estimate_follow_up_off, number: estimate.doc_number))
+    redirect_back_or_default edit_qbo_estimate_path(estimate.id)
+  end
+
   # Emails an estimate that's already saved (e.g. resending it)
   def send_email
     sent = RedmineQboBilling::EstimateWriter.send_email(params[:id], params[:email])

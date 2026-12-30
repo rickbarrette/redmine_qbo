@@ -589,6 +589,26 @@ class QboEstimatesControllerTest < Redmine::IntegrationTest
     assert flash[:error].present?
   end
 
+  def test_estimate_page_switches_follow_ups
+    @fake.add(estimate_doc)
+    Estimate.where(id: 598).delete_all
+    local = Estimate.new(id: 598, doc_number: '1068', txn_status: 'Pending', txn_date: Date.today)
+    local.skip_qbo_push = true
+    local.save!
+    login_with(:write_estimates)
+    with_settings(plugin_redmine_qbo: Setting.plugin_redmine_qbo.merge('follow_up_estimates' => '1')) do
+      get '/qbo_estimates/598/edit'
+      assert_select 'a[data-method=patch][data-confirm][href*=?]', 'update_follow_up?follow_up=0', text: /No follow-up needed/
+      RedmineQboBilling::EstimateFollowUps.skip(598)
+      get '/qbo_estimates/598/edit'
+      assert_select 'a[data-method=patch][href*=?]', 'update_follow_up?follow_up=1', text: /Follow up again/
+    end
+    get '/qbo_estimates/598/edit'
+    assert_select 'a[href*=?]', 'update_follow_up', 0
+  ensure
+    Estimate.where(id: 598).delete_all
+  end
+
   def test_update_status_needs_write_estimates
     @fake.add(estimate_doc)
     login_with(:view_customers)

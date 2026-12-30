@@ -42,7 +42,7 @@ module RedmineQboBilling
     def estimates(today: User.current.today)
       return Estimate.none unless enabled?
 
-      Estimate.where(txn_status: [nil, *EstimateWriter::ACCEPTABLE_STATUSES], txn_date: dates(today))
+      Estimate.where(follow_up: true, txn_status: [nil, *EstimateWriter::ACCEPTABLE_STATUSES], txn_date: dates(today))
               .order(:txn_date, :id)
     end
 
@@ -53,8 +53,28 @@ module RedmineQboBilling
 
     # The same check for one estimate already loaded, e.g. in a customer's list
     def flagged?(estimate, today: User.current.today)
-      enabled? && estimate.txn_date.present? && dates(today).cover?(estimate.txn_date) &&
+      enabled? && estimate.follow_up? && estimate.txn_date.present? && dates(today).cover?(estimate.txn_date) &&
         EstimateWriter::ACCEPTABLE_STATUSES.include?(estimate[:txn_status].to_s)
+    end
+
+    # Never list this estimate (by its QuickBooks id): for plugins that make estimates of work already agreed to, e.g.
+    # redmine_qbo_lineitems billing a work order's line items. Syncing it again keeps this.
+    def skip(estimate_id)
+      return if set(estimate_id, false)
+
+      Rails.logger.warn "[RedmineQboBilling] Estimate #{estimate_id} isn't synced yet: it may be listed to follow up"
+    end
+
+    # Turns follow-ups on or off for an estimate; false when it isn't synced. Turned on, it's listed again once it's
+    # the right age and still pending.
+    def set(estimate_id, follow_up)
+      estimate = Estimate.where(id: estimate_id)
+      estimate.exists? && estimate.update_all(follow_up: follow_up) && true
+    end
+
+    # Whether the user is offered the switch for this estimate: only a pending one is ever followed up
+    def switchable?(estimate, user = User.current)
+      estimate.present? && visible?(user) && EstimateWriter::ACCEPTABLE_STATUSES.include?(estimate[:txn_status].to_s)
     end
 
     def dates(today)

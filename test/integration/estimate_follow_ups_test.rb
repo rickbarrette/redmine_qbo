@@ -66,6 +66,27 @@ class EstimateFollowUpsTest < Redmine::IntegrationTest
     end
   end
 
+  def test_skipped_estimates
+    estimate(1, 28)
+    skipped = estimate(2, 28)
+    FollowUps.skip('2')
+    FollowUps.skip('424242') # not synced: nothing to flag
+    with_settings(plugin_redmine_qbo: ON) do
+      assert_equal [1], ids(FollowUps.estimates(today: @today))
+      assert_not FollowUps.flagged?(skipped.reload, today: @today)
+    end
+  end
+
+  def test_a_sync_keeps_an_estimate_skipped
+    estimate(2, 28)
+    FollowUps.skip(2)
+    RedmineQboBilling::Company.stubs(:settings).returns(nil)
+    remote = Quickbooks::Model::Estimate.new(id: 2, doc_number: 'E2', txn_date: @today - 28, total: 250, txn_status: 'Pending')
+    EstimateSyncService.new.send(:persist, remote)
+    assert_equal 250, Estimate.find(2)[:total_amount].to_i
+    assert_not Estimate.find(2).follow_up?
+  end
+
   def test_master_list
     estimate(1, 28, sales_person: @user.name)
     estimate(2, 28, sales_person: 'Someone Else')
@@ -83,6 +104,47 @@ class EstimateFollowUpsTest < Redmine::IntegrationTest
       get "/customers/#{@customer.id}"
       assert_select '.qbo-estimate-status-follow-up', 2
     end
+  end
+
+  def test_switching_follow_ups_off_and_on
+    estimate(1, 28)
+    login_with(:write_estimates)
+    with_settings(plugin_redmine_qbo: ON) do
+      get '/qbo_drafts'
+      assert_select 'table.qbo-follow-ups a[data-method=patch][href*=?]', '/qbo_estimates/1/update_follow_up?', 1
+      patch '/qbo_estimates/1/update_follow_up', params: { follow_up: '0', back_url: '/qbo_drafts' }
+      assert_redirected_to '/qbo_drafts'
+      assert_equal ERB::Util.h(I18n.t(:notice_estimate_follow_up_off, number: 'E1')), flash[:notice]
+      assert_not Estimate.find(1).follow_up?
+      get '/qbo_drafts'
+      assert_select 'table.qbo-follow-ups', 0
+
+      2.times { patch '/qbo_estimates/1/update_follow_up', params: { follow_up: '1' } }
+      assert_redirected_to '/qbo_estimates/1/edit'
+      assert_equal [1], ids(FollowUps.estimates(today: @today))
+      patch '/qbo_estimates/424242/update_follow_up', params: { follow_up: '0' }
+      assert_response :not_found
+    end
+  end
+
+  def test_the_switch_is_only_for_pending_estimates_while_follow_ups_are_on
+    pending = estimate(1, 2)
+    accepted = estimate(2, 28, status: 'Accepted')
+    login_with(:write_estimates)
+    assert_not FollowUps.switchable?(pending, @user)
+    with_settings(plugin_redmine_qbo: ON) do
+      assert FollowUps.switchable?(pending, @user.reload)
+      assert_not FollowUps.switchable?(accepted, @user)
+      assert_not FollowUps.switchable?(nil, @user)
+    end
+  end
+
+  def test_switching_needs_write_estimates
+    estimate(1, 28)
+    login_with(:view_customers)
+    patch '/qbo_estimates/1/update_follow_up', params: { follow_up: '0' }
+    assert_response :forbidden
+    assert Estimate.find(1).follow_up?
   end
 
   def test_invoice_writers_only_get_drafts
