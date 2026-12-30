@@ -136,6 +136,15 @@ class BillIssueTimeJobTest < ActiveSupport::TestCase
     assert dev.reload.billed
   end
 
+  def test_the_work_order_stays_free_while_quickbooks_answers
+    spend(@design, 1)
+    before = ActiveRecord::Base.connection.open_transactions
+    during = nil
+    @times.define_singleton_method(:create) { |activity, *| during = ActiveRecord::Base.connection.open_transactions; activity }
+    BillIssueTimeJob.new.perform(@issue.id)
+    assert_equal before, during
+  end
+
   def test_item_names_are_quoted
     quoted = TimeEntryActivity.create!(name: "Tech's time", active: true)
     spend(quoted, 1)

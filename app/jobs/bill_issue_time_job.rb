@@ -30,10 +30,8 @@ class BillIssueTimeJob < ActiveJob::Base
     issue = Issue.find(issue_id)
 
     log "Starting billing for issue ##{issue.id}"
-    failure = nil
-
-    issue.with_lock do
-      unbilled_entries = issue.time_entries.where(billed: [false, nil]).lock.includes(:activity).to_a
+    RedmineQbo::BillingLock.with(issue, 'time') do
+      unbilled_entries = issue.time_entries.where(billed: [false, nil]).includes(:activity).to_a
       return if unbilled_entries.blank?
 
       totals = aggregate_hours(unbilled_entries)
@@ -51,17 +49,13 @@ class BillIssueTimeJob < ActiveJob::Base
         qbo.perform_authenticated_request do |access_token|
           create_time_activities(issue, totals, access_token, qbo, done, request_ids)
         end
-      rescue => e
-        failure = e
+      ensure
+        # Mark billed only the entries whose activity was finished, even if a later activity failed, so a retry
+        # only sends what's left
+        finished = unbilled_entries.select { |entry| done.include?(entry.activity&.name) }
+        TimeEntry.where(id: finished.map(&:id)).update_all(billed: true) if finished.any?
       end
-
-      # Mark billed only the entries whose activity was finished, and commit that even if a later
-      # activity failed, so a retry only sends what's left
-      finished = unbilled_entries.select { |entry| done.include?(entry.activity&.name) }
-      TimeEntry.where(id: finished.map(&:id)).update_all(billed: true) if finished.any?
     end
-
-    raise failure if failure
 
     log "Completed billing for issue ##{issue.id}"
     Qbo.update_time_stamp
