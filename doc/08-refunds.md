@@ -42,4 +42,4 @@ A line can't be refunded for more than it was billed, even over several refunds.
 Each refund has its own page, listed on the customer page, with a **PDF** of the refund, the fee invoice's PDF, and **Email the customer** to have QuickBooks send the refund receipt or fee invoice again.
 
 > [!WARNING]
-> If a QuickBooks step fails, the refund stops there. Its page says which step failed and what was already done, so it can be finished in QuickBooks.
+> If a QuickBooks step fails, the refund stops there. Sending the same page again shows that refund instead of making a second one. Its page says which step failed and what was already done, so it can be finished in QuickBooks.

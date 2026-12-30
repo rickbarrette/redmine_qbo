@@ -9,7 +9,7 @@ A yellow bar across the top of every page means Redmine has no QuickBooks connec
 QuickBooks sometimes takes too long or gets too many requests at once.
 
 > [!WARNING]
-> **The save may have gone through anyway**: check the estimate, invoice or payment in QuickBooks before trying again, so it isn't entered twice.
+> **The save may have gone through anyway**: check the estimate, invoice or payment in QuickBooks before trying again, so it isn't entered twice. Clicking the button twice, or sending the same page again, doesn't enter a payment or refund twice. Opening a new page and filling it in again does.
 
 ## Time didn't show up in QuickBooks
 

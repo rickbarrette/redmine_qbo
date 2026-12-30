@@ -143,7 +143,11 @@ Estimates and invoices keep their number, date, customer, total, sales tax and *
 
 ### Deleted in QuickBooks
 
-An estimate, invoice or payment deleted in QuickBooks is removed from Redmine when its webhook arrives. If that webhook was missed, the next **Full sync** of that type removes it: a full sync that finishes deletes the cached estimates, invoices and payments QuickBooks no longer has. A sync that fails part way, or reads nothing, deletes nothing, and records saved while it ran are kept. Removing an invoice also unlinks it from its issues and drops its lines' estimate badges; removing an estimate clears it from its issues. Refunds stay. Nothing is sent to QuickBooks.
+An estimate, invoice or payment deleted in QuickBooks is removed from Redmine when its webhook arrives. If that webhook was missed, the next **Full sync** of that type removes it: a full sync that finishes deletes the cached estimates, invoices and payments QuickBooks no longer has. A sync that fails part way, or reads nothing, deletes nothing, and records saved while it ran are kept. Removing an invoice also unlinks it from its issues and drops its lines' estimate badges; removing an estimate clears it from its issues. Refunds stay. Nothing is sent to QuickBooks. Before removing any, it asks QuickBooks for those records by id, so one missed between two pages of the sync isn't deleted.
+
+**Sync changes** asks QuickBooks for what changed since that type's last sync that finished without failures (`qbo_sync_marks`), so a record that couldn't be saved is read again.
+
+Time, line item estimates, payments and bonus credits are created with a QuickBooks `requestid` (`RedmineQbo::RequestId`), so a retry after a lost answer or a form sent twice doesn't make a second one. A refund form carries its own token for the same reason. While an issue is being billed, a named database lock (`RedmineQbo::BillingLock`) keeps a second billing of it out without locking the issue itself.
 
 ---
 
