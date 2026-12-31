@@ -70,9 +70,11 @@ Redmine::Plugin.register :redmine_qbo do
   # The product/service list, accounts and their syncs are admin-only (see ItemsController, AccountsController)
   
   # Estimates, invoices and payments on the activity page (QboActivity): the overall page only, for users with
-  # View customers or Write estimates / invoices, and View or Receive payments
+  # View customers or Write estimates / invoices, and View or Receive payments. Estimates' sourcing history
+  # (QboEstimateJournal) for those who may update sourcing notes.
   # (plugin: picks their icons from this plugin's sprite, assets/images/icons.svg)
   activity_provider :qbo_estimates, class_name: 'Estimate', plugin: :redmine_qbo
+  activity_provider :qbo_estimate_sourcing, class_name: 'QboEstimateJournal', plugin: :redmine_qbo
   activity_provider :qbo_invoices, class_name: 'Invoice', plugin: :redmine_qbo
   activity_provider :qbo_payments, class_name: 'Payment', plugin: :redmine_qbo
 

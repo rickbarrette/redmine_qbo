@@ -283,6 +283,7 @@ en:
   text_sourcing_history_empty: "Nothing yet. Changes to sourcing notes and Ordered / Received show here"
   error_sourcing_history_not_saved: "Couldn't add to the sourcing history"
   label_sourcing_history_line: "Line"
+  text_sourcing_line_with_number: "%{line} (line %{number})"
   text_sourcing_note_set: "%{line}: Source set to %{new}"
   text_sourcing_note_changed: "%{line}: Source changed from %{old} to %{new}"
   text_sourcing_note_deleted: "%{line}: Source deleted (%{old})"
@@ -549,9 +550,11 @@ en:
 
   # Activity page
   label_qbo_estimate_plural: "Estimates"
+  label_qbo_estimate_sourcing_plural: "Estimate sourcing"
   label_qbo_invoice_plural: "Invoices"
   label_qbo_payment_plural: "Payments"
   label_activity_estimate: "Estimate #%{number}: %{customer}"
+  label_activity_estimate_sourcing: "Estimate #%{number} sourcing: %{customer}"
   label_activity_invoice: "Invoice #%{number}: %{customer}"
   label_activity_payment: "Payment from %{customer}: %{amount}"
   text_activity_invoice_owed: "%{amount} owed"

@@ -294,4 +294,40 @@ class RedminePagesTest < Redmine::IntegrationTest
     get '/projects/ecookbook/activity'
     assert_select 'input[name=show_qbo_estimates]', 0
   end
+
+  def test_activity_shows_estimate_sourcing
+    QboEstimateJournal.delete_all
+    QboEstimateJournal.add(598, notes: 'Called <Vendor A>', user: User.find(2), details: [
+      { 'number' => 2, 'line' => 'Lift Kit', 'property' => 'ordered', 'new' => true }
+    ])
+    login(:view_customers)
+    get '/activity'
+    assert_select 'input[name=show_qbo_estimate_sourcing]', 0
+    assert_select 'dt.qbo-sourcing', 0
+
+    login(:update_source_notes)
+    get '/activity'
+    assert_select 'input[name=show_qbo_estimate_sourcing][checked]'
+    assert_select 'dt.qbo-sourcing a[href=?]', '/qbo_estimates/598/edit#qbo-history', text: /1068 sourcing/
+    assert_select 'dt.qbo-sourcing use[href*=?]', 'icon--qbo-sourcing'
+    assert_select 'dd .description', text: /Called <Vendor A>.*Lift Kit \(line 2\): marked Ordered/m
+    get '/activity', params: { user_id: 2 }
+    assert_select 'dt.qbo-sourcing'
+    get '/users/2'
+    assert_select 'dt.qbo-sourcing'
+    get '/activity.atom', params: { show_qbo_estimate_sourcing: 1 }
+    assert_response :success
+    assert_includes response.body, 'marked Ordered'
+  end
+
+  # The projects list's last activity asks every activity type for dates by project
+  def test_last_activity_of_projects_leaves_these_out
+    login(:view_customers, :update_source_notes)
+    QboEstimateJournal.add(598, notes: 'Called', user: User.find(2))
+    User.current = User.find(2)
+    projects = [Project.find(1)]
+    assert_nothing_raised { Project.load_last_activity_date(projects) }
+  ensure
+    User.current = nil
+  end
 end

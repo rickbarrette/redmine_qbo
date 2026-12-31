@@ -14,6 +14,8 @@
 # (RedmineQboBilling.source_notes_editor?). Entries are only added, never changed.
 class QboEstimateJournal < ActiveRecord::Base
   belongs_to :user, optional: true
+  # Missing until the sync brings in a new estimate
+  belongs_to :estimate, optional: true
 
   serialize :details, type: Array, coder: JSON
 
@@ -21,6 +23,14 @@ class QboEstimateJournal < ActiveRecord::Base
 
   # Changes a user makes in a row (ticking parts one by one) are shown as one entry
   GROUP_WITHIN = 5.minutes
+
+  # On the activity page, with who did it. Not for View customers alone: they don't see sourcing notes.
+  include QboActivity
+  qbo_activity 'qbo_estimate_sourcing', icon: 'qbo-sourcing', permissions: %i[write_estimates update_source_notes],
+               author: :user,
+               title: ->(j) { j.activity_title },
+               description: ->(j) { j.activity_description },
+               url: ->(j) { { controller: 'qbo_estimates', action: 'edit', id: j.estimate_id, anchor: 'qbo-history' } }
 
   # An entry as shown: one journal, or several in a row without notes
   Entry = Struct.new(:user, :created_at, :notes, :details, keyword_init: true)
@@ -48,6 +58,74 @@ class QboEstimateJournal < ActiveRecord::Base
   def groups_with?(following)
     notes.blank? && following.notes.blank? && user_id == following.user_id &&
       following.created_at - created_at <= GROUP_WITHIN
+  end
+
+  # Events for the activity page, newest first: each is the last journal of an entry as the history shows it, with the
+  # changes of the whole entry
+  def self.find_events(_event_type, user, from, to, options)
+    return [] if options[:project] || options[:last_by_project] || !qbo_activity_visible_to?(user)
+
+    scope = includes(:user, estimate: :customer).order(created_at: :desc, id: :desc)
+    scope = scope.where(user_id: options[:author].id) if options[:author]
+    scope = scope.where('qbo_estimate_journals.created_at >= ?', from) if from
+    scope = scope.where('qbo_estimate_journals.created_at <= ?', to) if to
+    # Several journals can make one event
+    scope = scope.limit(options[:limit] * JOURNALS_PER_EVENT) if options[:limit]
+
+    events = scope.to_a.reverse.group_by(&:estimate_id).values.flat_map do |journals|
+      journals.chunk_while { |a, b| a.groups_with?(b) }.map do |group|
+        group.last.tap { |journal| journal.entry_details = group.flat_map(&:details) }
+      end
+    end
+    events = events.sort_by { |journal| [journal.created_at, journal.id] }.reverse
+    options[:limit] ? events.first(options[:limit]) : events
+  end
+
+  JOURNALS_PER_EVENT = 10
+
+  # The changes of the entry this journal ends (find_events), else its own
+  attr_writer :entry_details
+
+  def entry_details
+    @entry_details || details
+  end
+
+  def activity_datetime
+    created_at
+  end
+
+  def activity_title
+    return I18n.t(:label_qbo_estimate_sourcing_plural) unless estimate
+
+    I18n.t(:label_activity_estimate_sourcing, number: estimate.doc_number, customer: estimate.activity_customer)
+  end
+
+  # What was written, then each change on its own line, as plain text: the page escapes and shortens it
+  def activity_description
+    [notes.presence, *entry_details.map { |detail| self.class.detail_text(detail) }].compact.join("\n")
+  end
+
+  # The locale key of the sentence for a detail
+  def self.detail_key(detail)
+    case detail['property']
+    when 'note'
+      if detail['old'].nil? then :text_sourcing_note_set
+      else detail['new'].nil? ? :text_sourcing_note_deleted : :text_sourcing_note_changed
+      end
+    when 'removed'
+      detail['old'] || detail['status'] ? :text_sourcing_removed_was : :text_sourcing_removed
+    else
+      detail['new'] ? :"text_sourcing_#{detail['property']}" : :"text_sourcing_#{detail['property']}_cleared"
+    end
+  end
+
+  # A detail as a plain sentence, e.g. "Lift Kit (line 2): marked Ordered". Not "#2" as in the history: the activity
+  # feed would make that a link to issue #2.
+  def self.detail_text(detail)
+    line = detail['line'].presence || I18n.t(:label_sourcing_history_line)
+    line = I18n.t(:text_sourcing_line_with_number, line: line, number: detail['number']) if detail['number']
+    was = [(I18n.t(:"label_parts_#{detail['status']}") if detail['status']), detail['old']].compact.join(', ')
+    I18n.t(detail_key(detail), line: line, old: detail['old'], new: detail['new'], was: was)
   end
 
   # What changed on a line, for details: its note, and Ordered / Received ticked or cleared. before and after are

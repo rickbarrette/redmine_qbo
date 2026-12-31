@@ -128,6 +128,64 @@ class QboEstimateJournalTest < ActiveSupport::TestCase
     assert_equal 'Called Vendor A', entries[2].notes
   end
 
+  # ---- activity page ----
+
+  def add(created_at, user_id: 2, estimate_id: 598, notes: nil, property: 'ordered')
+    details = notes ? [] : [{ 'number' => 2, 'line' => LABEL, 'property' => property, 'new' => true }]
+    QboEstimateJournal.create!(estimate_id: estimate_id, user_id: user_id, notes: notes, created_at: created_at, details: details)
+  end
+
+  def events(permission = :update_source_notes, from: nil, to: nil, **options)
+    viewer = User.find(3)
+    viewer.stubs(:allowed_to?).returns(false)
+    viewer.stubs(:allowed_to?).with(permission, nil, global: true).returns(true)
+    QboEstimateJournal.find_events('qbo_estimate_sourcing', viewer, from, to, options)
+  end
+
+  def test_activity_shows_changes_in_a_row_as_one_event
+    start = Time.utc(2026, 12, 29, 15)
+    add(start)
+    add(start + 1.minute, estimate_id: 599)
+    last = add(start + 2.minutes, property: 'received')
+    note = add(start + 3.minutes, user_id: 3, notes: 'Called Vendor A')
+
+    found = events
+    assert_equal [note.id, last.id], found.first(2).map(&:id)
+    assert_equal 3, found.size
+    assert_equal "#{LABEL} (line 2): marked Ordered\n#{LABEL} (line 2): marked Received", found[1].event_description
+    assert_equal [User.find(2), start + 2.minutes], [found[1].event_author, found[1].event_datetime]
+    assert_equal 'Called Vendor A', found[0].event_description
+    assert_equal({ controller: 'qbo_estimates', action: 'edit', id: 598, anchor: 'qbo-history' }, found[1].event_url)
+
+    assert_equal [last.id], events(author: User.find(2)).map(&:id) - [found[2].id]
+    assert_equal [note.id], events(limit: 1).map(&:id)
+    assert_equal [note.id], events(from: start + 150.seconds, to: start + 1.day).map(&:id)
+  end
+
+  def test_activity_is_for_those_who_may_update_sourcing_notes
+    add(Time.current)
+    assert_equal 1, events(:write_estimates).size
+    assert_empty events(:view_customers)
+    assert_empty events(project: Project.find(1))
+    assert_empty events(last_by_project: true)
+  end
+
+  def test_activity_title
+    Estimate.where(id: 598).delete_all
+    journal = add(Time.current)
+    assert_equal 'Estimate sourcing', journal.event_title
+    journal.estimate = Estimate.new(id: 598, doc_number: '1068', customer: Customer.new(name: 'Jane Customer'))
+    assert_equal 'Estimate #1068 sourcing: Jane Customer', journal.event_title
+  end
+
+  def test_activity_text_of_a_note_and_a_removed_line
+    text = ->(detail) { QboEstimateJournal.detail_text({ 'number' => 2, 'line' => 'Kit' }.merge(detail)) }
+    assert_equal 'Kit (line 2): Source changed from A & B to C', text.call('property' => 'note', 'old' => 'A & B', 'new' => 'C')
+    assert_equal 'Kit (line 2): line removed from the estimate (Ordered, A)',
+                 text.call('property' => 'removed', 'old' => 'A', 'status' => 'ordered')
+    assert_equal 'Kit: no longer Ordered', text.call('number' => nil, 'property' => 'ordered', 'new' => false)
+  end
+
   def test_history_goes_with_an_estimate_deleted_in_quickbooks
     QboEstimateJournal.add(598, notes: 'x', user: @user)
     QboEstimateJournal.add(599, notes: 'y', user: @user)

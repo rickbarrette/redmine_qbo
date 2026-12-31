@@ -8,20 +8,22 @@
 #
 #THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-# Estimates, invoices and payments on Redmine's activity page. They come from QuickBooks and belong to no
-# project, so they show on the overall activity page only (not a project's, nor a user's), and each kind only to
-# users with one of its global permissions.
+# Estimates, invoices and payments on Redmine's activity page, and estimates' sourcing history (QboEstimateJournal,
+# which finds its own events). They belong to no project, so they show on the overall activity page only, not a
+# project's, and each kind only to users with one of its global permissions. Those from QuickBooks have no author, so
+# they don't show in a user's activity either.
 module QboActivity
   extend ActiveSupport::Concern
 
   class_methods do
     # event_type: the activity type registered in init.rb (e.g. 'qbo_estimates'); icon: the event's CSS class
-    # and icon in this plugin's sprite (assets/images/icons.svg); permissions: any one of these shows it
-    def qbo_activity(event_type, icon:, permissions:, title:, description:, url:)
+    # and icon in this plugin's sprite (assets/images/icons.svg); permissions: any one of these shows it; author:
+    # the method giving the user who did it, if known
+    def qbo_activity(event_type, icon:, permissions:, title:, description:, url:, author: nil)
       # These models can load before Redmine adds acts_as_event to every model
       include Redmine::Acts::Event unless respond_to?(:acts_as_event)
       acts_as_event title: title, description: description, url: url, type: icon,
-                    datetime: :activity_datetime, author: nil
+                    datetime: :activity_datetime, author: author
       class_attribute :qbo_activity_permissions, instance_writer: false, default: permissions
       class_attribute :qbo_activity_event_type, instance_writer: false, default: event_type
     end
@@ -38,7 +40,8 @@ module QboActivity
     # Documents dated from..to (the page's days, to not included), newest first. From the QuickBooks date, so
     # a sync bringing in old documents doesn't pile them onto the day it ran.
     def find_events(event_type, user, from, to, options)
-      return [] if options[:project] || options[:author] || !qbo_activity_visible_to?(user)
+      # last_by_project asks for each project's latest date, and these have no project
+      return [] if options[:project] || options[:author] || options[:last_by_project] || !qbo_activity_visible_to?(user)
 
       scope = includes(:customer).where.not(txn_date: nil)
       scope = scope.where('txn_date >= ?', from.to_date) if from
