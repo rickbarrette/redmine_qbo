@@ -29,6 +29,8 @@
     <%# Internal: the parts with their sourcing notes, to order from (RedmineQboBilling::PartsSheetPdf) %>
     <%= link_to sprite_icon('list', l(:button_parts_sheet)), parts_sheet_qbo_estimate_path(@form.id), class: 'icon icon-list',
                 target: :_blank, title: l(:text_parts_sheet_hint) %>
+    <%# Every estimate's; also here for those who can't open the Customers page %>
+    <%= link_to sprite_icon('list', l(:label_parts_on_order)), on_order_qbo_estimates_path, class: 'icon icon-list' %>
     <%= link_to sprite_icon('copy', l(:button_duplicate)), new_qbo_estimate_path(duplicate: @form.id), class: 'icon icon-copy' if RedmineQboBilling.writer? %>
     <%= link_to sprite_icon('link', l(:button_open_in_quickbooks)),
                 "https://#{RedmineQbo.sandbox_mode? ? 'sandbox' : 'app'}.qbo.intuit.com/app/estimate?txnId=#{@form.id}",

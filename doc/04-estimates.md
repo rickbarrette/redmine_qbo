@@ -55,6 +55,16 @@ Once an estimate is saved, each part line has **Ordered** and **Received** boxes
 * An administrator picks which products are services in the plugin's settings. If a part has no boxes, or a service has them, ask to have that list changed.
 * A duplicated estimate starts with nothing ordered.
 
+### Parts on order
+
+**Customers › Parts on order** lists every estimate with a part marked **Ordered** but not **Received**. It's also in a saved estimate's **Actions** menu (the **⋯** under the title).
+
+* Each waiting part shows its sourcing note, the day it was ordered and how long ago that was. Point at the date to see who ordered it.
+* The estimate that has waited longest is at the top.
+* Click an estimate's number to open it and tick **Received**. Once all its ordered parts are received, it drops off the list.
+* Parts nobody has marked **Ordered** aren't listed.
+* Invoiced and rejected estimates stay on the list while a part is still on order. If a part was canceled, untick **Ordered**.
+
 ### Sourcing history
 
 Under a saved estimate, **Sourcing history** shows what happened while its parts were sourced, with who and when, like the history on a work order.

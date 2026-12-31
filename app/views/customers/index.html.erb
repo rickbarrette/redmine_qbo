@@ -16,6 +16,10 @@
   <% if RedmineQboBilling.writer? %>
     <%= link_to sprite_icon('copy', l(:label_qbo_estimate_templates)), qbo_estimate_templates_path, class: 'icon icon-copy' %>
   <% end %>
+  <% if RedmineQboBilling.source_notes_editor? %>
+    <% on_order_count = QboEstimateLineNote.on_order_by_estimate.size %>
+    <%= link_to sprite_icon('list', "#{l(:label_parts_on_order)} (#{on_order_count})"), on_order_qbo_estimates_path, class: 'icon icon-list' %>
+  <% end %>
   <% if User.current.admin? %>
     <%= link_to sprite_icon('reload', l(:label_sync)), qbo_sync_path, method: :post, class: 'icon icon-reload' %>
   <% end %>

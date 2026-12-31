@@ -130,6 +130,11 @@ class QboEstimatesController < ApplicationController
     render json: { error: qbo_message(e) }, status: :unprocessable_entity
   end
 
+  # Every estimate with parts ordered but not received yet, and those parts
+  def on_order
+    @estimates = QboEstimateLineNote.on_order_by_estimate
+  end
+
   # Adds an entry to the estimate's sourcing history (params journal_notes), without saving anything else on its page.
   # Answers the history to show.
   def add_journal

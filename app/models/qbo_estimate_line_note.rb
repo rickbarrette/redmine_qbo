@@ -22,6 +22,8 @@ class QboEstimateLineNote < ActiveRecord::Base
   validates :line_id, uniqueness: { scope: :estimate_id }
 
   scope :ordered, -> { order(:position, :id) }
+  # Ordered but not received yet (the Parts on order page)
+  scope :on_order, -> { where.not(ordered_at: nil).where(received_at: nil) }
 
   LABEL_LENGTH = 80
 
@@ -37,6 +39,15 @@ class QboEstimateLineNote < ActiveRecord::Base
   def self.statuses_for(estimate_id)
     return {} if estimate_id.blank?
     where(estimate_id: estimate_id.to_s).includes(:ordered_by, :received_by).index_by(&:line_id)
+  end
+
+  # The estimates with parts on order and those parts' records, in line order: [[estimate, [record, ...]], ...]. The
+  # one waiting longest comes first. Whatever the estimate's status: a part can still be on its way once it's billed,
+  # or need canceling once it's rejected.
+  def self.on_order_by_estimate
+    records = on_order.includes(:ordered_by).ordered.group_by(&:estimate_id)
+    Estimate.where(id: records.keys).includes(:customer).map { |estimate| [estimate, records[estimate.id]] }
+            .sort_by { |estimate, parts| [parts.map(&:ordered_at).min, estimate.id] }
   end
 
   # Ticks (value true) or clears Ordered or Received on one of the estimate's lines. Received implies ordered, and

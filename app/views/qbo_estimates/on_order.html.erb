@@ -1,0 +1,62 @@
+<%# Estimates with parts ordered but not received (@estimates: QboEstimateLineNote.on_order_by_estimate): a row per
+    part, with the estimate's own cells spanning its parts %>
+<% html_title l(:label_parts_on_order) %>
+<% customers_link = User.current.allowed_to?(:view_customers, nil, global: true) %>
+<% today = User.current.today %>
+
+<h2><% if customers_link %><%= link_to l(:label_customers), customers_path %> &#187; <% end %><%= l(:label_parts_on_order) %></h2>
+
+<p class="info"><%= l(:text_parts_on_order_info) %></p>
+
+<% if @estimates.any? %>
+  <%= render partial: 'qbo_estimates/status_styles' %>
+  <div class="autoscroll">
+    <table class="list qbo-on-order">
+      <thead>
+        <tr>
+          <th><%= l(:label_estimate) %></th>
+          <th><%= l(:field_customer) %></th>
+          <th><%= l(:label_parts_sheet_part) %></th>
+          <th><%= l(:label_source_note) %></th>
+          <th><%= l(:label_parts_ordered) %></th>
+        </tr>
+      </thead>
+      <% @estimates.each do |estimate, parts| %>
+        <tbody>
+          <% parts.each_with_index do |part, index| %>
+            <tr>
+              <% if index.zero? %>
+                <td rowspan="<%= parts.size %>" class="qbo-on-order-estimate">
+                  <%= link_to "##{estimate.doc_number}", edit_qbo_estimate_path(estimate.id) %>
+                  <% if estimate[:txn_status].present? %>
+                    <span class="qbo-estimate-status qbo-estimate-status-<%= estimate[:txn_status].downcase %>"><%= estimate[:txn_status] %></span>
+                  <% end %>
+                </td>
+                <td rowspan="<%= parts.size %>">
+                  <% if estimate.customer %>
+                    <%= customers_link ? link_to(estimate.customer.name, customer_path(estimate.customer)) : estimate.customer.name %>
+                  <% else %>
+                    –
+                  <% end %>
+                </td>
+              <% end %>
+              <td><%= part.label.presence || "#{l(:label_sourcing_history_line)} #{part.number}" %></td>
+              <td class="qbo-on-order-note"><%= part.note %></td>
+              <% ordered_on = User.current.time_to_date(part.ordered_at) %>
+              <td class="qbo-on-order-date" title="<%= part.status_title('ordered', method(:format_time)) %>">
+                <%= format_date(ordered_on) %> (<%= l('datetime.distance_in_words.x_days', count: (today - ordered_on).to_i) %>)
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      <% end %>
+    </table>
+  </div>
+  <style>
+    table.qbo-on-order th, table.qbo-on-order td { text-align: left; vertical-align: top; }
+    table.qbo-on-order .qbo-on-order-estimate, table.qbo-on-order .qbo-on-order-date { white-space: nowrap; }
+    table.qbo-on-order .qbo-on-order-note { white-space: pre-line; }
+  </style>
+<% else %>
+  <p class="nodata"><%= l(:text_parts_on_order_none) %></p>
+<% end %>

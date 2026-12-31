@@ -62,6 +62,7 @@ resources :qbo_estimates, only: [:new, :create, :edit, :update] do
   collection do
     get :customer_info
     get :items
+    get :on_order
     post :refresh_company
   end
 end
