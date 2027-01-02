@@ -23,6 +23,7 @@ module RedmineQboBilling
 
     # Hooks
     RedmineQboBilling::Hooks::QboHookListener
+    RedmineQboBilling::Hooks::PrintDocumentsHookListener
 
     # Administration menu: the QuickBooks product/service list (accounts are reached from it)
     Redmine::MenuManager.map :admin_menu do |menu|

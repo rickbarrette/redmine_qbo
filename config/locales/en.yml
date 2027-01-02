@@ -464,7 +464,7 @@ en:
   text_estimate_issues_template_hint: "The subject comes from the estimate line's description and estimated hours from its quantity. A template supplies the issue's description. New issues are related to each other and to issues already created from this estimate."
 
   # Payments
-  button_print_payment: "Print"
+  button_print_payment: "PDF"
   button_receive_payment: "Receive payment"
   button_save_payment: "Save payment"
   button_reload_payment: "Reload the payment"
@@ -479,6 +479,7 @@ en:
   label_no_open_invoices: "No open invoices: the payment is kept as a credit"
   label_open_balance: "Open balance"
   label_payment: "Payment"
+  label_payment_receipt: "Payment receipt"
   label_payment_applied: "Payment"
   label_payment_applies_to: "Applied to"
   label_payment_date: "Payment date"

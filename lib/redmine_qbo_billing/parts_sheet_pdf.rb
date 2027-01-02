@@ -17,8 +17,7 @@ module RedmineQboBilling
   # header (e.g. redmine_qbo_calendar: SCHEDULED and the next appointment), see .hook_stamps. Internal: no prices,
   # and only for users who may write estimates.
   #
-  #   PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: issues,
-  #                     stamps: PartsSheetPdf.hook_stamps(form)).render
+  #   PartsSheetPdf.of_estimate(id, url: edit_qbo_estimate_url(id)).render
   class PartsSheetPdf
     MARGIN = 12.0      # mm
     QR_SIZE = 26.0
@@ -51,6 +50,13 @@ module RedmineQboBilling
     def self.hook_stamps(form)
       Redmine::Hook.call_hook(:qbo_parts_sheet_stamps, { estimate_id: form.id, customer_id: form.customer_id })
                    .flatten.compact.map { |stamp| stamp.to_s.squish }.reject(&:empty?)
+    end
+
+    # An estimate's sheet, with the work orders this user can see (read from QuickBooks: see QboErrorHandling)
+    def self.of_estimate(id, url:, user: User.current)
+      form = EstimateWriter.load(id)
+      work_orders = EstimateWriter.linked_issues(form.id).visible(user).order(:id).to_a
+      new(form, url: url, work_orders: work_orders, stamps: hook_stamps(form), user: user)
     end
 
     def initialize(form, url:, work_orders: [], stamps: [], user: User.current)

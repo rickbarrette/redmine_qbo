@@ -149,10 +149,7 @@ class QboEstimatesController < ApplicationController
   # The estimate's parts order sheet (PDF): its parts with their sourcing notes and Ordered / Received boxes, and a QR
   # code that opens the estimate
   def parts_sheet
-    form = RedmineQboBilling::EstimateWriter.load(params[:id])
-    work_orders = RedmineQboBilling::EstimateWriter.linked_issues(form.id).visible.order(:id).to_a
-    sheet = RedmineQboBilling::PartsSheetPdf.new(form, url: edit_qbo_estimate_url(form.id), work_orders: work_orders,
-                                                 stamps: RedmineQboBilling::PartsSheetPdf.hook_stamps(form))
+    sheet = RedmineQboBilling::PartsSheetPdf.of_estimate(params[:id], url: edit_qbo_estimate_url(params[:id]))
     send_data sheet.render, filename: sheet.filename, type: 'application/pdf', disposition: :inline
   rescue *QBO_ERRORS => e
     flash[:error] = ERB::Util.h(qbo_message(e))

@@ -11,7 +11,7 @@ Click **Receive payment** on the customer page, or on an unpaid invoice.
    * **Tick invoices** to pay just those. The amount fills in with their balances.
    * **Tick none** to apply it to the oldest open invoices first, like QuickBooks does. The page shows how it will be split as you type the amount.
    * **Tick Deposit** to keep the whole payment as a credit on the customer's account. See [Deposits](#deposits).
-3. Save. **Print** on the payment's page prints its receipt.
+3. Save. **PDF** on the payment's page opens its receipt.
 
 Anything more than the open balances stays on the account as a credit.
 
@@ -28,7 +28,7 @@ When the invoice is written, the credit pays toward it (see [Deposits and credit
 
 ## After saving
 
-The payment's page shows which invoices it paid. **Print** opens QuickBooks' payment receipt.
+The payment's page shows which invoices it paid. **PDF** opens QuickBooks' payment receipt.
 
 ## A customer's payments
 
